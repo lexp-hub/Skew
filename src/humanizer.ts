@@ -360,7 +360,11 @@ export async function processHumanizeRequest(
           max_tokens: 2048,
           temperature: Number(temperature) || 0.65,
         });
-        rawOutput = response.response || response.choices?.[0]?.message?.content || response.text || '';
+        rawOutput = response?.response || 
+                    response?.choices?.[0]?.message?.content || 
+                    response?.result?.response || 
+                    response?.result?.choices?.[0]?.message?.content || 
+                    response?.text || '';
       } catch (err: any) {
         // Fallback to REST API if AI binding is unavailable in local dev
         if (!env.CLOUDFLARE_ACCOUNT_ID && !env.CLOUDFLARE_API_TOKEN && !apiKey) throw err;

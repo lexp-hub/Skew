@@ -144,7 +144,7 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})nel mondo moderno (?:di oggi|in cui viviamo)?(?!\p{L})/giu,
     category: 'opener',
     alternatives: {
-      natural: ["oggi", "nella realtà attuale", "ormai"],
+      natural: ["oggi", "ormai", "di questi tempi"],
       casual: ["al giorno d'oggi", "oggi come oggi"],
       editorial: ["nel panorama presente", "nei fatti odierni"],
       academic: ["nella contemporaneità", "nello scenario attuale"],
@@ -282,7 +282,7 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})un mosaico di(?!\p{L})/giu,
     category: 'buzzword',
     alternatives: {
-      natural: ["un insieme di", "una varietà di", "una combinazione di"],
+      natural: ["una serie di", "diverse", "parecchie"],
       casual: ["un bel mix di", "una serie di"],
       editorial: ["un intreccio vivace di"],
       academic: ["un quadro articolato di"],
@@ -306,7 +306,7 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})viaggio trasformativo(?!\p{L})/giu,
     category: 'buzzword',
     alternatives: {
-      natural: ["profondo cambiamento", "passaggio evolutivo", "cambio di passo"],
+      natural: ["cambiamento", "passaggio", "cambio di passo"],
       casual: ["salto in avanti", "cambio di passo"],
       editorial: ["cambio di rotta", "passaggio decisivo"],
       academic: ["processo di mutamento strutturale"],
@@ -354,8 +354,8 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})navigare le complessità(?!\p{L})/giu,
     category: 'buzzword',
     alternatives: {
-      natural: ["affrontare le difficoltà", "gestire i nodi complessi", "muoversi tra i problemi"],
-      casual: ["districarsi tra i problemi", "venire a capo dei dettagli"],
+      natural: ["gestire gli imprevisti", "risolvere i nodi pratici", "affrontare i problemi"],
+      casual: ["venire a capo dei problemi", "gestire i guai"],
       editorial: ["fare i conti con le complessità", "farsi largo tra gli ostacoli"],
       academic: ["governare la complessità intrinseca"],
       executive: ["gestire i fattori critici"]
@@ -819,13 +819,13 @@ DIZIONARIO CONTRASTIVO DI TRASFORMAZIONE (CLICHÉ DA BOT -> ALTERNATIVA UMANA):
 - "gioca un ruolo chiave" -> "conta parecchio" / "incide direttamente"
 - "è fondamentale sottolineare che" -> "va detto che" / "è chiaro che" / "conta ricordare che"
 - "vale la pena notare che" -> "salta all'occhio che" / "notiamo che"
-- "nel mondo moderno di oggi / all'interno del panorama" -> "oggi" / "nella realtà attuale"
-- "inoltre, l'implementazione di..." -> "introdurre..." / "al contempo, usare..." (MAI usare 'inoltre')
-- "in conclusione, un'architettura..." -> "alla fine dei conti, una buona architettura..." (MAI usare 'in conclusione')
-- "un mosaico di / un testamento a" -> "un insieme di" / "una prova lampante di"
-- "viaggio trasformativo" -> "profondo cambiamento" / "evoluzione"
+- "nel mondo moderno di oggi / all'interno del panorama" -> "oggi" / "di questi tempi"
+- "inoltre, l'implementazione di..." -> "introdurre..." / "poi, usare..." (MAI usare 'inoltre')
+- "in conclusione, un'architettura..." -> "alla fine, una buona architettura..." (MAI usare 'in conclusione')
+- "un mosaico di / un testamento a" -> "una serie di" / "una prova concreta di"
+- "viaggio trasformativo" -> "cambiamento" / "cambio di passo"
 - "approccio olistico" -> "visione d'insieme" / "metodo completo"
-- "navigare le complessità" -> "gestire le difficoltà" / "districarsi tra i problemi"
+- "navigare le complessità" -> "gestire i problemi" / "risolvere i nodi pratici"
 - "ponendo le basi per / minimizzando il rischio" -> "riduce il rischio" / "e crea le condizioni per" (NO gerundi di coda)
 - "fondersi perfettamente nel flusso di lavoro" -> "integrarsi nel lavoro quotidiano" / "lavorare nel proprio ambiente"
 - "architettura snella / reattività istantanea" -> "struttura leggera" / "risposta immediata" (evita "senza latenza", suona assoluto)

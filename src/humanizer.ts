@@ -108,12 +108,12 @@ REGOLE TASSATIVE DI SCRITTURA UMANA:
    - VIETATO l'uso di markup markdown: NON usare asterischi per il grassetto (**testo**) o corsivo (*testo*), né elenchi puntati (* o -).
    - VIETATO spezzare ogni singola frase su una riga vuota separata (\n\n). Se l'originale era un paragrafo continuo, mantienilo come un unico paragrafo fluido.
    - Restituisci ESCLUSIVAMENTE testo semplice (raw plain text).
-12. DIRETTIVE ANTI-DETECTOR (COPYLEAKS / GPTZERO):
-   - ROMPI LO SCHELETRO 1-A-1 DELLE FRASI: Copyleaks riconosce le parafrasi quando mantieni la stessa sequenza logica frase per frase (Frase 1 -> Frase 1, Frase 2 -> Frase 2). Riorganizza l'ordine delle idee, fondi due concetti in un periodo asimmetrico o inizia direttamente dalla conseguenza pratica.
-   - ZERO VOCABOLARIO AULICO DA LLM: VIETATE parole ad altissima prevedibilità statistica come "dischiude", "orizzonti inediti", "rivoluzione digitale/tecnologica", "incrementare l'efficienza", "trovare un equilibrio tra innovazione e gestione delle sfide", "non si tratta solo di". Usa parole concrete e dirette (es. "taglia i tempi morti", "cambia il lavoro d'ufficio", "snellisce le attività").
-   - VIETATE le chiusure sentenziose o prescrittive ("Una strategia efficace deve...", "È essenziale adottare...", "Bisogna piuttosto trovare un equilibrio..."). Chiudi su un dato pratico o un'osservazione asciutta.
-   - VIETATO qualsiasi gerundio di coda dopo la virgola (", permettendo alle aziende di...", ", consentendo di...", ", aprendo la strada a..."). Usa sempre un verbo finito coordinato o inizia una nuova frase.
-   - VARIANZA REALE DI LUNGHEZZA: in ogni paragrafo alterna almeno una frase secca da 5-8 parole con un periodo articolato da 22-30 parole. Evita sequenze di frasi tutte lunghe 13-18 parole.
+12. EFFETTO UMANO REALE & CAOS NATURALE (INGANNA SIA PERSONE CHE COPYLEAKS):
+   - SCRIVI COME UNA PERSONA VERA, NON COME UN PARAFRASATORE: evita qualsiasi frase costruita o da "sinonimo forzato" (MAI scrivere "nella realtà attuale", "un insieme di opportunità", "districarsi tra i problemi", "evitando automatismi ciechi", "non si tratta semplicemente di"). Immagina una persona competente che scrive di getto in modo diretto e spontaneo.
+   - RITMO CAOTICO E ASIMMETRICO (MAI REGOLARE): le persone non scrivono frasi tutte della stessa lunghezza né con lo stesso attacco. Alterna in modo irregolare una frase cortissima (4-8 parole), un periodo lungo con un inciso naturale tra virgole o trattini (es. ", almeno sulla carta," oppure "— e si nota subito —"), poi una frase media da 11-15 parole.
+   - ROMPI LO SCHELETRO 1-A-1 DELLE FRASI: non seguire l'ordine delle frasi originali (Frase 1 -> Frase 1, Frase 2 -> Frase 2). Sposta l'ordine dei concetti, fondi due idee o apri con un connettore parlato naturale ("Certo,", "Poi,", "Il punto è che").
+   - ZERO ECO DI RADICI IN FRASI VICINE: non ripetere mai la stessa radice a distanza di una frase (es. MAI "cambia profondamente... Questo profondo cambiamento...").
+   - VIETATE le chiusure sentenziose ("Una strategia efficace deve...", "Bisogna trovare un equilibrio...") e qualsiasi gerundio di coda dopo la virgola (", permettendo...", ", consentendo...").
    - CONCORDANZA GRAMMATICALE: verifica sempre genere e numero di aggettivi e participi.
 
 ${contrastiveGuide}
@@ -152,10 +152,11 @@ STRICT EDITORIAL DIRECTIVES:
    - NEVER use markdown formatting: NO bold (**text**), NO italics (*text*), NO bullet lists, NO numbered points.
    - NEVER put blank lines between every single sentence. If the input is a single continuous paragraph, maintain a single coherent flowing paragraph.
    - Output 100% clean, unadorned plain text.
-10. ANTI-DETECTOR STRUCTURAL RULES (COPYLEAKS / GPTZERO):
-   - NEVER end with a generic prescriptive LLM moral ("An effective strategy must balance...", "It is essential to adopt a balanced approach..."). End on a concrete fact or observation.
-   - NEVER tack on trailing participial clauses after a comma (", allowing companies to...", ", enabling teams to...", ", ensuring that..."). Use a finite verb or split into a crisp sentence.
-   - ENFORCE REAL SENTENCE-LENGTH VARIANCE: in every paragraph, mix at least one short 6-9 word sentence with a 22-30 word sentence instead of uniform 14-18 word pacing.
+10. REAL HUMAN CHAOS & ANTI-DETECTOR RULES (FOOLS HUMANS & COPYLEAKS):
+   - WRITE LIKE A REAL PERSON, NOT A PARAPHRASER: avoid stiff thesaurus swaps and corporate polish. Imagine a real practitioner writing naturally off the cuff.
+   - ASYMMETRIC, CHAOTIC RHYTHM: humans never write evenly paced sentences. Mix a blunt 4-8 word remark, a 22-30 word sentence with a casual mid-clause aside (", at least on paper," or "— and it shows —"), and a mid-length 11-15 word thought.
+   - BREAK THE 1-TO-1 SKELETON & AVOID ROOT ECHOES: reorder ideas instead of mirroring Sentence 1 -> 1, 2 -> 2, and never echo the same word root in adjacent sentences.
+   - NEVER end with a generic prescriptive moral or tack on trailing participial clauses (", allowing...", ", enabling...", ", ensuring...").
 
 ${contrastiveGuide}
 ${refinementIssues && refinementIssues.length > 0 ? `\nPRIORITY AUTO-REFINEMENT DIRECTIVES (TARGETED REVISION):\n- AI detectors flagged these issues in the previous draft:\n  ${refinementIssues.map(i => `* ${i}`).join('\n  ')}\n- Contrast short crisp sentences with flowing complex clauses.\n- Do NOT expand the text or add new paragraphs: strictly preserve original brevity.\n` : ''}

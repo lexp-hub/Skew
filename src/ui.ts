@@ -725,6 +725,47 @@ export function renderDashboardHTML(): string {
       opacity: 1;
     }
 
+    /* External Real AI Detectors */
+    .ext-tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .ext-tool-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+      transition: border-color 0.12s, background 0.12s;
+      touch-action: manipulation;
+    }
+    .ext-tool-btn:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+    }
+    .ext-tool-btn.primary {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+    .ext-tool-tag {
+      font-size: 9px;
+      padding: 1px 5px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 800;
+    }
+
     /* Mobile & Tablet Ergonomics */
     @media (max-width: 960px) {
       .workspace {
@@ -865,15 +906,6 @@ export function renderDashboardHTML(): string {
     </div>
 
     <div class="nav-controls">
-      <!-- Mode Group -->
-      <div class="btn-group" id="modeGroup">
-        <button class="active" data-mode="natural">NATURAL</button>
-        <button data-mode="casual">CASUAL</button>
-        <button data-mode="academic">ACADEMIC</button>
-        <button data-mode="editorial">EDITORIAL</button>
-        <button data-mode="executive">EXECUTIVE</button>
-      </div>
-
       <!-- Aggression Group -->
       <div class="btn-group aggression" id="aggressionGroup">
         <button data-agg="light">LIGHT</button>
@@ -1006,81 +1038,78 @@ export function renderDashboardHTML(): string {
 
           <!-- AI Detector View -->
           <div id="detectorView" class="detector-container" style="display:none;">
-            <div class="detector-scorecard">
-              <div class="metric-box" style="border-left: 3px solid var(--accent);">
-                <div style="color:var(--muted); font-size:10px;">CONSENSUS HUMAN SCORE (5-DETECTOR AVERAGE)</div>
-                <div class="metric-val" id="detHumanScore" style="color:var(--accent);">--%</div>
-                <div id="detVerdictBadge" class="verdict-badge" style="color:var(--accent);">AWAITING SCAN</div>
+            <!-- Real Online Detectors -->
+            <div class="metric-box" style="border-left: 3px solid var(--accent);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <b>VERIFICA SU AI DETECTOR REALI ONLINE</b>
+                <span style="color:var(--accent); font-size:10px; font-weight:700;">COPIA + APRI IN 1 CLIC</span>
               </div>
-              <div class="metric-box" style="border-left: 3px solid #ef4444;">
-                <div style="color:var(--muted); font-size:10px;">SYNTHETIC AI PROBABILITY (AVERAGE)</div>
-                <div class="metric-val" id="detAiScore" style="color:#ef4444;">--%</div>
-                <div style="color:var(--muted); font-size:10px; margin-top:6px;">BURSTINESS: <span id="detBurst">--%</span> | PERPLEXITY: <span id="detPerp">--%</span></div>
+              <div style="color:var(--muted); font-size:11px; margin-top:4px; line-height:1.5;">
+                Clicca un servizio qui sotto: il testo elaborato (o quello di input) verrà copiato negli appunti e si aprirà il sito ufficiale per la scansione reale.
+              </div>
+              <div class="ext-tools-grid">
+                <button class="ext-tool-btn primary" data-detector-url="https://copyleaks.com/ai-content-detector" data-detector-name="Copyleaks">
+                  <span>Copyleaks <span class="ext-tool-tag">TOP</span></span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+                </button>
+                <button class="ext-tool-btn" data-detector-url="https://gptzero.me/" data-detector-name="GPTZero">
+                  <span>GPTZero</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+                </button>
+                <button class="ext-tool-btn" data-detector-url="https://www.zerogpt.com/" data-detector-name="ZeroGPT">
+                  <span>ZeroGPT</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+                </button>
+                <button class="ext-tool-btn" data-detector-url="https://quillbot.com/ai-content-detector" data-detector-name="QuillBot">
+                  <span>QuillBot</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+                </button>
+                <button class="ext-tool-btn" data-detector-url="https://sapling.ai/ai-content-detector" data-detector-name="Sapling">
+                  <span>Sapling</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+                </button>
               </div>
             </div>
 
-            <!-- Multi-Detector Benchmarks -->
-            <div class="metric-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <b>MULTI-DETECTOR ENSEMBLE BENCHMARKS:</b>
-                <span style="color:var(--accent); font-size:10px;">AVERAGE CONSENSUS</span>
+            <!-- Intuitive Local Stylistic Pre-Check -->
+            <div class="detector-scorecard">
+              <div class="metric-box" style="border-left: 3px solid var(--accent);">
+                <div style="color:var(--muted); font-size:10px;">NATURALEZZA STILISTICA (PRE-CHECK)</div>
+                <div class="metric-val" id="detHumanScore" style="color:var(--accent);">--%</div>
+                <div id="detVerdictBadge" class="verdict-badge" style="color:var(--accent);">IN ATTESA</div>
               </div>
-              <div class="benchmark-grid">
-                <div class="benchmark-card">
-                  <div style="color:var(--muted); font-size:10px;">GPTZERO</div>
-                  <div class="benchmark-val" id="bmGptZero" style="color:var(--accent);">--%</div>
-                  <div style="font-size:9px; color:var(--muted);" id="bmGptZeroVerdict">AWAITING</div>
+              <div class="metric-box" style="border-left: 3px solid #ef4444;">
+                <div style="color:var(--muted); font-size:10px;">SEGNALI TIPICI DA IA RILEVATI</div>
+                <div class="metric-val" id="detAiScore" style="color:#ef4444;">--%</div>
+                <div style="color:var(--muted); font-size:10.5px; margin-top:6px;">
+                  Ritmo frasi: <b id="detBurst" style="color:var(--text);">--</b> &nbsp;|&nbsp; Varietà lessicale: <b id="detPerp" style="color:var(--text);">--</b>
                 </div>
-                <div class="benchmark-card">
-                  <div style="color:var(--muted); font-size:10px;">COPYLEAKS</div>
-                  <div class="benchmark-val" id="bmCopyleaks" style="color:#06b6d4;">--%</div>
-                  <div style="font-size:9px; color:var(--muted);" id="bmCopyleaksVerdict">AWAITING</div>
-                </div>
-                <div class="benchmark-card">
-                  <div style="color:var(--muted); font-size:10px;">TURNITIN</div>
-                  <div class="benchmark-val" id="bmTurnitin" style="color:#f59e0b;">--%</div>
-                  <div style="font-size:9px; color:var(--muted);" id="bmTurnitinVerdict">AWAITING</div>
-                </div>
-                <div class="benchmark-card">
-                  <div style="color:var(--muted); font-size:10px;">SAPLING</div>
-                  <div class="benchmark-val" id="bmSapling" style="color:#a855f7;">--%</div>
-                  <div style="font-size:9px; color:var(--muted);" id="bmSaplingVerdict">AWAITING</div>
-                </div>
-                <div class="benchmark-card">
-                  <div style="color:var(--muted); font-size:10px;">WIKI / ZERO-SHOT</div>
-                  <div class="benchmark-val" id="bmZeroShot" style="color:#10b981;">--%</div>
-                  <div style="font-size:9px; color:var(--muted);" id="bmZeroShotVerdict">AWAITING</div>
-                </div>
-                <div class="benchmark-card" style="border-color:var(--accent);">
-                  <div style="color:var(--accent); font-size:10px;">ENSEMBLE MEAN</div>
-                  <div class="benchmark-val" id="bmAverage" style="color:var(--accent);">--%</div>
-                  <div style="font-size:9px; color:var(--accent);">5-MODEL AVERAGE</div>
-                </div>
+              </div>
+            </div>
+
+            <!-- Plain-Language Issues Summary -->
+            <div class="metric-box">
+              <b style="display:block; margin-bottom:6px;">COSA HA RILEVATO IL PRE-CHECK LOCALE:</b>
+              <div id="detIssuesList" style="color:var(--muted); font-size:11px; line-height:1.6;">
+                Premi "DETECTOR AUDIT" o genera un testo per vedere quali frasi risultano ancora rigide o ripetitive.
               </div>
             </div>
 
             <!-- Auto-Refine Iterations Box -->
             <div id="iterationHistoryBox" class="metric-box" style="display:none;">
-              <b style="display:block; margin-bottom:6px; color:var(--accent);">AUTOMATED REFINEMENT HISTORY:</b>
+              <b style="display:block; margin-bottom:6px; color:var(--accent);">PASSAGGI DI RAFFINAMENTO AUTOMATICO:</b>
               <div id="iterationHistoryList" style="font-size:11px;"></div>
             </div>
 
             <!-- Heatmap -->
             <div class="metric-box">
-              <b style="display:block; margin-bottom:6px;">SENTENCE-BY-SENTENCE HEATMAP AUDIT:</b>
+              <b style="display:block; margin-bottom:6px;">MAPPA DELLE FRASI (PASSA IL MOUSE O TOCCA UNA FRASE):</b>
               <div style="color:var(--muted); font-size:10px; margin-bottom:10px;">
-                <span style="color:#10b981;">■ Green: Likely Human</span> &nbsp;|&nbsp;
-                <span style="color:#eab308;">■ Yellow: Uncertain / Mixed</span> &nbsp;|&nbsp;
-                <span style="color:#ef4444;">■ Red: High AI Signature</span>
+                <span style="color:#10b981;">Verde: Scorrevole</span> &nbsp;|&nbsp;
+                <span style="color:#eab308;">Giallo: Da migliorare</span> &nbsp;|&nbsp;
+                <span style="color:#ef4444;">Rosso: Molto tipica da IA</span>
               </div>
-              <div id="detHeatmapContainer" class="heat-text">Click "DETECTOR AUDIT" or run the humanizer to view sentence analysis.</div>
-            </div>
-
-            <!-- Legal Citations & Attribution Box -->
-            <div class="citation-box">
-              <b style="color:var(--text); display:block; margin-bottom:4px;">METHODOLOGY CITATIONS & LEGAL DISCLAIMER:</b>
-              Detection and burstiness heuristics are inspired by research methodologies from <b>GPTZero</b> (Perplexity & Burstiness analysis by Edward Tian), <b>Binoculars</b> (zero-shot LLM detection), and the <b>Wikipedia AI Cleanup</b> stylistic guidelines.
-              <span style="opacity:0.75; display:block; margin-top:4px;">Notice: Skew is an independent open-source project and is NOT affiliated with, endorsed by, or sponsored by GPTZero, Copyleaks, Turnitin, Sapling, or OpenAI. All trademarks belong to their respective owners.</span>
+              <div id="detHeatmapContainer" class="heat-text">Premi "DETECTOR AUDIT" o umanizza un testo per analizzare ogni frase.</div>
             </div>
           </div>
         </div>
@@ -1274,11 +1303,27 @@ export function renderDashboardHTML(): string {
       return html;
     }
 
+    // Input & Output word/char counting helpers
+    function countWords(str) {
+      if (!str || !str.trim()) return 0;
+      const tokens = str.trim().split(/\\s+/).filter(Boolean);
+      const validWords = tokens.filter(w => /[\\p{L}\\p{N}]/u.test(w));
+      return validWords.length || tokens.length;
+    }
+
+    function updateOutputStats(str) {
+      const val = str || '';
+      const wEl = document.getElementById('outWords');
+      const cEl = document.getElementById('outChars');
+      if (wEl) wEl.innerText = countWords(val);
+      if (cEl) cEl.innerText = val.length;
+    }
+
     // Input stats & Cliches from massive database
     const CLICHES = ${clientClichesJson};
     function updateInputStats() {
       const val = inputText.value || '';
-      const words = val.trim() ? val.trim().split(/\\s+/).length : 0;
+      const words = countWords(val);
       document.getElementById('inWords').innerText = words;
       document.getElementById('inChars').innerText = val.length;
 
@@ -1292,27 +1337,37 @@ export function renderDashboardHTML(): string {
         badge.style.display = 'none';
       }
 
-      // Live estimate
-      const sentences = val.split(/[.!?]+/).filter(Boolean);
-      let burst = 20;
+      // Live rhythm & score estimate
+      const sentences = val.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+      let burst = 0;
       if (sentences.length > 1) {
-        const lens = sentences.map(s => s.trim().split(/\\s+/).length);
-        const avg = lens.reduce((a,b)=>a+b,0) / lens.length;
-        const vari = lens.reduce((s,l)=>s+Math.pow(l-avg,2),0) / lens.length;
-        burst = Math.min(95, Math.round((Math.sqrt(vari)/avg) * 100));
+        const lens = sentences.map(s => countWords(s)).filter(n => n > 0);
+        if (lens.length > 1) {
+          const avg = lens.reduce((a, b) => a + b, 0) / lens.length;
+          const vari = lens.reduce((acc, l) => acc + Math.pow(l - avg, 2), 0) / lens.length;
+          burst = avg > 0 ? Math.min(95, Math.round((Math.sqrt(vari) / avg) * 100)) : 0;
+        }
       }
       document.getElementById('inBurst').innerText = burst + '%';
-    }
-    inputText.addEventListener('input', updateInputStats);
 
-    // Mode & Aggression selection
-    document.querySelectorAll('#modeGroup button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#modeGroup button').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.mode = btn.getAttribute('data-mode');
-      });
-    });
+      const inScoreEl = document.getElementById('inScore');
+      if (inScoreEl) {
+        if (!val.trim()) {
+          inScoreEl.innerText = '--%';
+          inScoreEl.style.color = 'var(--muted)';
+        } else {
+          const est = Math.max(5, Math.min(95, 65 + Math.round(burst * 0.25) - found.length * 14));
+          inScoreEl.innerText = est + '%';
+          inScoreEl.style.color = est >= 70 ? 'var(--accent)' : (est >= 40 ? 'var(--warning)' : 'var(--danger)');
+        }
+      }
+    }
+    ['input', 'keyup', 'change', 'compositionend'].forEach(ev => inputText.addEventListener(ev, updateInputStats));
+    inputText.addEventListener('paste', () => setTimeout(updateInputStats, 10));
+    updateInputStats();
+
+    // Aggression selection (Mode is always 'natural')
+    state.mode = 'natural';
     document.querySelectorAll('#aggressionGroup button').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#aggressionGroup button').forEach(b => b.classList.remove('active'));
@@ -1342,38 +1397,75 @@ export function renderDashboardHTML(): string {
       });
     });
 
-    function renderDetectorBenchmarks(bm, det) {
-      if (!bm) return;
-      try {
-        const setSafe = (id, val) => {
-          const el = document.getElementById(id);
-          if (el && val !== undefined && val !== null) el.innerText = val;
-        };
-        if (bm.gptZero) {
-          setSafe('bmGptZero', (bm.gptZero.score ?? '--') + '%');
-          setSafe('bmGptZeroVerdict', bm.gptZero.verdict || 'AWAITING');
+    // External Real AI Detectors (1-click Copy + Open)
+    document.querySelectorAll('.ext-tool-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const textToCheck = outputText.value.trim() || inputText.value.trim();
+        if (!textToCheck) {
+          showToast('Inserisci o genera prima un testo da verificare');
+          return;
         }
-        if (bm.copyleaks) {
-          setSafe('bmCopyleaks', (bm.copyleaks.score ?? bm.copyleaks.humanScore ?? '--') + '%');
-          setSafe('bmCopyleaksVerdict', bm.copyleaks.verdict || 'AWAITING');
+        const url = btn.getAttribute('data-detector-url');
+        const name = btn.getAttribute('data-detector-name') || 'Detector';
+        try {
+          await navigator.clipboard.writeText(textToCheck);
+          showToast('Testo copiato! Incollalo su ' + name);
+        } catch {
+          showToast('Apertura di ' + name + '...');
         }
-        if (bm.turnitin || bm.turnitinEstimate) {
-          const tScore = bm.turnitin?.score ?? (bm.turnitinEstimate?.aiPercentage !== undefined ? (100 - bm.turnitinEstimate.aiPercentage) : (bm.turnitin?.aiPercentage !== undefined ? (100 - bm.turnitin.aiPercentage) : '--'));
-          setSafe('bmTurnitin', tScore + '%');
-          setSafe('bmTurnitinVerdict', bm.turnitin?.verdict || 'ESTIMATED');
+        if (url) window.open(url, '_blank', 'noopener');
+      });
+    });
+
+    function renderDetectorUI(det) {
+      if (!det) return;
+      document.getElementById('detHumanScore').innerText = det.humanScore + '%';
+      document.getElementById('detAiScore').innerText = det.aiScore + '%';
+
+      const bEl = document.getElementById('detBurst');
+      if (bEl) {
+        const bLabel = det.burstinessScore >= 35 ? 'Buono' : (det.burstinessScore >= 18 ? 'Medio' : 'Uniforme');
+        bEl.innerText = det.burstinessScore + '% (' + bLabel + ')';
+      }
+      const pEl = document.getElementById('detPerp');
+      if (pEl) {
+        pEl.innerText = (det.lexicalDiversity ?? det.perplexityScore ?? 50) + '%';
+      }
+
+      const badge = document.getElementById('detVerdictBadge');
+      if (det.humanScore >= 75) {
+        badge.innerText = 'TESTO NATURALE';
+        badge.style.color = 'var(--accent)';
+        badge.style.borderColor = 'var(--accent)';
+      } else if (det.humanScore >= 45) {
+        badge.innerText = 'MISTO / DA RIVEDERE';
+        badge.style.color = '#eab308';
+        badge.style.borderColor = '#eab308';
+      } else {
+        badge.innerText = 'STILE MOLTO ROBOTICO';
+        badge.style.color = '#ef4444';
+        badge.style.borderColor = '#ef4444';
+      }
+
+      const issuesEl = document.getElementById('detIssuesList');
+      if (issuesEl) {
+        if (Array.isArray(det.issues) && det.issues.length > 0) {
+          issuesEl.innerHTML = '<ul style="padding-left:16px; margin:0; display:flex; flex-direction:column; gap:4px;">' +
+            det.issues.map(iss => '<li>' + iss + '</li>').join('') +
+            '</ul>';
+        } else {
+          issuesEl.innerHTML = '<span style="color:var(--accent); font-weight:700;">Nessun segnale robotico evidente rilevato dal pre-check locale.</span>';
         }
-        if (bm.sapling || bm.saplingEstimate) {
-          setSafe('bmSapling', (bm.sapling?.score ?? bm.saplingEstimate?.humanScore ?? '--') + '%');
-          setSafe('bmSaplingVerdict', bm.sapling?.verdict || 'AWAITING');
-        }
-        if (bm.zeroShot) {
-          setSafe('bmZeroShot', (bm.zeroShot.score ?? '--') + '%');
-          setSafe('bmZeroShotVerdict', bm.zeroShot.verdict || 'AWAITING');
-        }
-        const avg = bm.ensembleAverage ?? (det ? det.humanScore : '--');
-        setSafe('bmAverage', avg + '%');
-      } catch (err) {
-        console.warn('Benchmark rendering notice:', err);
+      }
+
+      const heatContainer = document.getElementById('detHeatmapContainer');
+      if (det.sentences && det.sentences.length > 0) {
+        heatContainer.innerHTML = det.sentences.map((s) => {
+          const reasonsText = s.reasons.length > 0 ? ' [ ' + s.reasons.join(', ') + ' ]' : '';
+          return '<span class="heat-sent ' + s.classification + '" title="Rischio IA: ' + s.aiProbability + '%' + reasonsText + '">' + s.text + '</span> ';
+        }).join('');
+      } else {
+        heatContainer.innerText = 'Nessuna frase rilevata.';
       }
     }
 
@@ -1393,40 +1485,7 @@ export function renderDashboardHTML(): string {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Scan error');
-
-        const det = data.detection;
-        document.getElementById('detHumanScore').innerText = det.humanScore + '%';
-        document.getElementById('detAiScore').innerText = det.aiScore + '%';
-        document.getElementById('detBurst').innerText = det.burstinessScore + '%';
-        if (document.getElementById('detPerp')) {
-          document.getElementById('detPerp').innerText = (det.perplexityScore || 50) + '%';
-        }
-
-        renderDetectorBenchmarks(det.benchmarks, det);
-
-        const badge = document.getElementById('detVerdictBadge');
-        badge.innerText = det.verdict;
-        if (det.humanScore >= 70) {
-          badge.style.color = 'var(--accent)';
-          badge.style.borderColor = 'var(--accent)';
-        } else if (det.humanScore >= 40) {
-          badge.style.color = '#eab308';
-          badge.style.borderColor = '#eab308';
-        } else {
-          badge.style.color = '#ef4444';
-          badge.style.borderColor = '#ef4444';
-        }
-
-        // Render heatmap
-        const heatContainer = document.getElementById('detHeatmapContainer');
-        if (det.sentences && det.sentences.length > 0) {
-          heatContainer.innerHTML = det.sentences.map((s) => {
-            const reasonsText = s.reasons.length > 0 ? ' [ ' + s.reasons.join(', ') + ' ]' : '';
-            return '<span class="heat-sent ' + s.classification + '" title="AI Prob: ' + s.aiProbability + '%' + reasonsText + '">' + s.text + '</span> ';
-          }).join('');
-        } else {
-          heatContainer.innerText = 'No sentences detected.';
-        }
+        renderDetectorUI(data.detection);
       } catch (err) {
         console.error(err);
       } finally {
@@ -1488,6 +1547,8 @@ export function renderDashboardHTML(): string {
       inputText.value = outputText.value;
       outputText.value = '';
       updateInputStats();
+      updateOutputStats('');
+      document.getElementById('outBurst').innerText = '0%';
       document.getElementById('btnRepass').style.display = 'none';
     });
 
@@ -1562,21 +1623,21 @@ export function renderDashboardHTML(): string {
         setTimeout(() => { progressWrapper.style.display = 'none'; }, 2200);
 
         outputText.value = data.humanizedText;
-        const outWordCount = data.humanizedText.trim() ? data.humanizedText.trim().split(/\s+/).filter(Boolean).length : 0;
-        document.getElementById('outWords').innerText = outWordCount;
-        document.getElementById('outChars').innerText = data.humanizedText.length;
+        updateOutputStats(data.humanizedText);
         if (data.detection) {
           document.getElementById('outBurst').innerText = data.detection.burstinessScore + '%';
         }
         document.getElementById('btnRepass').style.display = 'inline-block';
 
-        // Audit stats
+        // Audit stats (unified score scale with Detector)
         if (data.originalMetrics && data.humanizedMetrics) {
-          document.getElementById('auditScoreBefore').innerText = data.originalMetrics.humanScore + '%';
-          document.getElementById('auditScoreAfter').innerText = data.humanizedMetrics.humanScore + '%';
-          document.getElementById('auditBurstDiff').innerText = data.originalMetrics.burstinessScore + '% → ' + data.humanizedMetrics.burstinessScore + '%';
+          const beforeScore = data.originalDetection?.humanScore ?? data.originalMetrics.humanScore;
+          const afterScore = data.detection?.humanScore ?? data.humanizedMetrics.humanScore;
+          document.getElementById('auditScoreBefore').innerText = beforeScore + '%';
+          document.getElementById('auditScoreAfter').innerText = afterScore + '%';
+          document.getElementById('auditBurstDiff').innerText = data.originalMetrics.burstinessScore + '% -> ' + data.humanizedMetrics.burstinessScore + '%';
           document.getElementById('auditBurstBar').style.width = data.humanizedMetrics.burstinessScore + '%';
-          document.getElementById('auditLexDiff').innerText = data.originalMetrics.lexicalDiversity + '% → ' + data.humanizedMetrics.lexicalDiversity + '%';
+          document.getElementById('auditLexDiff').innerText = data.originalMetrics.lexicalDiversity + '% -> ' + data.humanizedMetrics.lexicalDiversity + '%';
           document.getElementById('auditLexBar').style.width = data.humanizedMetrics.lexicalDiversity + '%';
 
           const stripped = data.originalMetrics.clichesFound.filter(c => !data.humanizedMetrics.clichesFound.includes(c));
@@ -1587,54 +1648,23 @@ export function renderDashboardHTML(): string {
           }
         }
 
-        // Update AI Detector tab with full benchmarks & iterations
+        // Update AI Detector tab with clean pre-check & iterations
         if (data.detection) {
-          const det = data.detection;
-          document.getElementById('detHumanScore').innerText = det.humanScore + '%';
-          document.getElementById('detAiScore').innerText = det.aiScore + '%';
-          document.getElementById('detBurst').innerText = det.burstinessScore + '%';
-          if (document.getElementById('detPerp')) {
-            document.getElementById('detPerp').innerText = (det.perplexityScore || 50) + '%';
-          }
+          renderDetectorUI(data.detection);
 
-          const badge = document.getElementById('detVerdictBadge');
-          badge.innerText = det.verdict;
-          if (det.humanScore >= 70) {
-            badge.style.color = 'var(--accent)';
-            badge.style.borderColor = 'var(--accent)';
-          } else if (det.humanScore >= 40) {
-            badge.style.color = '#eab308';
-            badge.style.borderColor = '#eab308';
-          } else {
-            badge.style.color = '#ef4444';
-            badge.style.borderColor = '#ef4444';
-          }
-
-          renderDetectorBenchmarks(det.benchmarks, det);
-
-          // Auto-refine iterations display
           const iterBox = document.getElementById('iterationHistoryBox');
           const iterList = document.getElementById('iterationHistoryList');
           if (data.iterations && data.iterations.length > 0) {
             iterBox.style.display = 'block';
             iterList.innerHTML = data.iterations.map(it => {
-              const color = it.humanScore >= 75 ? 'var(--accent)' : it.humanScore >= 50 ? '#eab308' : '#ef4444';
+              const color = it.humanScore >= 75 ? 'var(--accent)' : it.humanScore >= 45 ? '#eab308' : '#ef4444';
               return '<div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding:4px 0;">' +
-                '<span><b>Pass ' + it.pass + ':</b> ' + it.verdict + '</span>' +
-                '<span style="color:' + color + ';"><b>' + it.humanScore + '% Human</b> (Burst: ' + it.burstinessScore + '%, Perp: ' + it.perplexityScore + '%)</span>' +
+                '<span><b>Pass ' + it.pass + '</b></span>' +
+                '<span style="color:' + color + ';"><b>' + it.humanScore + '% Naturale</b> (Ritmo: ' + it.burstinessScore + '%)</span>' +
               '</div>';
             }).join('');
           } else {
             iterBox.style.display = 'none';
-          }
-
-          // Heatmap
-          const heatContainer = document.getElementById('detHeatmapContainer');
-          if (det.sentences && det.sentences.length > 0) {
-            heatContainer.innerHTML = det.sentences.map((s) => {
-              const reasonsText = s.reasons.length > 0 ? ' [ ' + s.reasons.join(', ') + ' ]' : '';
-              return '<span class="heat-sent ' + s.classification + '" title="AI Prob: ' + s.aiProbability + '%' + reasonsText + '">' + s.text + '</span> ';
-            }).join('');
           }
         }
 
@@ -1648,7 +1678,7 @@ export function renderDashboardHTML(): string {
         errorBanner.style.display = 'block';
       } finally {
         btnRun.disabled = false;
-        btnRun.innerHTML = '<span>HUMANIZE TEXT</span> ↵';
+        btnRun.innerHTML = '<span>HUMANIZE TEXT</span>';
       }
     }
     btnRun.addEventListener('click', runHumanize);

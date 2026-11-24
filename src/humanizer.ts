@@ -3,7 +3,7 @@
  * Supports Cloudflare Workers AI natively, external cloud providers, and offline heuristics.
  */
 
-import { localPrecisionHumanize } from './localEngine';
+import { localPrecisionHumanize, SimplePRNG, rewriteSyntacticPatterns, diversifyRepeatedWords } from './localEngine';
 import { getPromptContrastiveExamples, ITALIAN_AI_LEXICON, ENGLISH_AI_LEXICON, findLexiconAlternative } from './lexicon';
 import { detectHumanity, DetailedDetectorResult } from './detector';
 
@@ -109,9 +109,11 @@ REGOLE TASSATIVE DI SCRITTURA UMANA:
    - VIETATO spezzare ogni singola frase su una riga vuota separata (\n\n). Se l'originale era un paragrafo continuo, mantienilo come un unico paragrafo fluido.
    - Restituisci ESCLUSIVAMENTE testo semplice (raw plain text).
 12. DIRETTIVE ANTI-DETECTOR (COPYLEAKS / GPTZERO):
-   - VIETATE le chiusure sentenziose o prescrittive tipiche degli LLM ("Una strategia efficace deve...", "È essenziale adottare un approccio equilibrato...", "Serve lungimiranza per gestire le complessità..."). Chiudi su un'osservazione concreta e asciutta.
+   - ROMPI LO SCHELETRO 1-A-1 DELLE FRASI: Copyleaks riconosce le parafrasi quando mantieni la stessa sequenza logica frase per frase (Frase 1 -> Frase 1, Frase 2 -> Frase 2). Riorganizza l'ordine delle idee, fondi due concetti in un periodo asimmetrico o inizia direttamente dalla conseguenza pratica.
+   - ZERO VOCABOLARIO AULICO DA LLM: VIETATE parole ad altissima prevedibilità statistica come "dischiude", "orizzonti inediti", "rivoluzione digitale/tecnologica", "incrementare l'efficienza", "trovare un equilibrio tra innovazione e gestione delle sfide", "non si tratta solo di". Usa parole concrete e dirette (es. "taglia i tempi morti", "cambia il lavoro d'ufficio", "snellisce le attività").
+   - VIETATE le chiusure sentenziose o prescrittive ("Una strategia efficace deve...", "È essenziale adottare...", "Bisogna piuttosto trovare un equilibrio..."). Chiudi su un dato pratico o un'osservazione asciutta.
    - VIETATO qualsiasi gerundio di coda dopo la virgola (", permettendo alle aziende di...", ", consentendo di...", ", aprendo la strada a..."). Usa sempre un verbo finito coordinato o inizia una nuova frase.
-   - VARIANZA REALE DI LUNGHEZZA: in ogni paragrafo alterna almeno una frase secca da 6-9 parole con un periodo articolato da 22-30 parole. Evita sequenze di frasi tutte lunghe 13-18 parole.
+   - VARIANZA REALE DI LUNGHEZZA: in ogni paragrafo alterna almeno una frase secca da 5-8 parole con un periodo articolato da 22-30 parole. Evita sequenze di frasi tutte lunghe 13-18 parole.
    - CONCORDANZA GRAMMATICALE: verifica sempre genere e numero di aggettivi e participi.
 
 ${contrastiveGuide}
@@ -211,7 +213,9 @@ export function sanitizeAndHarmonizeOutput(rawText: string, isItalian: boolean, 
   const trailingSplitRegex = /\n\s*(?:(?:Ho apportato le seguenti modifiche|Modifiche principali|Note di revisione|Key changes made|Here is what I changed|Changes applied):?[\s\S]*)$/i;
   cleaned = cleaned.replace(trailingSplitRegex, '').trim();
 
-  // 4. Deterministic cleanup of stubborn surviving cliches from the lexicon
+  // 4. Deterministic syntactic deconstruction & cleanup of stubborn surviving cliches
+  const postPrng = new SimplePRNG(cleaned.length + 17);
+  cleaned = rewriteSyntacticPatterns(cleaned, isItalian ? 'it' : 'en', 'natural', postPrng);
   if (isItalian) {
     for (const item of ITALIAN_AI_LEXICON) {
       if (item.pattern.test(cleaned)) {
@@ -227,6 +231,7 @@ export function sanitizeAndHarmonizeOutput(rawText: string, isItalian: boolean, 
       }
     }
   }
+  cleaned = diversifyRepeatedWords(cleaned, isItalian ? 'it' : 'en', postPrng);
 
   // 5. Strip unwanted markdown decorators (bold/italic asterisks) if original didn't contain them
   if (!originalText.includes('**')) {
@@ -358,17 +363,21 @@ export async function processHumanizeRequest(
   // 1. Cloudflare Workers AI (Edge GPU Binding or Direct REST API)
   if (provider === 'cf-ai') {
     const chosenModel = model || env.CLOUDFLARE_MODEL || '@cf/mistralai/mistral-small-3.1-24b-instruct';
+    const aiParams = {
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt }
+      ],
+      max_tokens: 2048,
+      temperature: Math.max(0.88, Number(temperature) || 0.88),
+      top_p: 0.92,
+      frequency_penalty: 0.45,
+      presence_penalty: 0.35
+    };
 
     if (env.AI) {
       try {
-        const response = await env.AI.run(chosenModel, {
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt }
-          ],
-          max_tokens: 2048,
-          temperature: Number(temperature) || 0.65,
-        });
+        const response = await env.AI.run(chosenModel, aiParams);
         rawOutput = response?.response || 
                     response?.choices?.[0]?.message?.content || 
                     response?.result?.response || 
@@ -391,14 +400,7 @@ export async function processHumanizeRequest(
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify({
-            messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: userPrompt }
-            ],
-            max_tokens: 2048,
-            temperature: Number(temperature) || 0.65,
-          })
+          body: JSON.stringify(aiParams)
         });
 
         if (!res.ok) {
@@ -570,49 +572,52 @@ export async function autoRefineHumanize(
   env: any
 ): Promise<AutoRefineResult> {
   const targetScore = Math.min(99, Math.max(50, payload.targetScore || 85));
-  const maxPasses = Math.min(3, Math.max(1, payload.maxPasses || 3));
+  const maxPasses = Math.min(2, Math.max(1, payload.maxPasses || 2));
   const iterations: AutoRefineIteration[] = [];
 
-  let lastResultText = '';
-  let finalDetection: DetailedDetectorResult | null = null;
+  let bestResultText = '';
+  let bestDetection: DetailedDetectorResult | null = null;
   let refinementIssues: string[] = [];
 
   for (let pass = 1; pass <= maxPasses; pass++) {
     const currentPayload: HumanizeRequestPayload = {
       ...payload,
-      // Pass 1 rewrites the user text. Pass 2+ rewrites the previous draft directly, without in-text prompt contamination
-      text: pass === 1 ? payload.text : lastResultText,
+      // Always rewrite from original source text with targeted issues to avoid LLM self-convergence
+      text: payload.text,
       refinementIssues: pass > 1 ? refinementIssues : undefined,
-      temperature: pass === 1 ? (payload.temperature || 0.65) : Math.min(0.85, (payload.temperature || 0.65) + 0.08)
+      temperature: pass === 1 ? Math.max(0.88, payload.temperature || 0.88) : 0.96
     };
 
     if (currentPayload.aggression === 'light' && pass > 1) currentPayload.aggression = 'medium';
-    else if (currentPayload.aggression === 'medium' && pass >= 3) currentPayload.aggression = 'aggressive';
 
-    lastResultText = await processHumanizeRequest(currentPayload, env);
-    finalDetection = detectHumanity(lastResultText);
-    refinementIssues = finalDetection.issues;
+    const candidateText = await processHumanizeRequest(currentPayload, env);
+    const candidateDetection = detectHumanity(candidateText);
+    refinementIssues = candidateDetection.issues;
+
+    if (!bestDetection || candidateDetection.humanScore >= bestDetection.humanScore) {
+      bestResultText = candidateText;
+      bestDetection = candidateDetection;
+    }
 
     iterations.push({
       pass,
-      text: lastResultText,
-      humanScore: finalDetection.humanScore,
-      burstinessScore: finalDetection.burstinessScore,
-      perplexityScore: finalDetection.perplexityScore,
-      verdict: finalDetection.verdict,
-      issues: finalDetection.issues
+      text: candidateText,
+      humanScore: candidateDetection.humanScore,
+      burstinessScore: candidateDetection.burstinessScore,
+      perplexityScore: candidateDetection.perplexityScore,
+      verdict: candidateDetection.verdict,
+      issues: candidateDetection.issues
     });
 
-    const words = lastResultText.trim().split(/\s+/).filter(Boolean);
-    // Exit early if target score reached or if it's a short isolated phrase
-    if (finalDetection.humanScore >= targetScore || words.length <= 6) {
+    const words = candidateText.trim().split(/\s+/).filter(Boolean);
+    if (candidateDetection.humanScore >= targetScore || words.length <= 6) {
       break;
     }
   }
 
   return {
-    humanizedText: lastResultText,
+    humanizedText: bestResultText,
     iterations,
-    finalDetection: finalDetection || detectHumanity(lastResultText)
+    finalDetection: bestDetection || detectHumanity(bestResultText)
   };
 }

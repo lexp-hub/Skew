@@ -659,7 +659,7 @@ function detectLanguage(text: string): 'it' | 'en' {
   return itMatches >= enMatches ? 'it' : 'en';
 }
 
-class SimplePRNG {
+export class SimplePRNG {
   private state: number;
   constructor(seed: number = 42) {
     this.state = seed % 2147483647;
@@ -813,7 +813,7 @@ function sculptCadenceAndBurstiness(
 // 5.5 SYNTACTIC AI DECONSTRUCTOR & LEXICAL DIVERSIFICATION
 // ---------------------------------------------------------------------------
 
-function rewriteSyntacticPatterns(
+export function rewriteSyntacticPatterns(
   text: string,
   lang: 'it' | 'en',
   mode: HumanizeMode,
@@ -906,7 +906,7 @@ const EN_SYNONYMS: Record<string, string[]> = {
   technology: ['tooling', 'tech', 'stack']
 };
 
-function diversifyRepeatedWords(text: string, lang: 'it' | 'en', prng: SimplePRNG): string {
+export function diversifyRepeatedWords(text: string, lang: 'it' | 'en', prng: SimplePRNG): string {
   const dict = lang === 'it' ? IT_SYNONYMS : EN_SYNONYMS;
   const counts = new Map<string, number>();
 

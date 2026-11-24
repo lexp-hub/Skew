@@ -213,15 +213,20 @@ export function detectHumanity(text: string): DetailedDetectorResult {
     }
 
     // Check trailing participle (-ing rider or Italian gerund)
-    if (/(?:,\s*(?:minimizzando|ponendo|garantendo|favorendo|creando|facilitando)\b|,\s*\w+ing\b)/i.test(s)) {
+    if (/(?:,\s*(?:minimizzando|ponendo|garantendo|favorendo|creando|facilitando|permettendo|consentendo|assicurando)\b|,\s*\w+ing\b)/i.test(s)) {
       sAiProb += 25;
       reasons.push("Trailing shallow participle / gerund rider");
     }
 
-    // Check functional connector chains (feature -> benefit trope)
-    if (/(?:permettendo di|consentendo di|assicurando che|assicura uniformità|garantendo di)/i.test(s)) {
+    // Check functional connector chains & prescriptive LLM closers
+    if (/(?:(?:permettendo|consentendo|garantendo)\s+(?:a|al|alla|ai|agli|alle)?\s*[^,.;]{0,30}\s*di\b|assicurando che|assicura uniformità)/i.test(s)) {
       sAiProb += 25;
       reasons.push("Feature -> generic benefit hook (permettendo/consentendo/assicura)");
+    }
+
+    if (/(?:una strategia efficace deve|è essenziale adottare|approccio equilibrato e lungimirante|bilanciare equilibrio e lungimiranza|it is essential to adopt)/i.test(s)) {
+      sAiProb += 25;
+      reasons.push("Prescriptive LLM closing moral / cliché");
     }
 
     // Check tech marketing brochure colocations

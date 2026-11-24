@@ -108,6 +108,11 @@ REGOLE TASSATIVE DI SCRITTURA UMANA:
    - VIETATO l'uso di markup markdown: NON usare asterischi per il grassetto (**testo**) o corsivo (*testo*), né elenchi puntati (* o -).
    - VIETATO spezzare ogni singola frase su una riga vuota separata (\n\n). Se l'originale era un paragrafo continuo, mantienilo come un unico paragrafo fluido.
    - Restituisci ESCLUSIVAMENTE testo semplice (raw plain text).
+12. DIRETTIVE ANTI-DETECTOR (COPYLEAKS / GPTZERO):
+   - VIETATE le chiusure sentenziose o prescrittive tipiche degli LLM ("Una strategia efficace deve...", "È essenziale adottare un approccio equilibrato...", "Serve lungimiranza per gestire le complessità..."). Chiudi su un'osservazione concreta e asciutta.
+   - VIETATO qualsiasi gerundio di coda dopo la virgola (", permettendo alle aziende di...", ", consentendo di...", ", aprendo la strada a..."). Usa sempre un verbo finito coordinato o inizia una nuova frase.
+   - VARIANZA REALE DI LUNGHEZZA: in ogni paragrafo alterna almeno una frase secca da 6-9 parole con un periodo articolato da 22-30 parole. Evita sequenze di frasi tutte lunghe 13-18 parole.
+   - CONCORDANZA GRAMMATICALE: verifica sempre genere e numero di aggettivi e participi.
 
 ${contrastiveGuide}
 ${refinementIssues && refinementIssues.length > 0 ? `\nDIRETTIVE DI AUTO-RIFINITURA (PASSAGGIO SUCCESSIVO):\n- I rilevatori IA hanno segnalato le seguenti anomalie nella bozza precedente:\n  ${refinementIssues.map(i => `* ${i}`).join('\n  ')}\n- Riorganizza il ritmo alternando frasi brevi e incisive a periodi più ampi.\n- Non allungare il testo né aggiungere nuovi paragrafi: mantieni la concisione dell'originale.\n` : ''}
@@ -145,6 +150,10 @@ STRICT EDITORIAL DIRECTIVES:
    - NEVER use markdown formatting: NO bold (**text**), NO italics (*text*), NO bullet lists, NO numbered points.
    - NEVER put blank lines between every single sentence. If the input is a single continuous paragraph, maintain a single coherent flowing paragraph.
    - Output 100% clean, unadorned plain text.
+10. ANTI-DETECTOR STRUCTURAL RULES (COPYLEAKS / GPTZERO):
+   - NEVER end with a generic prescriptive LLM moral ("An effective strategy must balance...", "It is essential to adopt a balanced approach..."). End on a concrete fact or observation.
+   - NEVER tack on trailing participial clauses after a comma (", allowing companies to...", ", enabling teams to...", ", ensuring that..."). Use a finite verb or split into a crisp sentence.
+   - ENFORCE REAL SENTENCE-LENGTH VARIANCE: in every paragraph, mix at least one short 6-9 word sentence with a 22-30 word sentence instead of uniform 14-18 word pacing.
 
 ${contrastiveGuide}
 ${refinementIssues && refinementIssues.length > 0 ? `\nPRIORITY AUTO-REFINEMENT DIRECTIVES (TARGETED REVISION):\n- AI detectors flagged these issues in the previous draft:\n  ${refinementIssues.map(i => `* ${i}`).join('\n  ')}\n- Contrast short crisp sentences with flowing complex clauses.\n- Do NOT expand the text or add new paragraphs: strictly preserve original brevity.\n` : ''}

@@ -232,11 +232,11 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})ponendo le basi per (?:un|una|il|la)?(?!\p{L})/giu,
     category: 'closer',
     alternatives: {
-      natural: ["favorendo così", "creando i presupposti per", "permettendo"],
-      casual: ["aprendo la strada a", "dando il via a"],
+      natural: ["e prepara il terreno per", "così da avviare", "e favorisce"],
+      casual: ["e apre la strada a", "dando il via a"],
       editorial: ["spianando la strada verso", "gettando le fondamenta per"],
       academic: ["costituendo il presupposto applicativo per"],
-      executive: ["abilitando"]
+      executive: ["e abilita"]
     },
     explanation: "Gerundio di coda artificiale (-ing rider) per chiudere in trionfalismo."
   },
@@ -268,11 +268,11 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})garantendo (?:così )?(?:un|una|il|la)?(?!\p{L})/giu,
     category: 'closer',
     alternatives: {
-      natural: ["e assicura", "il che offre", "permettendo"],
-      casual: ["dando così", "assicurando"],
-      editorial: ["blindando di fatto", "consolidando"],
+      natural: ["e assicura", "così da offrire", "e mantiene"],
+      casual: ["e garantisce", "dando così"],
+      editorial: ["consolidando di fatto", "e preserva"],
       academic: ["assicurando in tal modo"],
-      executive: ["garantendo"]
+      executive: ["e assicura"]
     },
     explanation: "Gerundio conclusivo aggiunto come formula fissa."
   },
@@ -306,9 +306,9 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})viaggio trasformativo(?!\p{L})/giu,
     category: 'buzzword',
     alternatives: {
-      natural: ["profondo cambiamento", "fase di evoluzione", "trasformazione in atto"],
+      natural: ["profondo cambiamento", "passaggio evolutivo", "cambio di passo"],
       casual: ["salto in avanti", "cambio di passo"],
-      editorial: ["svolta radicale", "corsa al cambiamento"],
+      editorial: ["cambio di rotta", "passaggio decisivo"],
       academic: ["processo di mutamento strutturale"],
       executive: ["piano di trasformazione strategica"]
     },
@@ -342,11 +342,11 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})senza precedenti(?!\p{L})/giu,
     category: 'buzzword',
     alternatives: {
-      natural: ["mai visto prima", "straordinario", "del tutto nuovo"],
-      casual: ["davvero inedito", "mai visto"],
+      natural: ["senza uguali", "fuori dal comune", "di rara portata"],
+      casual: ["davvero fuori dal comune", "fuori scala"],
       editorial: ["di portata storica", "senza eguali recenti"],
-      academic: ["inedito nella letteratura o prassi"],
-      executive: ["di impatto inedito"]
+      academic: ["di rilevanza inedita"],
+      executive: ["di impatto notevole"]
     },
     explanation: "Iperbole da comunicato stampa generato da IA ('unprecedented')."
   },

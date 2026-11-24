@@ -10,6 +10,8 @@
  * 5. Multi-Persona & Aggression Level Styler
  */
 
+import { detectHumanity } from './detector';
+
 export type HumanizeMode = 'natural' | 'casual' | 'academic' | 'editorial' | 'executive';
 export type AggressionLevel = 'light' | 'medium' | 'aggressive';
 
@@ -707,8 +709,8 @@ function splitIntoSentences(text: string): string[] {
 /**
  * Cadence sculpting:
  * - Breaks uniform long compound sentences (> 16 words)
- * - Injects short punchy micro-sentences (3-5 words)
- * - Guarantees both short (<= 5) and long (>= 18) sentence diversity
+ * - Safely splits compound sentences only when both halves form valid clauses
+ * - Merges consecutive uniform short sentences to create true length variance
  */
 function sculptCadenceAndBurstiness(
   sentences: string[],
@@ -717,13 +719,16 @@ function sculptCadenceAndBurstiness(
   aggression: AggressionLevel,
   prng: SimplePRNG
 ): string[] {
-  const result: string[] = [];
+  const splitPass: string[] = [];
+  const barePrepPattern = lang === 'it'
+    ? /^(?:di|del|dello|della|dei|degli|delle|a|al|allo|alla|ai|agli|alle|da|dal|dallo|dalla|in|nel|nello|nella|su|sul|sulla|per|con|tra|fra|anche\s+di)\b/i
+    : /^(?:of|to|for|with|in|on|at|by|from|also\s+to)\b/i;
 
   for (let i = 0; i < sentences.length; i++) {
     const s = sentences[i];
     const words = s.split(/\s+/).filter(Boolean);
 
-    // If sentence is compound and longer than 15 words, split it
+    // If sentence is compound and longer than 15 words, split only on valid independent clauses
     if (words.length >= 15 && (aggression === 'aggressive' || (aggression === 'medium' && prng.next() > 0.25))) {
       let splitSuccess = false;
 
@@ -734,14 +739,14 @@ function sculptCadenceAndBurstiness(
           const p1 = s.substring(0, match.index).trim();
           let p2 = s.substring(match.index + match[0].length).trim();
 
-          if (p1.split(/\s+/).length >= 4 && p2.split(/\s+/).length >= 4) {
+          if (p1.split(/\s+/).length >= 5 && p2.split(/\s+/).length >= 5 && !barePrepPattern.test(p2)) {
             p2 = p2.charAt(0).toUpperCase() + p2.slice(1);
             const prefix = (mode === 'casual' || mode === 'editorial')
               ? (conj === 'e' ? 'E ' : (conj === 'ma' ? 'Ma ' : ''))
               : '';
 
-            result.push(`${p1}.`);
-            result.push(`${prefix}${p2}`);
+            splitPass.push(`${p1}.`);
+            splitPass.push(`${prefix}${p2}`);
             splitSuccess = true;
           }
         }
@@ -752,28 +757,173 @@ function sculptCadenceAndBurstiness(
           const p1 = s.substring(0, match.index).trim();
           let p2 = s.substring(match.index + match[0].length).trim();
 
-          if (p1.split(/\s+/).length >= 4 && p2.split(/\s+/).length >= 4) {
+          if (p1.split(/\s+/).length >= 5 && p2.split(/\s+/).length >= 5 && !barePrepPattern.test(p2)) {
             p2 = p2.charAt(0).toUpperCase() + p2.slice(1);
             const prefix = (mode === 'casual' || mode === 'editorial')
               ? (conj === 'and' ? 'And ' : (conj === 'but' ? 'Yet ' : ''))
               : '';
 
-            result.push(`${p1}.`);
-            result.push(`${prefix}${p2}`);
+            splitPass.push(`${p1}.`);
+            splitPass.push(`${prefix}${p2}`);
             splitSuccess = true;
           }
         }
       }
 
       if (!splitSuccess) {
-        result.push(s);
+        splitPass.push(s);
       }
     } else {
-      result.push(s);
+      splitPass.push(s);
     }
   }
 
-  return result;
+  // Merge pass: combine pairs of uniform medium/short sentences (6-13 words) to boost burstiness variance
+  if (splitPass.length < 3 || aggression === 'light') {
+    return splitPass;
+  }
+
+  const merged: string[] = [];
+  let i = 0;
+  while (i < splitPass.length) {
+    const curr = splitPass[i];
+    const next = splitPass[i + 1];
+    if (next) {
+      const w1 = curr.split(/\s+/).filter(Boolean).length;
+      const w2 = next.split(/\s+/).filter(Boolean).length;
+      if (w1 >= 6 && w1 <= 13 && w2 >= 6 && w2 <= 13 && !curr.endsWith('?') && !curr.endsWith('!') && prng.next() > 0.45) {
+        const clean1 = curr.replace(/[.]+$/, '').trim();
+        const lower2 = next.charAt(0).toLowerCase() + next.slice(1);
+        const joiner = lang === 'it'
+          ? prng.pick(['; ', ', mentre ', ' — '])
+          : prng.pick(['; ', ', while ', ' — ']);
+        merged.push(`${clean1}${joiner}${lower2}`);
+        i += 2;
+        continue;
+      }
+    }
+    merged.push(curr);
+    i++;
+  }
+
+  return merged;
+}
+
+// ---------------------------------------------------------------------------
+// 5.5 SYNTACTIC AI DECONSTRUCTOR & LEXICAL DIVERSIFICATION
+// ---------------------------------------------------------------------------
+
+function rewriteSyntacticPatterns(
+  text: string,
+  lang: 'it' | 'en',
+  mode: HumanizeMode,
+  prng: SimplePRNG
+): string {
+  let out = text;
+
+  if (lang === 'it') {
+    // Unwrap "non si tratta solo di X, ma anche di Y"
+    out = out.replace(
+      /(?:Tuttavia,\s*)?non\s+si\s+tratta\s+solo\s+di\s+([^,.;]+?),\s*ma\s+(?:anche\s+)?di\s+([^.;]+)\./giu,
+      (_, x, y) => prng.pick([
+        `Oltre a ${x.trim()}, serve ${y.trim()}.`,
+        `Non basta ${x.trim()}: bisogna ${y.trim()}.`
+      ])
+    );
+
+    // Unwrap shallow trailing gerunds: ", permettendo alle aziende di ottimizzare..."
+    const PREP_TO_ART: Record<string, string> = {
+      al: 'il ', allo: 'lo ', alla: 'la ', "all'": "l'",
+      ai: 'i ', agli: 'gli ', alle: 'le ', a: '', che: ''
+    };
+    out = out.replace(
+      /,\s*(permettendo|consentendo|favorendo|garantendo|assicurando)\s+(alle|agli|alla|allo|all'|ai|al|a|che)?\s*([^,.;]{2,45}?)\s+di\s+([^,.;]+)/giu,
+      (_, gerund, prep, target, rest) => {
+        const p = prep ? `${prep} ` : '';
+        const art = prep ? (PREP_TO_ART[prep.toLowerCase()] ?? '') : '';
+        const verb = gerund.toLowerCase() === 'favorendo' ? 'aiuta' : 'permette';
+        return prng.pick([
+          `: così ${art}${target.trim()} possono ${rest.trim()}`,
+          ` e ${verb} ${p}${target.trim()} di ${rest.trim()}`
+        ]);
+      }
+    );
+
+    // Unwrap ", permettendo di <verb>" without explicit target
+    out = out.replace(
+      /,\s*(?:permettendo|consentendo)\s+di\s+([^,.;]+)/giu,
+      (_, rest) => prng.pick([` per ${rest.trim()}`, ` e aiuta a ${rest.trim()}`])
+    );
+
+    // Replace robotic closing formulas
+    out = out.replace(
+      /(?:In conclusione|Alla fine),\s*(?:è\s+(?:essenziale|fondamentale|cruciale|indispensabile)\s+adottare\s+un\s+approccio\s+equilibrato\s+e\s+lungimirante\s+per|bisogna\s+adottare\s+un\s+approccio\s+[^,.;]+?\s+per)\s+([^.;]+)\./giu,
+      (_, goal) => prng.pick([
+        `Serve quindi una linea pratica per ${goal.trim()}.`,
+        `Per ${goal.trim()} serve una strategia concreta, non formule generiche.`
+      ])
+    );
+
+    // Trim repetitive "Tuttavia," / "Inoltre," at start of sentences and capitalize next word
+    if (mode !== 'academic') {
+      out = out.replace(/(^|[.!?]\s+)(?:Tuttavia|Inoltre|Pertanto),\s+(\p{L})/gu, (_, p, ch) => `${p}${ch.toUpperCase()}`);
+    }
+  } else {
+    // English: unwrap "not only X, but also Y"
+    out = out.replace(
+      /not\s+only\s+([^,.;]+?),\s*but\s+(?:also\s+)?([^.;]+)\./giu,
+      (_, x, y) => prng.pick([
+        `beyond ${x.trim()}, it also involves ${y.trim()}.`,
+        `${x.trim()} matters, and so does ${y.trim()}.`
+      ])
+    );
+
+    // English: unwrap shallow trailing -ing riders
+    out = out.replace(
+      /,\s*(allowing|enabling|ensuring|highlighting|underscoring|demonstrating)\s+([^,.;]+)/giu,
+      (_, _g, rest) => prng.pick([`; this means ${rest.trim()}`, ` and helps ${rest.trim()}`])
+    );
+  }
+
+  return out.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$1').trim();
+}
+
+const IT_SYNONYMS: Record<string, string[]> = {
+  processi: ['flussi', 'attività', 'operazioni'],
+  efficienza: ['resa', 'produttività', 'rapidità'],
+  approccio: ['metodo', 'linea', 'strategia'],
+  tecnologia: ['strumentazione', 'digitale', 'infrastruttura'],
+  sviluppo: ['crescita', 'avanzamento', 'evoluzione'],
+  sistema: ['struttura', 'impianto', 'assetto'],
+  modello: ['schema', 'assetto', 'organizzazione']
+};
+
+const EN_SYNONYMS: Record<string, string[]> = {
+  process: ['workflow', 'routine', 'operation'],
+  approach: ['method', 'angle', 'strategy'],
+  efficiency: ['speed', 'output', 'productivity'],
+  system: ['setup', 'framework', 'structure'],
+  technology: ['tooling', 'tech', 'stack']
+};
+
+function diversifyRepeatedWords(text: string, lang: 'it' | 'en', prng: SimplePRNG): string {
+  const dict = lang === 'it' ? IT_SYNONYMS : EN_SYNONYMS;
+  const counts = new Map<string, number>();
+
+  return text.replace(/\b(\p{L}{5,})\b/gu, (word) => {
+    const key = word.toLowerCase();
+    const n = (counts.get(key) || 0) + 1;
+    counts.set(key, n);
+
+    if (n >= 2 && dict[key]) {
+      const replacement = prng.pick(dict[key]);
+      if (/^[A-Z\xC0-\xDF]/u.test(word)) {
+        return replacement.charAt(0).toUpperCase() + replacement.slice(1);
+      }
+      return replacement;
+    }
+    return word;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -831,6 +981,57 @@ function applyStyleFormulas(text: string, lang: 'it' | 'en', mode: HumanizeMode)
 // 7. MASTER LOCAL PRECISION ENGINE
 // ---------------------------------------------------------------------------
 
+function runSingleLocalPass(
+  paragraph: string,
+  lang: 'it' | 'en',
+  mode: HumanizeMode,
+  aggression: AggressionLevel,
+  prng: SimplePRNG
+): string {
+  const baseRules = lang === 'it' ? ITALIAN_RULES : ENGLISH_RULES;
+  const lexiconRules = (lang === 'it' ? ITALIAN_AI_LEXICON : ENGLISH_AI_LEXICON).map(entry => ({
+    pattern: entry.pattern,
+    replacements: entry.alternatives
+  }));
+  const rules = [...lexiconRules, ...baseRules];
+
+  // Step 1: Syntactic AI Pattern Deconstructor
+  let transformed = rewriteSyntacticPatterns(paragraph, lang, mode, prng);
+
+  // Step 2: Execute Pattern & Cliché Transformations
+  for (const rule of rules) {
+    transformed = transformed.replace(rule.pattern, (matched) => {
+      const candidates: string[] = (rule.replacements as any)[mode] || rule.replacements.natural;
+      let chosen: string = prng.pick(candidates) || '';
+
+      if (/^[A-Z\xC0-\xDF]/u.test(matched.trim())) {
+        chosen = chosen.charAt(0).toUpperCase() + chosen.slice(1);
+      }
+      return chosen;
+    });
+  }
+
+  // Step 3: Sentence Segmentation
+  const sentences = splitIntoSentences(transformed);
+  if (sentences.length === 0) return transformed;
+
+  // Step 4: Burstiness & Cadence Sculpting (Safe Split + Smart Merge)
+  const burstySentences = sculptCadenceAndBurstiness(
+    sentences,
+    lang,
+    mode,
+    aggression,
+    prng
+  );
+
+  // Step 5: Reassemble, Diversify Repeated Vocabulary & Polish
+  let assembled = burstySentences.join(' ');
+  assembled = diversifyRepeatedWords(assembled, lang, prng);
+  assembled = applyStyleFormulas(assembled, lang, mode);
+
+  return assembled;
+}
+
 export function localPrecisionHumanize(
   text: string,
   options: LocalEngineOptions = {}
@@ -844,49 +1045,22 @@ export function localPrecisionHumanize(
     seed = 42
   } = options;
 
-  const prng = new SimplePRNG(seed);
   const lang = detectLanguage(input);
-  const baseRules = lang === 'it' ? ITALIAN_RULES : ENGLISH_RULES;
-  const lexiconRules = (lang === 'it' ? ITALIAN_AI_LEXICON : ENGLISH_AI_LEXICON).map(entry => ({
-    pattern: entry.pattern,
-    replacements: entry.alternatives
-  }));
-  const rules = [...lexiconRules, ...baseRules];
+  const paragraphs = input.split(/\n\s*\n/).filter(p => p.trim().length > 0);
+  const maxPasses = aggression === 'light' ? 1 : 2;
 
-  // Step 1: Execute Pattern & Cliché Transformations
-  let transformed = input;
-
-  for (const rule of rules) {
-    transformed = transformed.replace(rule.pattern, (matched) => {
-      const candidates: string[] = (rule.replacements as any)[mode] || rule.replacements.natural;
-      let chosen: string = prng.pick(candidates) || '';
-
-      // Preserve capitalization of the first letter if original was capitalized
-      if (/^[A-Z\xC0-\xDF]/u.test(matched.trim())) {
-        chosen = chosen.charAt(0).toUpperCase() + chosen.slice(1);
+  const processedParagraphs = paragraphs.map((p, idx) => {
+    let bestText = runSingleLocalPass(p.trim(), lang, mode, aggression, new SimplePRNG(seed + idx * 17));
+    if (maxPasses > 1 && p.split(/\s+/).length >= 12) {
+      const bestScore = detectHumanity(bestText).humanScore;
+      const altText = runSingleLocalPass(bestText, lang, mode, aggression, new SimplePRNG(seed + idx * 31 + 99));
+      const altScore = detectHumanity(altText).humanScore;
+      if (altScore > bestScore) {
+        bestText = altText;
       }
-      return chosen;
-    });
-  }
+    }
+    return bestText;
+  });
 
-  // Step 2: Sentence Segmentation
-  const sentences = splitIntoSentences(transformed);
-  if (sentences.length === 0) return transformed;
-
-  // Step 3: Burstiness & Cadence Sculpting (Sentence Length Variance Engine)
-  const burstySentences = sculptCadenceAndBurstiness(
-    sentences,
-    lang,
-    mode,
-    aggression,
-    prng
-  );
-
-  // Step 4: Reassemble text with organic spacing
-  let assembled = burstySentences.join(' ');
-
-  // Step 5: Stylistic Tone, Contractions & Polish
-  assembled = applyStyleFormulas(assembled, lang, mode);
-
-  return assembled;
+  return processedParagraphs.join('\n\n');
 }

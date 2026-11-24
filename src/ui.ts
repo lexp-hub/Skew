@@ -16,7 +16,7 @@ export function renderDashboardHTML(): string {
   <meta name="theme-color" content="#0c0d12" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>SKEW // Studio AI Humanizer</title>
+  <title>SKEW // AI Text Humanizer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -31,32 +31,30 @@ export function renderDashboardHTML(): string {
       --border-hover: #3b3f54;
       --accent: #10b981;
       --accent-hover: #059669;
-      --accent-dim: rgba(16, 185, 129, 0.14);
-      --accent-glow: rgba(16, 185, 129, 0.28);
+      --accent-dim: rgba(16, 185, 129, 0.12);
       --accent-text: #000000;
       --text: #f1f3f9;
       --text-silver: #cbd5e1;
       --muted: #81889c;
       --danger: #ef4444;
-      --danger-bg: rgba(239, 68, 68, 0.12);
+      --danger-bg: #450a0a;
       --warning: #f59e0b;
       --info: #38bdf8;
-      --radius-lg: 12px;
-      --radius-md: 8px;
-      --radius-sm: 6px;
+      --radius-lg: 0px;
+      --radius-md: 0px;
+      --radius-sm: 0px;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
     html.light {
       --bg: #f4f6fa;
       --surface: #ffffff;
-      --card: #f8fafc;
-      --card-hover: #f1f5f9;
-      --border: #dce3ee;
+      --card: #f1f5f9;
+      --card-hover: #e2e8f0;
+      --border: #cbd5e1;
       --border-hover: #94a3b8;
       --accent: #059669;
       --accent-hover: #047857;
       --accent-dim: rgba(5, 150, 105, 0.10);
-      --accent-glow: rgba(5, 150, 105, 0.22);
       --accent-text: #ffffff;
       --text: #0f172a;
       --text-silver: #334155;
@@ -76,21 +74,18 @@ export function renderDashboardHTML(): string {
       flex-direction: column;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
-      transition: background-color 0.2s ease, color 0.2s ease;
     }
     ::selection { background: var(--accent); color: #000; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); }
     ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
 
-    /* Topbar (Sentry & Relay Studio Style) */
+    /* Topbar (Squared Monospace) */
     header {
-      background: rgba(19, 21, 28, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 10px 18px;
+      padding: 10px 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -101,9 +96,6 @@ export function renderDashboardHTML(): string {
       top: 0;
       z-index: 40;
     }
-    html.light header {
-      background: rgba(255, 255, 255, 0.90);
-    }
     .brand {
       display: flex;
       align-items: center;
@@ -113,43 +105,19 @@ export function renderDashboardHTML(): string {
     .brand-logo {
       display: flex;
       align-items: center;
-      gap: 8px;
       text-decoration: none;
-      color: var(--text);
-    }
-    .brand-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: var(--radius-md);
-      background: var(--accent-dim);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--accent);
       flex-shrink: 0;
     }
-    .brand-title {
-      font-weight: 800;
-      font-size: 13px;
-      letter-spacing: 0.8px;
-      color: var(--text);
-    }
-    .brand-version {
-      font-size: 9px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 9999px;
-      background: var(--accent-dim);
-      color: var(--accent);
-      border: 1px solid rgba(16, 185, 129, 0.25);
+    .brand-logo svg {
+      height: 26px;
+      width: auto;
+      display: block;
     }
     .provider-pill {
-      background: var(--card);
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 9999px;
       color: var(--text-silver);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
       padding: 4px 10px;
       cursor: pointer;
@@ -157,7 +125,6 @@ export function renderDashboardHTML(): string {
       align-items: center;
       gap: 6px;
       font-family: inherit;
-      transition: all 0.15s ease;
       max-width: 240px;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -166,11 +133,9 @@ export function renderDashboardHTML(): string {
     }
     .provider-pill:hover { border-color: var(--accent); color: var(--text); }
     .provider-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
+      width: 6px;
+      height: 6px;
       background: var(--accent);
-      box-shadow: 0 0 8px var(--accent);
       display: inline-block;
       flex-shrink: 0;
     }
@@ -183,43 +148,34 @@ export function renderDashboardHTML(): string {
     .btn-group {
       display: flex;
       border: 1px solid var(--border);
-      background: var(--card);
-      border-radius: var(--radius-md);
-      padding: 2px;
-      gap: 2px;
+      background: var(--bg);
     }
     .btn-group button {
       background: transparent;
       border: none;
-      border-radius: var(--radius-sm);
       color: var(--muted);
       font-family: inherit;
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
       padding: 5px 10px;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.15s ease;
+      transition: background 0.12s, color 0.12s;
       touch-action: manipulation;
     }
     .btn-group button:hover {
       color: var(--text);
-      background: rgba(255, 255, 255, 0.04);
-    }
-    html.light .btn-group button:hover {
-      background: rgba(0, 0, 0, 0.04);
+      background: var(--card);
     }
     .btn-group button.active {
       background: var(--text);
       color: var(--bg);
       font-weight: 700;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
     }
     .btn-group.aggression button.active {
       background: var(--accent);
       color: var(--accent-text);
       font-weight: 700;
-      box-shadow: 0 0 10px var(--accent-dim);
     }
     .header-actions {
       display: flex;
@@ -267,12 +223,9 @@ export function renderDashboardHTML(): string {
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.16);
-      transition: border-color 0.2s ease;
     }
     .panel:focus-within {
       border-color: var(--border-hover);
@@ -576,14 +529,12 @@ export function renderDashboardHTML(): string {
     .action-bar {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 12px 16px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.16);
     }
     .action-left {
       color: var(--muted);
@@ -607,7 +558,6 @@ export function renderDashboardHTML(): string {
     .shortcut-hint code {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 5px;
       padding: 2px 6px;
       color: var(--text);
       font-size: 10px;
@@ -616,7 +566,6 @@ export function renderDashboardHTML(): string {
       background: var(--accent);
       color: var(--accent-text);
       border: none;
-      border-radius: var(--radius-md);
       font-family: inherit;
       font-weight: 800;
       font-size: 12px;
@@ -627,22 +576,19 @@ export function renderDashboardHTML(): string {
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 0 18px var(--accent-dim);
-      transition: all 0.15s ease;
+      transition: background 0.12s ease;
       touch-action: manipulation;
     }
-    .btn-humanize:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: 0 4px 22px var(--accent-glow); }
-    .btn-humanize:active { transform: translateY(0); }
-    .btn-humanize:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .btn-humanize:hover { background: var(--accent-hover); }
+    .btn-humanize:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-scan {
       padding: 9px 14px;
-      background: rgba(56, 189, 248, 0.10);
+      background: var(--card);
       color: var(--info);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
     }
     .btn-scan:hover {
-      background: rgba(56, 189, 248, 0.18);
+      background: var(--card-hover);
       border-color: var(--info);
       color: var(--info);
     }
@@ -651,9 +597,7 @@ export function renderDashboardHTML(): string {
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: rgba(0, 0, 0, 0.85);
       z-index: 100;
       display: none;
       align-items: center;
@@ -663,15 +607,13 @@ export function renderDashboardHTML(): string {
     .modal-overlay.open { display: flex; }
     .modal-card {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      max-width: 650px;
+      border: 2px solid var(--border);
+      max-width: 580px;
       width: 100%;
-      max-height: 88dvh;
+      max-height: 90dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
     .modal-head {
       background: var(--card);
@@ -726,20 +668,19 @@ export function renderDashboardHTML(): string {
     }
     .provider-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
     .provider-btn {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
       color: var(--text);
       font-family: inherit;
       font-size: 11px;
       padding: 10px;
       cursor: pointer;
       text-align: left;
-      transition: all 0.15s ease;
+      transition: border-color 0.12s, background 0.12s;
       touch-action: manipulation;
     }
     .provider-btn:hover { border-color: var(--border-hover); background: var(--card-hover); }
@@ -764,28 +705,24 @@ export function renderDashboardHTML(): string {
     /* Toast Notification */
     .toast {
       position: fixed;
-      bottom: 22px;
-      right: 22px;
+      bottom: 20px;
+      right: 20px;
       background: var(--card);
       border: 1px solid var(--accent);
       color: var(--text);
-      padding: 10px 16px;
-      border-radius: var(--radius-md);
-      font-size: 11.5px;
+      padding: 9px 14px;
+      font-size: 11px;
       font-weight: 600;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
       z-index: 200;
       display: flex;
       align-items: center;
       gap: 8px;
       opacity: 0;
-      transform: translateY(10px);
       pointer-events: none;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: opacity 0.15s ease;
     }
     .toast.show {
       opacity: 1;
-      transform: translateY(0);
     }
 
     /* Mobile & Tablet Ergonomics */
@@ -899,7 +836,6 @@ export function renderDashboardHTML(): string {
         align-items: flex-end;
       }
       .modal-card {
-        border-radius: 16px 16px 12px 12px;
         max-height: 90dvh;
       }
       .toast {
@@ -916,12 +852,11 @@ export function renderDashboardHTML(): string {
   <!-- Top Bar -->
   <header>
     <div class="brand">
-      <div class="brand-logo">
-        <div class="brand-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-        </div>
-        <span class="brand-title">SKEW</span>
-        <span class="brand-version">v2.0</span>
+      <div class="brand-logo" title="SKEW">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
+          <rect width="160" height="52" fill="#10b981" rx="4"/>
+          <text x="80" y="34" fill="#000000" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
+        </svg>
       </div>
       <button class="provider-pill" id="pillConfig" title="Configure AI Engine">
         <span class="provider-dot"></span>
@@ -1165,11 +1100,17 @@ export function renderDashboardHTML(): string {
     <div class="action-bar">
       <div class="action-left">
         <span class="shortcut-hint">SHORTCUT: <code>CTRL + ENTER</code></span>
-        <button class="tag-sm btn-toggle-active" id="btnToggleAutoRefine" title="Auto-refines until human probability meets target">⚡ AUTO-REFINE: ON</button>
+        <button class="tag-sm btn-toggle-active" id="btnToggleAutoRefine" title="Auto-refines until human probability meets target">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span id="autoRefineLabel">AUTO-REFINE: ON</span>
+        </button>
       </div>
       <div class="action-right">
-        <button class="tag-sm" id="btnRepass" style="display:none; padding:9px 14px;">↺ RE-PASS</button>
-        <button class="tag-sm btn-scan" id="btnVerifyScan">🔍 DETECTOR AUDIT</button>
+        <button class="tag-sm" id="btnRepass" style="display:none; padding:9px 14px;">RE-PASS</button>
+        <button class="tag-sm btn-scan" id="btnVerifyScan">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span id="verifyScanLabel">DETECTOR AUDIT</span>
+        </button>
         <button class="btn-humanize" id="btnRun">
           <span>HUMANIZE TEXT</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
@@ -1185,44 +1126,27 @@ export function renderDashboardHTML(): string {
     <div class="modal-card">
       <div class="modal-head">
         <span>ENGINE CONFIGURATION</span>
-        <button id="btnCloseSettings" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px;">✕</button>
+        <button id="btnCloseSettings" style="background:none; border:none; color:var(--muted); cursor:pointer; display:flex; align-items:center;" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label>SELECT LLM PROVIDER:</label>
+          <label>SELECT ENGINE:</label>
           <div class="provider-grid">
-            <button class="provider-btn selected" data-prov="cf-ai"><b>CLOUDFLARE AI</b><br><small>Zero Setup / Free Edge GPU</small></button>
+            <button class="provider-btn selected" data-prov="cf-ai"><b>CLOUDFLARE AI</b><br><small>Zero Setup / Edge GPU</small></button>
             <button class="provider-btn" data-prov="heuristic"><b>LOCAL ENGINE</b><br><small>Zero Models / Precision NLP</small></button>
-            <button class="provider-btn" data-prov="groq"><b>GROQ</b><br><small>Llama 3.3 Ultra-fast</small></button>
-            <button class="provider-btn" data-prov="ollama"><b>OLLAMA</b><br><small>Local (localhost:11434)</small></button>
-            <button class="provider-btn" data-prov="openrouter"><b>OPENROUTER</b><br><small>Open Model Hub</small></button>
-            <button class="provider-btn" data-prov="openai"><b>OPENAI</b><br><small>GPT-4o mini</small></button>
-            <button class="provider-btn" data-prov="anthropic"><b>ANTHROPIC</b><br><small>Claude 3.5</small></button>
-            <button class="provider-btn" data-prov="gemini"><b>GEMINI</b><br><small>Google Gemini 2.0</small></button>
           </div>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" id="cfgModelGroup">
           <label>MODEL:</label>
           <input type="text" id="cfgModel" list="modelSuggestions" value="@cf/mistralai/mistral-small-3.1-24b-instruct" placeholder="Model name...">
           <datalist id="modelSuggestions">
-            <option value="@cf/mistralai/mistral-small-3.1-24b-instruct">Mistral Small 3.1 24B (Migliore per Italiano & Prosa fluida)</option>
-            <option value="@cf/meta/llama-4-scout-17b-16e-instruct">Llama 4 Scout 17B (Nuova architettura MoE veloce)</option>
+            <option value="@cf/mistralai/mistral-small-3.1-24b-instruct">Mistral Small 3.1 24B (Migliore per Italiano &amp; Prosa fluida)</option>
             <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">Llama 3.3 70B Fast (Meta flagship 70B)</option>
-            <option value="@cf/qwen/qwen2.5-coder-32b-instruct">Qwen 2.5 Coder 32B (Testi tecnici & architettura software)</option>
-            <option value="@cf/qwen/qwen3.8-27b">Qwen 3.8 27B (High-performance general purpose)</option>
-            <option value="@cf/openai/gpt-oss-120b">OpenAI GPT-OSS 120B (Modello 120B)</option>
+            <option value="@cf/qwen/qwen2.5-coder-32b-instruct">Qwen 2.5 Coder 32B (Testi tecnici)</option>
           </datalist>
-        </div>
-
-        <div class="form-group" id="cfgKeyGroup" style="display:none;">
-          <label>API KEY (Stored locally in browser):</label>
-          <input type="password" id="cfgApiKey" placeholder="Enter API Key...">
-        </div>
-
-        <div class="form-group" id="cfgOllamaGroup" style="display:none;">
-          <label>OLLAMA URL:</label>
-          <input type="text" id="cfgOllamaUrl" value="http://localhost:11434">
         </div>
 
         <div class="form-group">
@@ -1315,6 +1239,10 @@ export function renderDashboardHTML(): string {
     try {
       const saved = localStorage.getItem('desynt_cf_cfg');
       if (saved) Object.assign(state, JSON.parse(saved));
+      if (state.provider !== 'cf-ai' && state.provider !== 'heuristic') {
+        state.provider = 'cf-ai';
+        state.model = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+      }
     } catch {}
 
     function updatePill() {
@@ -1454,8 +1382,8 @@ export function renderDashboardHTML(): string {
       const textToScan = outputText.value.trim() || inputText.value.trim();
       if (!textToScan) return;
 
-      const btn = document.getElementById('btnVerifyScan');
-      btn.innerText = 'SCANNING...';
+      const scanLabel = document.getElementById('verifyScanLabel');
+      if (scanLabel) scanLabel.innerText = 'SCANNING...';
 
       try {
         const res = await fetch('/api/detect', {
@@ -1502,7 +1430,7 @@ export function renderDashboardHTML(): string {
       } catch (err) {
         console.error(err);
       } finally {
-        btn.innerText = '🔍 DETECTOR AUDIT';
+        if (scanLabel) scanLabel.innerText = 'DETECTOR AUDIT';
       }
     }
 
@@ -1523,7 +1451,8 @@ export function renderDashboardHTML(): string {
       btnToggleAutoRefine.addEventListener('click', () => {
         state.autoRefine = !state.autoRefine;
         btnToggleAutoRefine.classList.toggle('btn-toggle-active', state.autoRefine);
-        btnToggleAutoRefine.innerText = state.autoRefine ? '⚡ AUTO-REFINE: ON' : '⚡ AUTO-REFINE: OFF';
+        const lbl = document.getElementById('autoRefineLabel');
+        if (lbl) lbl.innerText = state.autoRefine ? 'AUTO-REFINE: ON' : 'AUTO-REFINE: OFF';
       });
     }
 
@@ -1652,7 +1581,7 @@ export function renderDashboardHTML(): string {
 
           const stripped = data.originalMetrics.clichesFound.filter(c => !data.humanizedMetrics.clichesFound.includes(c));
           if (stripped.length > 0) {
-            document.getElementById('auditClichesList').innerHTML = stripped.map(c => '<span class="tag-cliche" style="margin-right:4px;">' + c + ' ✓</span>').join('');
+            document.getElementById('auditClichesList').innerHTML = stripped.map(c => '<span class="tag-cliche" style="margin-right:4px;">' + c + '</span>').join('');
           } else {
             document.getElementById('auditClichesList').innerText = 'No clichés found or all neutralized.';
           }
@@ -1741,20 +1670,22 @@ export function renderDashboardHTML(): string {
 
     // Settings Modal
     function openModal() {
+      if (state.provider !== 'cf-ai' && state.provider !== 'heuristic') {
+        state.provider = 'cf-ai';
+        state.model = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+      }
       settingsModal.classList.add('open');
       document.querySelectorAll('.provider-btn').forEach(b => {
         b.classList.toggle('selected', b.getAttribute('data-prov') === state.provider);
       });
       document.getElementById('cfgModel').value = state.model;
-      document.getElementById('cfgApiKey').value = state.apiKey;
-      document.getElementById('cfgOllamaUrl').value = state.ollamaUrl;
       document.getElementById('cfgTemp').value = state.temperature;
       document.getElementById('tempVal').innerText = state.temperature;
-      toggleKeyInput(state.provider);
+      toggleModelGroup(state.provider);
     }
-    function toggleKeyInput(prov) {
-      document.getElementById('cfgKeyGroup').style.display = (prov !== 'cf-ai' && prov !== 'heuristic' && prov !== 'ollama') ? 'block' : 'none';
-      document.getElementById('cfgOllamaGroup').style.display = prov === 'ollama' ? 'block' : 'none';
+    function toggleModelGroup(prov) {
+      const grp = document.getElementById('cfgModelGroup');
+      if (grp) grp.style.display = prov === 'cf-ai' ? 'block' : 'none';
     }
 
     document.getElementById('pillConfig').addEventListener('click', openModal);
@@ -1766,16 +1697,10 @@ export function renderDashboardHTML(): string {
         document.querySelectorAll('.provider-btn').forEach(x => x.classList.remove('selected'));
         b.classList.add('selected');
         const p = b.getAttribute('data-prov');
-        toggleKeyInput(p);
+        toggleModelGroup(p);
         const defaults = {
           'cf-ai': '@cf/mistralai/mistral-small-3.1-24b-instruct',
-          'heuristic': 'precision-nlp-engine',
-          'groq': 'llama-3.3-70b-versatile',
-          'ollama': 'llama3.2',
-          'openrouter': 'meta-llama/llama-3.3-70b-instruct',
-          'openai': 'gpt-4o-mini',
-          'anthropic': 'claude-3-5-haiku-latest',
-          'gemini': 'gemini-2.0-flash'
+          'heuristic': 'precision-nlp-engine'
         };
         document.getElementById('cfgModel').value = defaults[p] || 'default';
       });
@@ -1789,8 +1714,6 @@ export function renderDashboardHTML(): string {
       const selectedBtn = document.querySelector('.provider-btn.selected');
       state.provider = selectedBtn ? selectedBtn.getAttribute('data-prov') : 'cf-ai';
       state.model = document.getElementById('cfgModel').value;
-      state.apiKey = document.getElementById('cfgApiKey').value;
-      state.ollamaUrl = document.getElementById('cfgOllamaUrl').value;
       state.temperature = parseFloat(document.getElementById('cfgTemp').value);
       try {
         localStorage.setItem('desynt_cf_cfg', JSON.stringify(state));

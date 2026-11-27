@@ -9,6 +9,8 @@ import * as os from 'node:os';
 // @ts-ignore
 import * as path from 'node:path';
 // @ts-ignore
+import { emitKeypressEvents } from 'node:readline';
+// @ts-ignore
 import * as readline from 'node:readline/promises';
 // @ts-ignore
 import { stdin as input, stdout as output } from 'node:process';
@@ -88,8 +90,8 @@ function loadEnvFile(): Record<string, string> {
 
 function loadSavedConfig(env: Record<string, string>): CliConfig {
   const defaults: CliConfig = {
-    provider: 'ollama',
-    model: 'gemma2:9b',
+    provider: 'cf-ai',
+    model: env.CLOUDFLARE_MODEL || '@cf/mistralai/mistral-small-3.1-24b-instruct',
     mode: 'natural',
     aggression: 'medium',
     temperature: 0.82,
@@ -266,13 +268,13 @@ function printHelp(): void {
 async function openSettingsPanel(rl: any, cfg: CliConfig): Promise<void> {
   while (true) {
     drawBox('SETTINGS', [
-      `${C.accent}[1]${C.reset} Provider    : ${C.text}${cfg.provider}${C.reset} ${C.muted}(ollama, cf-ai, heuristic, groq, gemini, openrouter)${C.reset}`,
-      `${C.accent}[2]${C.reset} Model       : ${C.text}${cfg.model}${C.reset}`,
-      `${C.accent}[3]${C.reset} Mode        : ${C.text}${cfg.mode}${C.reset} ${C.muted}(natural, casual, academic, editorial, executive)${C.reset}`,
-      `${C.accent}[4]${C.reset} Aggression  : ${C.text}${cfg.aggression}${C.reset} ${C.muted}(light, medium, aggressive)${C.reset}`,
-      `${C.accent}[5]${C.reset} Temperature : ${C.text}${cfg.temperature}${C.reset} ${C.muted}(0.2 - 1.2)${C.reset}`,
-      `${C.accent}[6]${C.reset} Auto-Refine : ${cfg.autoRefine ? C.accent + 'on' : C.warning + 'off'}${C.reset}`,
-      `${C.accent}[7]${C.reset} Ollama URL  : ${C.text}${cfg.ollamaBaseUrl}${C.reset}`,
+      `${C.accent}[1]${C.reset} Provider    : ${C.text}${cfg.provider}${C.reset}  ${C.muted}// Cloud (cf-ai, groq, gemini), local (ollama), or offline (heuristic)${C.reset}`,
+      `${C.accent}[2]${C.reset} Model       : ${C.text}${cfg.model}${C.reset}  ${C.muted}// Active LLM or rule engine identifier${C.reset}`,
+      `${C.accent}[3]${C.reset} Mode        : ${C.text}${cfg.mode}${C.reset}  ${C.muted}// Writing tone: natural, casual, academic, editorial, executive${C.reset}`,
+      `${C.accent}[4]${C.reset} Aggression  : ${C.text}${cfg.aggression}${C.reset}  ${C.muted}// Rewrite depth: light (minimal), medium (balanced), aggressive (deep)${C.reset}`,
+      `${C.accent}[5]${C.reset} Temperature : ${C.text}${cfg.temperature}${C.reset}  ${C.muted}// Sampling randomness (0.2 = conservative, 1.2 = high variation)${C.reset}`,
+      `${C.accent}[6]${C.reset} Auto-Refine : ${cfg.autoRefine ? C.accent + 'on' : C.warning + 'off'}${C.reset}  ${C.muted}// Re-runs up to 3 passes if local pre-check flags uniform rhythm${C.reset}`,
+      `${C.accent}[7]${C.reset} Ollama URL  : ${C.text}${cfg.ollamaBaseUrl}${C.reset}  ${C.muted}// Local Ollama endpoint (default http://localhost:11434)${C.reset}`,
       `${C.muted}[0] Save & Back${C.reset}`,
     ]);
 
@@ -371,7 +373,7 @@ async function promptWithSuggestions(
 
   // Pause readline while handling raw keypresses for live slash-command hints
   rl.pause();
-  readline.emitKeypressEvents(input);
+  emitKeypressEvents(input);
   input.setRawMode(true);
   input.resume();
 

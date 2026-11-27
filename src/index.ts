@@ -2,7 +2,7 @@
  * SKEW - Cloudflare Worker Entry Point
  */
 
-import { renderDashboardHTML } from './ui';
+import { renderDashboardHTML, renderPrivacyHTML } from './ui';
 import { processHumanizeRequest, autoRefineHumanize } from './humanizer';
 import { analyzeTextMetrics } from './metrics';
 import { detectHumanity } from './detector';
@@ -43,6 +43,16 @@ export default {
     // 1. Dashboard Homepage
     if (url.pathname === '/' || url.pathname === '/index.html') {
       return new Response(renderDashboardHTML(), {
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache',
+        },
+      });
+    }
+
+    // 1.5 Data Handling & Privacy Page
+    if (url.pathname === '/privacy') {
+      return new Response(renderPrivacyHTML(), {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-cache',

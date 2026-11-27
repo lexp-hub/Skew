@@ -914,6 +914,11 @@ export function renderDashboardHTML(): string {
       </div>
 
       <div class="header-actions">
+        <a href="/privacy" class="btn-icon" style="text-decoration:none;" title="Data Handling &amp; Privacy">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span class="btn-label">PRIVACY</span>
+        </a>
+
         <!-- Theme Switcher -->
         <button class="btn-icon icon-only" id="btnToggleTheme" title="Toggle Dark / Light Theme">
           <svg id="themeIconSun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
@@ -1041,11 +1046,11 @@ export function renderDashboardHTML(): string {
             <!-- Real Online Detectors -->
             <div class="metric-box" style="border-left: 3px solid var(--accent);">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                <b>VERIFICA SU AI DETECTOR REALI ONLINE</b>
-                <span style="color:var(--accent); font-size:10px; font-weight:700;">COPIA + APRI IN 1 CLIC</span>
+                <b>VERIFY ON EXTERNAL AI DETECTORS</b>
+                <span style="color:var(--accent); font-size:10px; font-weight:700;">1-CLICK COPY + OPEN</span>
               </div>
               <div style="color:var(--muted); font-size:11px; margin-top:4px; line-height:1.5;">
-                Clicca un servizio qui sotto: il testo elaborato (o quello di input) verrà copiato negli appunti e si aprirà il sito ufficiale per la scansione reale.
+                Click a service below to copy your text to the clipboard and open the official external detector for live scanning.
               </div>
               <div class="ext-tools-grid">
                 <button class="ext-tool-btn primary" data-detector-url="https://copyleaks.com/ai-content-detector" data-detector-name="Copyleaks">
@@ -1074,42 +1079,42 @@ export function renderDashboardHTML(): string {
             <!-- Intuitive Local Stylistic Pre-Check -->
             <div class="detector-scorecard">
               <div class="metric-box" style="border-left: 3px solid var(--accent);">
-                <div style="color:var(--muted); font-size:10px;">NATURALEZZA STILISTICA (PRE-CHECK)</div>
+                <div style="color:var(--muted); font-size:10px;">NATURALNESS (LOCAL PRE-CHECK)</div>
                 <div class="metric-val" id="detHumanScore" style="color:var(--accent);">--%</div>
-                <div id="detVerdictBadge" class="verdict-badge" style="color:var(--accent);">IN ATTESA</div>
+                <div id="detVerdictBadge" class="verdict-badge" style="color:var(--accent);">READY</div>
               </div>
               <div class="metric-box" style="border-left: 3px solid #ef4444;">
-                <div style="color:var(--muted); font-size:10px;">SEGNALI TIPICI DA IA RILEVATI</div>
+                <div style="color:var(--muted); font-size:10px;">TYPICAL AI SIGNALS DETECTED</div>
                 <div class="metric-val" id="detAiScore" style="color:#ef4444;">--%</div>
                 <div style="color:var(--muted); font-size:10.5px; margin-top:6px;">
-                  Ritmo frasi: <b id="detBurst" style="color:var(--text);">--</b> &nbsp;|&nbsp; Varietà lessicale: <b id="detPerp" style="color:var(--text);">--</b>
+                  Burstiness: <b id="detBurst" style="color:var(--text);">--</b> &nbsp;|&nbsp; Lexical Variety: <b id="detPerp" style="color:var(--text);">--</b>
                 </div>
               </div>
             </div>
 
             <!-- Plain-Language Issues Summary -->
             <div class="metric-box">
-              <b style="display:block; margin-bottom:6px;">COSA HA RILEVATO IL PRE-CHECK LOCALE:</b>
+              <b style="display:block; margin-bottom:6px;">LOCAL PRE-CHECK FINDINGS:</b>
               <div id="detIssuesList" style="color:var(--muted); font-size:11px; line-height:1.6;">
-                Premi "DETECTOR AUDIT" o genera un testo per vedere quali frasi risultano ancora rigide o ripetitive.
+                Click "DETECTOR AUDIT" or humanize text to inspect robotic phrasing and sentence rhythm.
               </div>
             </div>
 
             <!-- Auto-Refine Iterations Box -->
             <div id="iterationHistoryBox" class="metric-box" style="display:none;">
-              <b style="display:block; margin-bottom:6px; color:var(--accent);">PASSAGGI DI RAFFINAMENTO AUTOMATICO:</b>
+              <b style="display:block; margin-bottom:6px; color:var(--accent);">AUTO-REFINE PASSES:</b>
               <div id="iterationHistoryList" style="font-size:11px;"></div>
             </div>
 
             <!-- Heatmap -->
             <div class="metric-box">
-              <b style="display:block; margin-bottom:6px;">MAPPA DELLE FRASI (PASSA IL MOUSE O TOCCA UNA FRASE):</b>
+              <b style="display:block; margin-bottom:6px;">SENTENCE HEATMAP (HOVER FOR DETAILS):</b>
               <div style="color:var(--muted); font-size:10px; margin-bottom:10px;">
-                <span style="color:#10b981;">Verde: Scorrevole</span> &nbsp;|&nbsp;
-                <span style="color:#eab308;">Giallo: Da migliorare</span> &nbsp;|&nbsp;
-                <span style="color:#ef4444;">Rosso: Molto tipica da IA</span>
+                <span style="color:#10b981;">Green: Natural</span> &nbsp;|&nbsp;
+                <span style="color:#eab308;">Yellow: Mixed</span> &nbsp;|&nbsp;
+                <span style="color:#ef4444;">Red: Likely AI</span>
               </div>
-              <div id="detHeatmapContainer" class="heat-text">Premi "DETECTOR AUDIT" o umanizza un testo per analizzare ogni frase.</div>
+              <div id="detHeatmapContainer" class="heat-text">Click "DETECTOR AUDIT" or humanize text to analyze individual sentences.</div>
             </div>
           </div>
         </div>
@@ -1148,6 +1153,11 @@ export function renderDashboardHTML(): string {
     </div>
   </main>
 
+  <footer style="border-top:1px solid var(--border); background:var(--surface); padding:8px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11px; color:var(--muted);">
+    <span>SKEW // Zero-Retention Text Processing · Local Pre-Check Estimates Only</span>
+    <a href="/privacy" style="color:var(--accent); text-decoration:none; font-weight:600;">Data Handling &amp; Privacy →</a>
+  </footer>
+
   <div id="toast" class="toast"></div>
 
   <!-- Settings Modal -->
@@ -1161,11 +1171,11 @@ export function renderDashboardHTML(): string {
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label>SELECT ENGINE:</label>
+          <label>SELECT ENGINE <span style="color:var(--muted); font-weight:400;">— Choose where text rewriting runs</span></label>
           <div class="provider-grid" style="grid-template-columns: repeat(3, 1fr);">
-            <button class="provider-btn selected" data-prov="cf-ai"><b>CLOUDFLARE AI</b><br><small>Zero Setup / Edge GPU</small></button>
-            <button class="provider-btn" data-prov="ollama"><b>OLLAMA LOCAL</b><br><small>AI Locale (127.0.0.1)</small></button>
-            <button class="provider-btn" data-prov="heuristic"><b>OFFLINE ENGINE</b><br><small>Zero AI / Regole NLP</small></button>
+            <button class="provider-btn selected" data-prov="cf-ai"><b>CLOUDFLARE AI</b><br><small>Default Edge GPU</small></button>
+            <button class="provider-btn" data-prov="ollama"><b>OLLAMA LOCAL</b><br><small>Runs on 127.0.0.1</small></button>
+            <button class="provider-btn" data-prov="heuristic"><b>OFFLINE ENGINE</b><br><small>Zero AI / Fast Rules</small></button>
             <button class="provider-btn" data-prov="groq"><b>GROQ CLOUD</b><br><small>Llama 3.3 70B Fast</small></button>
             <button class="provider-btn" data-prov="gemini"><b>GEMINI API</b><br><small>Google Gemini Flash</small></button>
             <button class="provider-btn" data-prov="openrouter"><b>OPENROUTER</b><br><small>Multi-Model API</small></button>
@@ -1173,16 +1183,16 @@ export function renderDashboardHTML(): string {
         </div>
 
         <div class="form-group" id="cfgModelGroup">
-          <label>MODEL:</label>
+          <label>MODEL <span style="color:var(--muted); font-weight:400;">— Specific LLM identifier used by the selected engine</span></label>
           <input type="text" id="cfgModel" list="modelSuggestions" value="@cf/mistralai/mistral-small-3.1-24b-instruct" placeholder="Model name...">
           <datalist id="modelSuggestions">
-            <option value="@cf/mistralai/mistral-small-3.1-24b-instruct">CF: Mistral Small 3.1 24B (Italiano &amp; Prosa fluida)</option>
-            <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">CF: Llama 3.3 70B Fast (Meta Flagship 70B)</option>
-            <option value="@cf/openai/gpt-oss-120b">CF: GPT-OSS 120B (Massima capacità Cloudflare)</option>
+            <option value="@cf/mistralai/mistral-small-3.1-24b-instruct">CF: Mistral Small 3.1 24B (Balanced prose &amp; multilingual)</option>
+            <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">CF: Llama 3.3 70B Fast (Large flagship model)</option>
+            <option value="@cf/openai/gpt-oss-120b">CF: GPT-OSS 120B (Highest capacity on Cloudflare)</option>
             <option value="@cf/meta/llama-4-scout-17b-16e-instruct">CF: Llama 4 Scout 17B</option>
-            <option value="gemma2:9b">Ollama: Gemma 2 9B (Consigliato per questo PC &amp; Italiano)</option>
-            <option value="qwen2.5:7b">Ollama: Qwen 2.5 7B (Veloce &amp; Preciso)</option>
-            <option value="gemma3:12b">Ollama: Gemma 3 12B (Massima potenza su 14GB RAM)</option>
+            <option value="gemma2:9b">Ollama: Gemma 2 9B (Recommended for 14GB+ RAM)</option>
+            <option value="qwen2.5:7b">Ollama: Qwen 2.5 7B (Fast &amp; instruction-accurate)</option>
+            <option value="gemma3:12b">Ollama: Gemma 3 12B (High quality, ~8GB RAM)</option>
             <option value="mistral-nemo:12b">Ollama: Mistral Nemo 12B</option>
             <option value="llama-3.3-70b-versatile">Groq: Llama 3.3 70B Versatile</option>
             <option value="gemini-2.0-flash">Gemini: Gemini 2.0 Flash</option>
@@ -1190,24 +1200,24 @@ export function renderDashboardHTML(): string {
         </div>
 
         <div class="form-group" id="cfgOllamaGroup" style="display:none;">
-          <label>OLLAMA BASE URL:</label>
+          <label>OLLAMA BASE URL <span style="color:var(--muted); font-weight:400;">— Local Ollama server address</span></label>
           <input type="text" id="cfgOllamaUrl" value="http://localhost:11434" placeholder="http://localhost:11434">
         </div>
 
         <div class="form-group" id="cfgApiKeyGroup" style="display:none;">
-          <label>API KEY (Opzionale se già in .env):</label>
-          <input type="password" id="cfgApiKey" value="" placeholder="Incolla qui la tua API key...">
+          <label>API KEY <span style="color:var(--muted); font-weight:400;">— Stored only in your browser (optional if set in .env)</span></label>
+          <input type="password" id="cfgApiKey" value="" placeholder="Paste your provider API key...">
         </div>
 
         <div class="form-group">
           <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-            <label style="margin:0;">TEMPERATURE / VARIANCE (<span id="tempVal">0.8</span>):</label>
+            <label style="margin:0;">TEMPERATURE / VARIANCE (<span id="tempVal">0.8</span>) <span style="color:var(--muted); font-weight:400;">— Higher = more varied phrasing</span></label>
           </div>
           <input type="range" id="cfgTemp" min="0.2" max="1.2" step="0.05" value="0.8" style="accent-color:var(--accent);">
         </div>
       </div>
       <div class="modal-foot">
-        <span style="color:var(--muted); font-size:10px;">SKEW // WORKERS NATIVE</span>
+        <a href="/privacy" style="color:var(--muted); font-size:10px; text-decoration:none;">DATA &amp; PRIVACY</a>
         <button class="btn-humanize" id="btnSaveConfig" style="padding:6px 16px;">SAVE CONFIGURATION</button>
       </div>
     </div>
@@ -1476,7 +1486,7 @@ export function renderDashboardHTML(): string {
             det.issues.map(iss => '<li>' + iss + '</li>').join('') +
             '</ul>';
         } else {
-          issuesEl.innerHTML = '<span style="color:var(--accent); font-weight:700;">Nessun segnale robotico evidente rilevato dal pre-check locale.</span>';
+          issuesEl.innerHTML = '<span style="color:var(--accent); font-weight:700;">No obvious robotic signals flagged by the local pre-check.</span>';
         }
       }
 
@@ -1484,10 +1494,10 @@ export function renderDashboardHTML(): string {
       if (det.sentences && det.sentences.length > 0) {
         heatContainer.innerHTML = det.sentences.map((s) => {
           const reasonsText = s.reasons.length > 0 ? ' [ ' + s.reasons.join(', ') + ' ]' : '';
-          return '<span class="heat-sent ' + s.classification + '" title="Rischio IA: ' + s.aiProbability + '%' + reasonsText + '">' + s.text + '</span> ';
+          return '<span class="heat-sent ' + s.classification + '" title="AI Risk: ' + s.aiProbability + '%' + reasonsText + '">' + s.text + '</span> ';
         }).join('');
       } else {
-        heatContainer.innerText = 'Nessuna frase rilevata.';
+        heatContainer.innerText = 'No sentences detected.';
       }
     }
 
@@ -1682,7 +1692,7 @@ export function renderDashboardHTML(): string {
               const color = it.humanScore >= 75 ? 'var(--accent)' : it.humanScore >= 45 ? '#eab308' : '#ef4444';
               return '<div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding:4px 0;">' +
                 '<span><b>Pass ' + it.pass + '</b></span>' +
-                '<span style="color:' + color + ';"><b>' + it.humanScore + '% Naturale</b> (Ritmo: ' + it.burstinessScore + '%)</span>' +
+                '<span style="color:' + color + ';"><b>' + it.humanScore + '% Natural</b> (Burstiness: ' + it.burstinessScore + '%)</span>' +
               '</div>';
             }).join('');
           } else {
@@ -1787,6 +1797,144 @@ export function renderDashboardHTML(): string {
       showToast('Engine configuration saved');
     });
   </script>
+</body>
+</html>`;
+}
+
+export function renderPrivacyHTML(): string {
+  return `<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c0d12">
+  <title>SKEW // Data Handling &amp; Privacy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0c0d12;
+      --surface: #13151c;
+      --card: #181a24;
+      --border: #242735;
+      --accent: #10b981;
+      --text: #f1f3f9;
+      --silver: #cbd5e1;
+      --muted: #81889c;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.65;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .btn-back {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .btn-back:hover { border-color: var(--accent); color: var(--accent); }
+    main {
+      max-width: 860px;
+      width: 100%;
+      margin: 32px auto;
+      padding: 0 20px;
+      flex: 1;
+    }
+    h1 { font-size: 20px; font-weight: 800; margin-bottom: 6px; letter-spacing: 0.5px; }
+    .subtitle { color: var(--muted); font-size: 12px; margin-bottom: 24px; }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .section h2 {
+      font-size: 13px;
+      color: var(--accent);
+      margin-bottom: 10px;
+      letter-spacing: 0.4px;
+    }
+    .section p, .section li {
+      font-size: 12px;
+      color: var(--silver);
+    }
+    .section ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+    code { color: var(--accent); background: var(--card); padding: 1px 5px; font-size: 11px; }
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 12px 20px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
+        <rect width="160" height="52" fill="#10b981" rx="4"/>
+        <text x="80" y="34" fill="#000000" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
+      </svg>
+      <span style="color:var(--muted); font-size:12px;">// DATA HANDLING &amp; PRIVACY</span>
+    </div>
+    <a href="/" class="btn-back">← BACK TO WORKSPACE</a>
+  </header>
+
+  <main>
+    <h1>DATA HANDLING &amp; PRIVACY</h1>
+    <p class="subtitle">Transparent breakdown of how SKEW processes text, stores settings, and handles third-party engines.</p>
+
+    <div class="section">
+      <h2>01. ZERO SERVER-SIDE TEXT RETENTION</h2>
+      <p>SKEW does not maintain a database, user accounts, or analytics logs of submitted or rewritten text. Every request is processed transiently in memory and returned directly to your browser or terminal.</p>
+    </div>
+
+    <div class="section">
+      <h2>02. WHERE YOUR TEXT IS PROCESSED (BY ENGINE)</h2>
+      <ul>
+        <li><b>Cloudflare Workers AI (<code>cf-ai</code>):</b> Text is sent over TLS to Cloudflare's Workers AI inference endpoint for rewriting and immediately discarded after response.</li>
+        <li><b>External API Providers (<code>groq</code>, <code>gemini</code>, <code>openrouter</code>):</b> Text is transmitted directly to the chosen provider using your API key, subject to that provider's API privacy policy.</li>
+        <li><b>Ollama Local (<code>ollama</code>):</b> Requests go exclusively to your local endpoint (<code>http://localhost:11434</code>). No text leaves your machine.</li>
+        <li><b>Offline Engine (<code>heuristic</code>):</b> Runs deterministic NLP transformations locally with zero external network requests.</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>03. BROWSER &amp; LOCAL STORAGE</h2>
+      <p>The web app uses browser <code>localStorage</code> (<code>desynt_cf_cfg</code>) solely to remember your selected engine, model, temperature, theme, and any API key you enter. The CLI stores its settings in <code>~/.skew-cli.json</code>. No tracking cookies or third-party telemetry scripts are used.</p>
+    </div>
+
+    <div class="section">
+      <h2>04. LOCAL PRE-CHECK VS. EXTERNAL AI DETECTORS</h2>
+      <p>SKEW's built-in audit computes local stylistic heuristics (sentence length variance, lexical diversity, cliché density). It does <b>not</b> call Copyleaks, GPTZero, Turnitin, or Sapling APIs. Clicking an external detector button only copies your text to your clipboard and opens that third-party website in a new tab.</p>
+    </div>
+  </main>
+
+  <footer>SKEW // Minimalist AI Text Humanizer · Zero-Retention Architecture</footer>
 </body>
 </html>`;
 }

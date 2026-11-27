@@ -825,8 +825,8 @@ function sculptCadenceAndBurstiness(
         const clean1 = curr.replace(/[.]+$/, '').trim();
         const lower2 = next.charAt(0).toLowerCase() + next.slice(1);
         const joiner = lang === 'it'
-          ? prng.pick(['; ', ', mentre ', ' — '])
-          : prng.pick(['; ', ', while ', ' — ']);
+          ? prng.pick(['; ', ', mentre ', ', e '])
+          : prng.pick(['; ', ', while ', ', and ']);
         merged.push(`${clean1}${joiner}${lower2}`);
         i += 2;
         continue;
@@ -1033,8 +1033,9 @@ function applyStyleFormulas(text: string, lang: 'it' | 'en', mode: HumanizeMode)
     }
   }
 
-  // Clean double spaces or clumsy punctuation
+  // Clean double spaces, em dashes, or clumsy punctuation
   res = res
+    .replace(/\s*[—–]\s*/g, ', ')
     .replace(/[ \t]+/g, ' ')
     .replace(/\s+([.,;:!?])/g, '$1')
     .replace(/\.\s*,+/g, '.')

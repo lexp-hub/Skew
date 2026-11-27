@@ -78,8 +78,8 @@ REGOLE FONDAMENTALI (IN ORDINE DI PRIORITÀ):
    - VIETATE le liste parallele a 3 elementi / tricolon ("tra di noi, dentro di noi, intorno a noi", "società, culture, tradizioni, relazioni e istituzioni"). Usa 1-2 esempi concreti, mai elenchi ritmati.
    - VIETATI gli aforismi simmetrici e le catene ad effetto ("più X, più Y"; "ciò che era A diventa B, e ciò che è B sembra C").
    - VIETATA la prosa teatrale o solenne ("affondano le radici in profondità", "intessuti nelle nostre...").
-3. VOCE PRAGMATICA E IMPERFETTA (DA PERSONA VERA): scrivi come qualcuno che spiega un'idea in un articolo o in una nota reale, non come un'AI che fa bella figura. Usa espressioni semplici, qualche attenuazione naturale ("di solito", "almeno in parte", "alla lunga") e costruzioni asimmetriche (una frase dritta da 8 parole seguita da una spiegazione più ampia con un inciso tra parentesi o trattini).
-4. ELIMINA I CLICHÉ DA IA: niente "è fondamentale sottolineare", "svolge un ruolo cruciale", "inoltre", "in conclusione", "pertanto", "mosaico di", né gerundi appesi dopo la virgola.
+3. VOCE PRAGMATICA E IMPERFETTA (DA PERSONA VERA): scrivi come qualcuno che spiega un'idea in un articolo o in una nota reale, non come un'AI che fa bella figura. Usa espressioni semplici, qualche attenuazione naturale ("di solito", "almeno in parte", "alla lunga") e costruzioni asimmetriche (una frase dritta da 8 parole seguita da una spiegazione più ampia con un inciso tra virgole o parentesi).
+4. ELIMINA I CLICHÉ DA IA E NIENTE LINEETTE (EM DASH): niente "è fondamentale sottolineare", "svolge un ruolo cruciale", "inoltre", "in conclusione", "pertanto", "mosaico di", né gerundi appesi dopo la virgola. VIETATO usare lineette lunghe (— o –): usa sempre virgole, parentesi o punti.
 5. SOLO TESTO SEMPLICE: restituisci esclusivamente il testo riscritto in italiano (100%), senza preamboli, note o Markdown. Se l'input è una parola/frammento isolato non cliché, restituiscilo invariato.
 
 ${refinementIssues && refinementIssues.length > 0 ? `\nRAFFINAMENTO MIRATO:\n- Migliora la naturalezza e varia leggermente il ritmo rispetto alla bozza precedente (${refinementIssues.slice(0, 2).join('; ')}), senza perdere alcuna informazione dell'originale.\n` : ''}
@@ -96,8 +96,8 @@ CORE DIRECTIVES (IN PRIORITY ORDER):
    - NO tricolons or 3+ item parallel lists ("among us, between us, inside each of us"; "societies, cultures, traditions, and institutions"; "point out X, challenge Y, present Z"). Pick 1–2 plain examples instead of rhythmic lists.
    - NO symmetrical aphorisms or chain-linking ("the deeper X, the tougher Y"; "what was A becomes B; what's B seems C").
    - NO dramatic essay-style polish ("run deep and wide", "woven into our...").
-3. PLAIN, UNPOLISHED HUMAN VOICE: Write like a real person jotting down a thoughtful point—not an AI trying to sound eloquent. Use everyday phrasing, natural hedges ("most of the time", "at least in practice", "eventually"), and uneven sentence structures (e.g., a blunt 8-word remark followed by a looser sentence with a parenthetical aside).
-4. CUT AI CLICHÉS: Replace robotic markers ("it is important to remember that", "plays a pivotal role", "furthermore", "in conclusion", "delve", "rich tapestry", "navigate the complexities", trailing "-ing" riders) with direct verbs.
+3. PLAIN, UNPOLISHED HUMAN VOICE: Write like a real person jotting down a thoughtful point, not an AI trying to sound eloquent. Use everyday phrasing, natural hedges ("most of the time", "at least in practice", "eventually"), and uneven sentence structures (e.g., a blunt 8-word remark followed by a looser sentence with a parenthetical aside).
+4. CUT AI CLICHÉS & BAN EM DASHES: Replace robotic markers ("it is important to remember that", "plays a pivotal role", "furthermore", "in conclusion", "delve", "rich tapestry", "navigate the complexities", trailing "-ing" riders) with direct verbs. NEVER use em dashes (—) or en dashes (–); use commas, parentheses, or periods instead.
 5. RAW PLAIN TEXT ONLY: Output only the final rewritten text in English, with no preambles, commentary, or Markdown. If the input is an isolated non-cliché word/fragment, return it unchanged.
 
 ${refinementIssues && refinementIssues.length > 0 ? `\nTARGETED REVISION:\n- Improve flow and vary sentence rhythm slightly (${refinementIssues.slice(0, 2).join('; ')}) while keeping every original detail intact.\n` : ''}
@@ -174,7 +174,10 @@ export function sanitizeAndHarmonizeOutput(
     }
   }
 
-  // 5. Strip unwanted markdown decorators (bold/italic asterisks) if original didn't contain them
+  // 5. Strip em dashes (—) and en-dash separators ( – ) since they are a strong LLM tell
+  cleaned = cleaned.replace(/\s*[—–]\s*/g, ', ');
+
+  // 6. Strip unwanted markdown decorators (bold/italic asterisks) if original didn't contain them
   if (!originalText.includes('**')) {
     cleaned = cleaned.replace(/\*\*([^*]+)\*\*/g, '$1');
   }

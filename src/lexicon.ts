@@ -11,9 +11,16 @@
  * 4. Offline heuristic engine transformations
  */
 
+export interface GrammarMeta {
+  pos?: 'noun' | 'verb_inf' | 'verb_ger' | 'adj' | 'phrase';
+  gender?: 'm' | 'f';
+  number?: 'sg' | 'pl';
+}
+
 export interface LexiconEntry {
   pattern: RegExp;
   category: 'opener' | 'transition' | 'inflated_verb' | 'buzzword' | 'closer' | 'nominalization';
+  grammar?: GrammarMeta;
   alternatives: {
     natural: string[];
     casual?: string[];

@@ -993,8 +993,86 @@ export function diversifyRepeatedWords(text: string, lang: 'it' | 'en', prng: Si
 }
 
 // ---------------------------------------------------------------------------
-// 6. STYLE & CASUAL CONTRACTIONS REWRITER
+// 6. STYLE, CONTRACTIONS & GRAMMAR / ARTICLE AGREEMENT
 // ---------------------------------------------------------------------------
+
+const EN_GERUND_TO_INF: Record<string, string> = {
+  handling: 'handle',
+  managing: 'manage',
+  working: 'work',
+  dealing: 'deal',
+  sorting: 'sort',
+  figuring: 'figure',
+  tackling: 'tackle',
+  addressing: 'address',
+  confronting: 'confront',
+  exploring: 'explore',
+  examining: 'examine',
+};
+
+function fixGrammarAndArticles(text: string, lang: 'it' | 'en'): string {
+  let out = text;
+
+  if (lang === 'en') {
+    // Fix "to + gerund" after infinitive triggers (e.g. "essential to dealing" -> "essential to deal")
+    out = out.replace(
+      /\b(essential|important|critical|needed|designed|built|used|trying|hard|easy|way)\s+to\s+(handling|managing|working|dealing|sorting|figuring|tackling|addressing|confronting|exploring|examining)\b/gi,
+      (_, lead, ger) => `${lead} to ${EN_GERUND_TO_INF[ger.toLowerCase()] || ger}`
+    );
+
+    // Fix indefinite article "a" vs "an"
+    out = out.replace(/\b(a)\s+([aeiouAEIOU]\w*)/g, (full, art, word) => {
+      if (/^(?:use|user|useful|usual|uni|eu|one|once)/i.test(word)) return full;
+      const fixedArt = art === 'A' ? 'An' : 'an';
+      return `${fixedArt} ${word}`;
+    });
+    out = out.replace(/\b(an)\s+([bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ]\w*)/g, (full, art, word) => {
+      if (/^(?:hour|honest|honor|heir)/i.test(word)) return full;
+      const fixedArt = art === 'An' ? 'A' : 'a';
+      return `${fixedArt} ${word}`;
+    });
+  } else {
+    // Italian feminine nouns that must take "una" (or "un'" before vowel) instead of "un"
+    out = out.replace(
+      /\b([Uu]n)\s+(visione|strategia|soluzione|risposta|struttura|prospettiva|linea|scelta|sfida|gamma|serie|metodologia|gestione|configurazione|architettura|infrastruttura|organizzazione|alternativa|opzione|attività|esperienza|evoluzione|innovazione|opportunità)\b/g,
+      (_, art, noun) => {
+        const isCap = art.charAt(0) === 'U';
+        if (/^[aeiouàèéìòù]/i.test(noun)) {
+          return `${isCap ? "Un'" : "un'"}${noun}`;
+        }
+        return `${isCap ? 'Una' : 'una'} ${noun}`;
+      }
+    );
+
+    // Italian masculine nouns that must take "un" / "uno" instead of "una"
+    out = out.replace(
+      /\b([Uu]na)\s+(metodo|approccio|quadro|piano|sistema|modello|percorso|risultato|cambiamento|passaggio|assetto|impianto|esito|ecosistema|ambiente|strumento|sviluppo|schema|scenario|sguardo)\b/g,
+      (_, art, noun) => {
+        const isCap = art.charAt(0) === 'U';
+        if (/^(?:s[bcdfglmnpqrstvz]|z|ps|gn|x)/i.test(noun)) {
+          return `${isCap ? 'Uno' : 'uno'} ${noun}`;
+        }
+        return `${isCap ? 'Un' : 'un'} ${noun}`;
+      }
+    );
+
+    // Italian "il" before vowel -> "l'" and before s+consonant -> "lo"
+    out = out.replace(
+      /\b([Ii]l)\s+(approccio|impianto|assetto|esito|impatto|avanzamento|ecosistema|ambiente|elemento)\b/g,
+      (_, art, noun) => `${art.charAt(0) === 'I' ? "L'" : "l'"}${noun}`
+    );
+    out = out.replace(
+      /\b([Ii]l)\s+(sviluppo|strumento|schema|scenario|sguardo)\b/g,
+      (_, art, noun) => `${art.charAt(0) === 'I' ? 'Lo' : 'lo'} ${noun}`
+    );
+    out = out.replace(
+      /\b([Uu]n)\s+(sviluppo|strumento|schema|scenario|sguardo)\b/g,
+      (_, art, noun) => `${art.charAt(0) === 'U' ? 'Uno' : 'uno'} ${noun}`
+    );
+  }
+
+  return out;
+}
 
 function applyStyleFormulas(text: string, lang: 'it' | 'en', mode: HumanizeMode): string {
   let res = text;
@@ -1038,6 +1116,8 @@ function applyStyleFormulas(text: string, lang: 'it' | 'en', mode: HumanizeMode)
         .replace(/\baffinché\b/gi, "in modo che");
     }
   }
+
+  res = fixGrammarAndArticles(res, lang);
 
   // Clean double spaces, em dashes, or clumsy punctuation, and ensure sentence-start capitalization
   res = res

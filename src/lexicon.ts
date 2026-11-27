@@ -282,7 +282,7 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})un mosaico di(?!\p{L})/giu,
     category: 'buzzword',
     alternatives: {
-      natural: ["una serie di", "diverse", "parecchie"],
+      natural: ["una serie di", "un insieme di", "un concentrato di"],
       casual: ["un bel mix di", "una serie di"],
       editorial: ["un intreccio vivace di"],
       academic: ["un quadro articolato di"],
@@ -318,11 +318,11 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})approccio olistico(?!\p{L})/giu,
     category: 'buzzword',
     alternatives: {
-      natural: ["visione d'insieme", "metodo integrato", "approccio completo"],
-      casual: ["sguardo a tutto tondo", "visione a 360 gradi"],
-      editorial: ["quadro complessivo", "prospettiva a largo raggio"],
+      natural: ["metodo integrato", "approccio completo", "quadro d'insieme"],
+      casual: ["sguardo a tutto tondo", "metodo pratico"],
+      editorial: ["quadro complessivo", "approccio a largo raggio"],
       academic: ["paradigma sistemico integrato"],
-      executive: ["gestione end-to-end"]
+      executive: ["approccio integrato"]
     },
     explanation: "Buzzword aziendale iperusata dai modelli."
   },

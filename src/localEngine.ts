@@ -252,9 +252,9 @@ const ITALIAN_RULES: ReplacementRule[] = [
   {
     pattern: /(?<!\p{L})approccio olistico(?!\p{L})/giu,
     replacements: {
-      natural: ["visione d'insieme", "metodo integrato", "approccio globale"],
-      casual: ["sguardo complessivo", "visione a tutto tondo"],
-      academic: ["metodologia sistemica"],
+      natural: ["metodo integrato", "approccio globale", "quadro d'insieme"],
+      casual: ["sguardo complessivo", "metodo a tutto tondo"],
+      academic: ["impianto sistemico"],
       editorial: ["quadro d'insieme"],
       executive: ["approccio integrato"]
     }

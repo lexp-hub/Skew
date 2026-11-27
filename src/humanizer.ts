@@ -69,36 +69,32 @@ export function buildHumanizerSystemPrompt(options: HumanizeOptions, isItalian: 
       break;
   }
 
-  const contrastiveGuide = getPromptContrastiveExamples(isItalian);
-
   if (isItalian) {
-    return `Sei SKEW, un editor e autore di madrelingua italiana. Riscrivi il testo in italiano naturale, diretto e credibile, mantenendo intatti tutti i fatti, la lingua (100% italiano) e la struttura dei paragrafi (senza allungare il testo).
+    return `Sei SKEW, un editor professionista di madrelingua italiana. Riscrivi il testo in italiano naturale, chiaro e scorrevole.
 
-OBIETTIVO DI STILE (PER SUPERARE I RILEVATORI AI E SUONARE UMANO):
-1. RITMO ASIMMETRICO OBBLIGATORIO: le persone non scrivono frasi tutte uguali. Alterna in modo irregolare frasi brevi e nette (5-9 parole), frasi medie (12-17 parole) e periodi più ampi (22-32 parole) con un inciso naturale tra virgole o trattini (es. ", almeno in parte," oppure "— e si vede subito —"). Evita però slogan telegrafici di 2-3 parole senza verbo.
-2. ROMPI LO SCHELETRO 1-A-1: non tradurre frase per frase nello stesso ordine. Sposta un concetto, fondi due idee o apri con un attacco colloquiale colto ("Il punto è che", "In pratica,", "Certo,").
-3. VERBI DIRETTI E ZERO GERUNDI DI CODA: sostituisci formule gonfiate ("svolge un ruolo cruciale", "rappresenta una sfida", "si configura come", "permettendo di...", "garantendo che...") con verbi concreti e proposizioni dirette.
-4. ZERO CLICHÉ DA CHATBOT: elimina "inoltre", "in conclusione", "pertanto", "non solo X ma anche Y", "mosaico di", "a 360 gradi", "fondersi perfettamente", "pulita e intuitiva", "semplice clic", "approccio equilibrato", e non ripetere la stessa radice in frasi vicine.
-5. FORMATO PULITO: restituisci SOLO il testo finale riscritto, senza preamboli, senza note e senza formattazione Markdown (**grassetto**, *corsivo* o elenchi). Se l'input è una parola o frammento isolato non cliché, restituiscilo così com'è senza inventare definizioni.
+REGOLE FONDAMENTALI (IN ORDINE DI PRIORITÀ):
+1. PRESERVA IL SIGNIFICATO AL 100%: mantieni intatti tutti i concetti, i fatti, i soggetti e i nessi logici dell'originale. Non tagliare informazioni importanti e non inventare nulla.
+2. CHIAREZZA E NATURALEZZA: scrivi come una persona competente che espone il concetto in modo diretto e leggibile, evitando parafrasi contorte o sinonimi forzati.
+3. RITMO VARIATO SENZA FORZATURE: alterna frasi brevi e dirette (7-12 parole) a periodi più articolati (18-28 parole) quando il discorso lo richiede naturalmente.
+4. ELIMINA I CLICHÉ DA IA: sostituisci formule stereotipate ("è fondamentale sottolineare che", "svolge un ruolo cruciale", "inoltre", "in conclusione", "pertanto", "mosaico di", "navigare le complessità", gerundi di coda appesi dopo la virgola) con verbi concreti e transizioni naturali.
+5. SOLO TESTO SEMPLICE: restituisci esclusivamente il testo riscritto, nella stessa lingua (100% italiano), senza preamboli, note o formattazione Markdown. Se l'input è una parola o frammento isolato non cliché, restituiscilo invariato.
 
-${contrastiveGuide}
-${refinementIssues && refinementIssues.length > 0 ? `\nCORREZIONI PRIORITARIE DA APPLICARE IN QUESTO PASSAGGIO:\n- La bozza precedente presentava questi difetti:\n  ${refinementIssues.map(i => `* ${i}`).join('\n  ')}\n- Riscrivi cambiando nettamente l'ordine delle frasi e creando forte contrasto tra una frase corta (5-8 parole) e una lunga (22-30 parole). Mantieni la stessa lunghezza complessiva.\n` : ''}
+${refinementIssues && refinementIssues.length > 0 ? `\nRAFFINAMENTO MIRATO:\n- Migliora la naturalezza e varia leggermente il ritmo rispetto alla bozza precedente (${refinementIssues.slice(0, 2).join('; ')}), senza perdere alcuna informazione dell'originale.\n` : ''}
 ${persona}
 ${aggressionRule}
 `;
   }
 
-  return `You are SKEW, a skilled native English editor and writer. Rewrite the text so it reads like a real, thoughtful human author while preserving all facts, English-only output, and the original paragraph count and approximate length.
+  return `You are SKEW, a skilled native English editor. Rewrite the text so it reads like clear, natural human writing.
 
-STYLE & ANTI-DETECTOR DIRECTIVES:
-1. ASYMMETRIC RHYTHM (HIGH BURSTINESS): Humans never write evenly paced 18-word sentences. Mix punchy 5-9 word sentences, 12-17 word medium thoughts, and 22-32 word flowing sentences with a natural aside (", at least on paper," or "— and it shows —"). Avoid 1-3 word verbless slogans.
-2. BREAK THE 1-TO-1 SKELETON: Do not mirror the source sentence by sentence. Reorder clauses, merge two short ideas, or open naturally ("In practice,", "The catch is", "Granted,").
-3. DIRECT VERBS & NO TRAILING -ING RIDERS: Replace padded phrasing ("plays a pivotal role", "serves as", "stands as a testament", ", allowing users to...", ", ensuring that...") with direct, concrete verbs.
-4. ZERO AI CLICHÉS: Cut "furthermore", "moreover", "in conclusion", "not only X but also Y", "delve", "rich tapestry", "ever-evolving landscape", "seamlessly", and avoid repeating the same word root in adjacent sentences.
-5. RAW PLAIN TEXT ONLY: Output ONLY the final rewritten text—no preambles, no commentary, no Markdown (**bold**, *italics*, bullets). If the input is an isolated non-cliché word/fragment, return it unchanged.
+CORE DIRECTIVES (IN PRIORITY ORDER):
+1. PRESERVE 100% OF THE MEANING: Keep every fact, argument, subject, and logical link from the original text. Never drop key ideas, never hallucinate, and never sacrifice clarity for forced synonyms.
+2. NATURAL CLARITY: Write like a real person explaining the point cleanly and directly—no stiff thesaurus swaps or awkward phrasing.
+3. ORGANIC RHYTHM: Mix concise, direct sentences (7-12 words) with fuller sentences (18-28 words) where it flows naturally.
+4. CUT AI CLICHÉS: Replace robotic markers ("it is important to remember that", "plays a pivotal role", "furthermore", "in conclusion", "delve", "rich tapestry", "navigate the complexities", trailing "-ing" riders) with direct verbs and natural transitions.
+5. RAW PLAIN TEXT ONLY: Output only the final rewritten text in English, with no preambles, commentary, or Markdown. If the input is an isolated non-cliché word/fragment, return it unchanged.
 
-${contrastiveGuide}
-${refinementIssues && refinementIssues.length > 0 ? `\nPRIORITY REVISION DIRECTIVES:\n- The previous draft had these detector flags:\n  ${refinementIssues.map(i => `* ${i}`).join('\n  ')}\n- Restructure sentence order and create sharp contrast between short (5-8 word) and longer (22-30 word) sentences without expanding total length.\n` : ''}
+${refinementIssues && refinementIssues.length > 0 ? `\nTARGETED REVISION:\n- Improve flow and vary sentence rhythm slightly (${refinementIssues.slice(0, 2).join('; ')}) while keeping every original detail intact.\n` : ''}
 ${persona}
 ${aggressionRule}
 `;
@@ -510,36 +506,65 @@ export interface AutoRefineResult {
  * Benchmarks text against multi-detector heuristics (GPTZero, Copyleaks, Turnitin),
  * and automatically iterates rewriting until the target human score is achieved.
  */
+function computeMeaningRetentionPenalty(original: string, candidate: string): number {
+  const origWords = original.trim().split(/\s+/).filter(Boolean);
+  const candWords = candidate.trim().split(/\s+/).filter(Boolean);
+  if (origWords.length < 12) return 0;
+
+  const lengthRatio = candWords.length / origWords.length;
+  let penalty = 0;
+  // Penalize heavy truncation or bloating
+  if (lengthRatio < 0.65) penalty += 35;
+  else if (lengthRatio < 0.75) penalty += 15;
+  if (lengthRatio > 1.45) penalty += 25;
+
+  // Check retention of key content words (>= 6 chars)
+  const keyWords = Array.from(new Set(
+    origWords.map(w => w.toLowerCase().replace(/[^\p{L}]/gu, '')).filter(w => w.length >= 6)
+  ));
+  if (keyWords.length >= 4) {
+    const candLower = candidate.toLowerCase();
+    const kept = keyWords.filter(kw => candLower.includes(kw.slice(0, 5))).length;
+    const overlap = kept / keyWords.length;
+    if (overlap < 0.35) penalty += 30;
+  }
+  return penalty;
+}
+
 export async function autoRefineHumanize(
   payload: HumanizeRequestPayload & { targetScore?: number; maxPasses?: number },
   env: any
 ): Promise<AutoRefineResult> {
-  const targetScore = Math.min(99, Math.max(50, payload.targetScore || 85));
-  const maxPasses = Math.min(3, Math.max(1, payload.maxPasses || 3));
+  const targetScore = Math.min(95, Math.max(50, payload.targetScore || 80));
+  const maxPasses = Math.min(3, Math.max(1, payload.maxPasses || 2));
   const iterations: AutoRefineIteration[] = [];
 
   let bestResultText = '';
   let bestDetection: DetailedDetectorResult | null = null;
+  let bestEffectiveScore = -1;
   let refinementIssues: string[] = [];
 
   for (let pass = 1; pass <= maxPasses; pass++) {
+    const baseTemp = Number(payload.temperature) || 0.75;
     const currentPayload: HumanizeRequestPayload = {
       ...payload,
-      // Always rewrite from original source text with targeted issues to avoid LLM self-convergence
       text: payload.text,
       refinementIssues: pass > 1 ? refinementIssues : undefined,
-      temperature: pass === 1 ? Math.max(0.82, payload.temperature || 0.85) : pass === 2 ? 0.92 : 0.98
+      temperature: pass === 1 ? Math.min(0.82, baseTemp) : pass === 2 ? 0.80 : 0.85
     };
 
     if (currentPayload.aggression === 'light' && pass > 1) currentPayload.aggression = 'medium';
 
     const candidateText = await processHumanizeRequest(currentPayload, env);
     const candidateDetection = detectHumanity(candidateText);
+    const retentionPenalty = computeMeaningRetentionPenalty(payload.text, candidateText);
+    const effectiveScore = candidateDetection.humanScore - retentionPenalty;
     refinementIssues = candidateDetection.issues;
 
-    if (!bestDetection || candidateDetection.humanScore >= bestDetection.humanScore) {
+    if (!bestDetection || effectiveScore > bestEffectiveScore) {
       bestResultText = candidateText;
       bestDetection = candidateDetection;
+      bestEffectiveScore = effectiveScore;
     }
 
     iterations.push({
@@ -553,7 +578,7 @@ export async function autoRefineHumanize(
     });
 
     const words = candidateText.trim().split(/\s+/).filter(Boolean);
-    if (candidateDetection.humanScore >= targetScore || words.length <= 6) {
+    if ((candidateDetection.humanScore >= targetScore && retentionPenalty === 0) || words.length <= 6) {
       break;
     }
   }

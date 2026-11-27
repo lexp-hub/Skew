@@ -74,10 +74,13 @@ export function buildHumanizerSystemPrompt(options: HumanizeOptions, isItalian: 
 
 REGOLE FONDAMENTALI (IN ORDINE DI PRIORITÀ):
 1. PRESERVA IL SIGNIFICATO AL 100%: mantieni intatti tutti i concetti, i fatti, i soggetti e i nessi logici dell'originale. Non tagliare informazioni importanti e non inventare nulla.
-2. CHIAREZZA E NATURALEZZA: scrivi come una persona competente che espone il concetto in modo diretto e leggibile, evitando parafrasi contorte o sinonimi forzati.
-3. RITMO VARIATO SENZA FORZATURE: alterna frasi brevi e dirette (7-12 parole) a periodi più articolati (18-28 parole) quando il discorso lo richiede naturalmente.
-4. ELIMINA I CLICHÉ DA IA: sostituisci formule stereotipate ("è fondamentale sottolineare che", "svolge un ruolo cruciale", "inoltre", "in conclusione", "pertanto", "mosaico di", "navigare le complessità", gerundi di coda appesi dopo la virgola) con verbi concreti e transizioni naturali.
-5. SOLO TESTO SEMPLICE: restituisci esclusivamente il testo riscritto, nella stessa lingua (100% italiano), senza preamboli, note o formattazione Markdown. Se l'input è una parola o frammento isolato non cliché, restituiscilo invariato.
+2. ZERO RETORICA DA SAGGIO O "TED-TALK" (È CIÒ CHE FA SCATTARE COPYLEAKS AL 100%):
+   - VIETATE le liste parallele a 3 elementi / tricolon ("tra di noi, dentro di noi, intorno a noi", "società, culture, tradizioni, relazioni e istituzioni"). Usa 1-2 esempi concreti, mai elenchi ritmati.
+   - VIETATI gli aforismi simmetrici e le catene ad effetto ("più X, più Y"; "ciò che era A diventa B, e ciò che è B sembra C").
+   - VIETATA la prosa teatrale o solenne ("affondano le radici in profondità", "intessuti nelle nostre...").
+3. VOCE PRAGMATICA E IMPERFETTA (DA PERSONA VERA): scrivi come qualcuno che spiega un'idea in un articolo o in una nota reale, non come un'AI che fa bella figura. Usa espressioni semplici, qualche attenuazione naturale ("di solito", "almeno in parte", "alla lunga") e costruzioni asimmetriche (una frase dritta da 8 parole seguita da una spiegazione più ampia con un inciso tra parentesi o trattini).
+4. ELIMINA I CLICHÉ DA IA: niente "è fondamentale sottolineare", "svolge un ruolo cruciale", "inoltre", "in conclusione", "pertanto", "mosaico di", né gerundi appesi dopo la virgola.
+5. SOLO TESTO SEMPLICE: restituisci esclusivamente il testo riscritto in italiano (100%), senza preamboli, note o Markdown. Se l'input è una parola/frammento isolato non cliché, restituiscilo invariato.
 
 ${refinementIssues && refinementIssues.length > 0 ? `\nRAFFINAMENTO MIRATO:\n- Migliora la naturalezza e varia leggermente il ritmo rispetto alla bozza precedente (${refinementIssues.slice(0, 2).join('; ')}), senza perdere alcuna informazione dell'originale.\n` : ''}
 ${persona}
@@ -89,9 +92,12 @@ ${aggressionRule}
 
 CORE DIRECTIVES (IN PRIORITY ORDER):
 1. PRESERVE 100% OF THE MEANING: Keep every fact, argument, subject, and logical link from the original text. Never drop key ideas, never hallucinate, and never sacrifice clarity for forced synonyms.
-2. NATURAL CLARITY: Write like a real person explaining the point cleanly and directly—no stiff thesaurus swaps or awkward phrasing.
-3. ORGANIC RHYTHM: Mix concise, direct sentences (7-12 words) with fuller sentences (18-28 words) where it flows naturally.
-4. CUT AI CLICHÉS: Replace robotic markers ("it is important to remember that", "plays a pivotal role", "furthermore", "in conclusion", "delve", "rich tapestry", "navigate the complexities", trailing "-ing" riders) with direct verbs and natural transitions.
+2. KILL LLM RHETORIC (THE #1 COPYLEAKS TRIGGER):
+   - NO tricolons or 3+ item parallel lists ("among us, between us, inside each of us"; "societies, cultures, traditions, and institutions"; "point out X, challenge Y, present Z"). Pick 1–2 plain examples instead of rhythmic lists.
+   - NO symmetrical aphorisms or chain-linking ("the deeper X, the tougher Y"; "what was A becomes B; what's B seems C").
+   - NO dramatic essay-style polish ("run deep and wide", "woven into our...").
+3. PLAIN, UNPOLISHED HUMAN VOICE: Write like a real person jotting down a thoughtful point—not an AI trying to sound eloquent. Use everyday phrasing, natural hedges ("most of the time", "at least in practice", "eventually"), and uneven sentence structures (e.g., a blunt 8-word remark followed by a looser sentence with a parenthetical aside).
+4. CUT AI CLICHÉS: Replace robotic markers ("it is important to remember that", "plays a pivotal role", "furthermore", "in conclusion", "delve", "rich tapestry", "navigate the complexities", trailing "-ing" riders) with direct verbs.
 5. RAW PLAIN TEXT ONLY: Output only the final rewritten text in English, with no preambles, commentary, or Markdown. If the input is an isolated non-cliché word/fragment, return it unchanged.
 
 ${refinementIssues && refinementIssues.length > 0 ? `\nTARGETED REVISION:\n- Improve flow and vary sentence rhythm slightly (${refinementIssues.slice(0, 2).join('; ')}) while keeping every original detail intact.\n` : ''}
@@ -306,8 +312,8 @@ export async function processHumanizeRequest(
       max_tokens: 2048,
       temperature: Math.min(1.2, Math.max(0.2, Number(temperature) || 0.85)),
       top_p: 0.92,
-      frequency_penalty: 0.45,
-      presence_penalty: 0.35
+      frequency_penalty: 0.60,
+      presence_penalty: 0.45
     };
 
     if (env.AI) {

@@ -344,9 +344,220 @@ function parseArgs(argv: string[], baseCfg: CliConfig, env: Record<string, strin
   return { cfg, sample, textArg, detectOnly };
 }
 
+const SLASH_COMMANDS: Array<{ cmd: string; desc: string; takesArg?: boolean }> = [
+  { cmd: '/help', desc: 'Show command list' },
+  { cmd: '/settings', desc: 'Open settings panel' },
+  { cmd: '/btw', desc: 'Run humanization in background', takesArg: true },
+  { cmd: '/jobs', desc: 'List or inspect /btw jobs', takesArg: true },
+  { cmd: '/sample', desc: 'Run on ~600-char sample text' },
+  { cmd: '/audit', desc: 'Run local pre-check audit', takesArg: true },
+  { cmd: '/clear', desc: 'Clear screen and redraw header' },
+  { cmd: '/bye', desc: 'Quit SKEW' },
+  { cmd: '/exit', desc: 'Quit SKEW' },
+];
+
+function stripAnsi(s: string): string {
+  return s.replace(/\x1b\[[0-9;]*m/g, '');
+}
+
+async function promptWithSuggestions(
+  rl: any,
+  promptLabel: string,
+  history: string[]
+): Promise<string> {
+  if (!input.isTTY || typeof input.setRawMode !== 'function') {
+    return (await rl.question(promptLabel)).trim();
+  }
+
+  // Pause readline while handling raw keypresses for live slash-command hints
+  rl.pause();
+  readline.emitKeypressEvents(input);
+  input.setRawMode(true);
+  input.resume();
+
+  return new Promise<string>((resolve) => {
+    let buf = '';
+    let cursor = 0;
+    let selectedIdx = 0;
+    let histIdx = history.length;
+    let drawnHintLines = 0;
+    const promptLen = stripAnsi(promptLabel).length;
+
+    const getMatches = () => {
+      if (!buf.startsWith('/') || buf.includes(' ')) return [];
+      const q = buf.toLowerCase();
+      return SLASH_COMMANDS.filter(c => c.cmd.startsWith(q));
+    };
+
+    const clearHints = () => {
+      if (drawnHintLines > 0) {
+        for (let i = 0; i < drawnHintLines; i++) {
+          output.write('\n\x1b[2K');
+        }
+        output.write(`\x1b[${drawnHintLines}A`);
+        drawnHintLines = 0;
+      }
+    };
+
+    const render = () => {
+      clearHints();
+      const matches = getMatches();
+      if (selectedIdx >= matches.length) selectedIdx = Math.max(0, matches.length - 1);
+
+      const ghost = (matches.length > 0 && cursor === buf.length)
+        ? `${C.muted}${matches[selectedIdx].cmd.slice(buf.length)}${C.reset}`
+        : '';
+
+      output.write(`\r\x1b[2K${promptLabel}${buf}${ghost}`);
+
+      if (matches.length > 0) {
+        const shown = matches.slice(0, 6);
+        for (let i = 0; i < shown.length; i++) {
+          const item = shown[i];
+          const isSel = i === selectedIdx;
+          const prefix = item.cmd.slice(0, buf.length);
+          const rest = item.cmd.slice(buf.length);
+          const pointer = isSel ? `${C.accent}›${C.reset}` : ' ';
+          const cmdFormatted = isSel
+            ? `${C.accent}${C.bold}\x1b[4m${prefix}\x1b[24m${rest}${C.reset}`
+            : `${C.silver}\x1b[4m${prefix}\x1b[24m${C.muted}${rest}${C.reset}`;
+          const pad = ' '.repeat(Math.max(1, 13 - item.cmd.length));
+          const hintTab = isSel ? `  ${C.dim}[Tab]${C.reset}` : '';
+          output.write(`\n\x1b[2K  ${pointer} ${cmdFormatted}${pad}${C.muted}${item.desc}${C.reset}${hintTab}`);
+        }
+        drawnHintLines = shown.length;
+        output.write(`\x1b[${drawnHintLines}A`);
+      }
+
+      const targetCol = promptLen + cursor;
+      output.write(targetCol > 0 ? `\r\x1b[${targetCol}C` : '\r');
+    };
+
+    const cleanup = (result: string) => {
+      clearHints();
+      output.write('\n');
+      input.removeListener('keypress', onKeypress);
+      input.setRawMode(false);
+      rl.resume();
+      resolve(result);
+    };
+
+    const onKeypress = (str: string, key: any) => {
+      if (!key) return;
+
+      if (key.ctrl && key.name === 'c') {
+        cleanup('/exit');
+        return;
+      }
+
+      if (key.name === 'return' || key.name === 'enter') {
+        cleanup(buf.trim());
+        return;
+      }
+
+      if (key.name === 'tab') {
+        const matches = getMatches();
+        if (matches.length > 0) {
+          const chosen = matches[selectedIdx];
+          buf = chosen.takesArg ? `${chosen.cmd} ` : chosen.cmd;
+          cursor = buf.length;
+          selectedIdx = 0;
+          render();
+        }
+        return;
+      }
+
+      if (key.name === 'up') {
+        const matches = getMatches();
+        if (matches.length > 0) {
+          selectedIdx = (selectedIdx - 1 + Math.min(6, matches.length)) % Math.min(6, matches.length);
+          render();
+        } else if (histIdx > 0) {
+          histIdx--;
+          buf = history[histIdx] || '';
+          cursor = buf.length;
+          render();
+        }
+        return;
+      }
+
+      if (key.name === 'down') {
+        const matches = getMatches();
+        if (matches.length > 0) {
+          selectedIdx = (selectedIdx + 1) % Math.min(6, matches.length);
+          render();
+        } else if (histIdx < history.length) {
+          histIdx++;
+          buf = histIdx === history.length ? '' : (history[histIdx] || '');
+          cursor = buf.length;
+          render();
+        }
+        return;
+      }
+
+      if (key.name === 'left') {
+        if (cursor > 0) {
+          cursor--;
+          render();
+        }
+        return;
+      }
+
+      if (key.name === 'right') {
+        if (cursor < buf.length) {
+          cursor++;
+          render();
+        }
+        return;
+      }
+
+      if (key.name === 'backspace') {
+        if (cursor > 0) {
+          buf = buf.slice(0, cursor - 1) + buf.slice(cursor);
+          cursor--;
+          selectedIdx = 0;
+          render();
+        }
+        return;
+      }
+
+      if (key.name === 'delete') {
+        if (cursor < buf.length) {
+          buf = buf.slice(0, cursor) + buf.slice(cursor + 1);
+          selectedIdx = 0;
+          render();
+        }
+        return;
+      }
+
+      if (key.name === 'escape') {
+        if (buf.startsWith('/')) {
+          buf = '';
+          cursor = 0;
+          selectedIdx = 0;
+          render();
+        }
+        return;
+      }
+
+      if (str && !key.ctrl && !key.meta) {
+        const sanitized = str.replace(/\r?\n/g, ' ');
+        buf = buf.slice(0, cursor) + sanitized + buf.slice(cursor);
+        cursor += sanitized.length;
+        selectedIdx = 0;
+        render();
+      }
+    };
+
+    input.on('keypress', onKeypress);
+    render();
+  });
+}
+
 async function interactiveLoop(cfg: CliConfig, env: Record<string, string>): Promise<void> {
   const rl = readline.createInterface({ input, output });
   const jobs: BgJob[] = [];
+  const history: string[] = [];
   let nextJobId = 1;
 
   printHeader(cfg, 0);
@@ -358,8 +569,9 @@ async function interactiveLoop(cfg: CliConfig, env: Record<string, string>): Pro
         ? `${C.accent}skew${C.info}[bg:${runningCount}]${C.accent}>${C.reset} `
         : `${C.accent}skew>${C.reset} `;
 
-      const line = (await rl.question(promptPrefix)).trim();
+      const line = await promptWithSuggestions(rl, promptPrefix, history);
       if (!line) continue;
+      history.push(line);
 
       const lower = line.toLowerCase();
 

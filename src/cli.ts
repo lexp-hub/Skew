@@ -1,10 +1,12 @@
 /**
- * SKEW // Terminal Edition
- * Minimalist squared-monospace CLI inspired by the SKEW web dashboard.
+ * SKEW CLI
+ * Terminal client for SKEW text humanizer & local pre-check.
  */
 
 // @ts-ignore - Node built-ins (tsconfig targets Cloudflare Workers types)
 import * as fs from 'node:fs';
+// @ts-ignore
+import * as os from 'node:os';
 // @ts-ignore
 import * as path from 'node:path';
 // @ts-ignore
@@ -16,7 +18,6 @@ import { autoRefineHumanize, processHumanizeRequest, HumanizeMode, AggressionLev
 import { analyzeTextMetrics } from './metrics';
 import { detectHumanity, DetailedDetectorResult } from './detector';
 
-// Truecolor ANSI palette matching src/ui.ts (--bg #0c0d12, --accent #10b981, --text #f1f3f9, --muted #81889c)
 const C = {
   reset: '\x1b[0m',
   bold: '\x1b[1m',
@@ -32,9 +33,9 @@ const C = {
   info: '\x1b[38;2;56;189;248m',
 };
 
-// ~600-character AI-generated Italian test sample
-export const SAMPLE_600_IT =
-  "È fondamentale sottolineare che, nel panorama attuale della trasformazione digitale, l'intelligenza artificiale svolge un ruolo cruciale per le aziende moderne. Inoltre, questa tecnologia rappresenta una sfida costante ma apre la strada a nuove opportunità, permettendo di ottimizzare i processi operativi e garantendo risultati più rapidi. Tuttavia, non si tratta solo di adottare strumenti avanzati, ma anche di sviluppare una visione strategica chiara. In conclusione, vale la pena notare che un approccio equilibrato e lungimirante è essenziale per navigare le complessità del futuro.";
+// ~600-character English AI-style sample text
+export const SAMPLE_600_EN =
+  "It is important to remember that in today's ever-evolving digital landscape, artificial intelligence plays a pivotal role in transforming modern workflows. Furthermore, this technology represents a constant challenge while laying the groundwork for new opportunities, allowing teams to optimize operations and ensuring faster outcomes. However, it is not only about adopting advanced tools, but also about fostering a clear strategic vision. In conclusion, it is worth noting that a balanced and forward-looking approach is essential to navigate the complexities of the future.";
 
 interface CliConfig {
   provider: string;
@@ -46,30 +47,73 @@ interface CliConfig {
   ollamaBaseUrl: string;
 }
 
+interface BgJob {
+  id: number;
+  status: 'running' | 'done' | 'error';
+  inputPreview: string;
+  startedAt: number;
+  elapsedMs?: number;
+  output?: string;
+  detection?: DetailedDetectorResult;
+  error?: string;
+}
+
+const CONFIG_PATH = path.join(os.homedir(), '.skew-cli.json');
+
 function loadEnvFile(): Record<string, string> {
   const envVars: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) {
     if (typeof v === 'string') envVars[k] = v;
   }
-  const envPath = path.resolve(process.cwd(), '.env');
-  if (fs.existsSync(envPath)) {
-    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const eq = trimmed.indexOf('=');
-      if (eq > 0) {
-        const key = trimmed.slice(0, eq).trim();
-        const val = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
-        if (!envVars[key]) envVars[key] = val;
+  const candidates = [
+    path.resolve(process.cwd(), '.env'),
+    '/home/lex/Desktop/Skew/.env',
+  ];
+  for (const envPath of candidates) {
+    if (fs.existsSync(envPath)) {
+      const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const eq = trimmed.indexOf('=');
+        if (eq > 0) {
+          const key = trimmed.slice(0, eq).trim();
+          const val = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+          if (!envVars[key]) envVars[key] = val;
+        }
       }
     }
   }
   return envVars;
 }
 
+function loadSavedConfig(env: Record<string, string>): CliConfig {
+  const defaults: CliConfig = {
+    provider: 'ollama',
+    model: 'gemma2:9b',
+    mode: 'natural',
+    aggression: 'medium',
+    temperature: 0.82,
+    autoRefine: true,
+    ollamaBaseUrl: env.OLLAMA_BASE_URL || 'http://localhost:11434',
+  };
+  try {
+    if (fs.existsSync(CONFIG_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+      return { ...defaults, ...parsed };
+    }
+  } catch {}
+  return defaults;
+}
+
+function saveConfig(cfg: CliConfig): void {
+  try {
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2), 'utf8');
+  } catch {}
+}
+
 function termWidth(): number {
-  return Math.min(96, Math.max(64, process.stdout.columns || 84));
+  return Math.min(96, Math.max(66, process.stdout.columns || 84));
 }
 
 function wrapText(text: string, width: number): string[] {
@@ -102,7 +146,6 @@ function drawBox(title: string, bodyLines: string[], accentColor = C.border): vo
   const topFill = Math.max(0, w - 2 - label.length - 1);
   console.log(`${accentColor}┌─${C.accent}${C.bold}${label}${C.reset}${accentColor}${'─'.repeat(topFill)}┐${C.reset}`);
   for (const rawLine of bodyLines) {
-    // Strip ANSI codes when measuring visible length
     const visibleLen = rawLine.replace(/\x1b\[[0-9;]*m/g, '').length;
     const pad = Math.max(0, inner - visibleLen);
     console.log(`${accentColor}│${C.reset} ${rawLine}${' '.repeat(pad)} ${accentColor}│${C.reset}`);
@@ -110,63 +153,51 @@ function drawBox(title: string, bodyLines: string[], accentColor = C.border): vo
   console.log(`${accentColor}└${'─'.repeat(w - 2)}┘${C.reset}`);
 }
 
-function progressBar(percent: number, width = 22, color = C.accent): string {
+function progressBar(percent: number, width = 20, color = C.accent): string {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
   const filled = Math.round((clamped / 100) * width);
   return `${color}${'█'.repeat(filled)}${C.border}${'░'.repeat(width - filled)}${C.reset} ${C.bold}${clamped}%${C.reset}`;
 }
 
-function printHeader(cfg: CliConfig): void {
-  const pill = `${cfg.provider.toUpperCase()} (${cfg.model})`;
-  drawBox('SKEW // TERMINAL EDITION', [
-    `${C.accentBg} SKEW ${C.reset}  ${C.text}${C.bold}AI TEXT HUMANIZER${C.reset}  ${C.muted}//${C.reset}  ${C.accent}${pill}${C.reset}`,
-    `${C.muted}MODE:${C.reset} ${C.text}${cfg.mode}${C.reset}  ${C.muted}|  AGGRESSION:${C.reset} ${C.text}${cfg.aggression}${C.reset}  ${C.muted}|  TEMP:${C.reset} ${C.text}${cfg.temperature}${C.reset}  ${C.muted}|  AUTO-REFINE:${C.reset} ${cfg.autoRefine ? C.accent + 'ON' : C.warning + 'OFF'}${C.reset}`,
+function printHeader(cfg: CliConfig, activeBgCount = 0): void {
+  const bgTag = activeBgCount > 0 ? `  ${C.info}|  BG JOBS: ${activeBgCount}${C.reset}` : '';
+  drawBox('SKEW', [
+    `${C.accentBg} SKEW ${C.reset}  ${C.text}${C.bold}${cfg.provider}${C.reset} ${C.muted}(${cfg.model})${C.reset}${bgTag}`,
+    `${C.muted}mode:${C.reset} ${C.text}${cfg.mode}${C.reset}  ${C.muted}|  aggression:${C.reset} ${C.text}${cfg.aggression}${C.reset}  ${C.muted}|  temp:${C.reset} ${C.text}${cfg.temperature}${C.reset}  ${C.muted}|  auto-refine:${C.reset} ${cfg.autoRefine ? C.accent + 'on' : C.warning + 'off'}${C.reset}`,
+    `${C.muted}Type or paste text to humanize, or run ${C.accent}/help${C.muted} for commands.${C.reset}`,
   ]);
 }
 
 function printDetectorSummary(label: string, det: DetailedDetectorResult): void {
   const scoreColor = det.humanScore >= 75 ? C.accent : det.humanScore >= 50 ? C.warning : C.danger;
   const lines: string[] = [
-    `${C.muted}NATURALEZZA (PRE-CHECK LOCALE):${C.reset} ${progressBar(det.humanScore, 20, scoreColor)}  ${scoreColor}${det.verdict}${C.reset}`,
-    `${C.muted}RITMO (BURSTINESS):${C.reset} ${C.text}${det.burstinessScore}%${C.reset}   ${C.muted}|  LESSICO (TTR):${C.reset} ${C.text}${det.lexicalDiversity}%${C.reset}   ${C.muted}|  ENTROPIA:${C.reset} ${C.text}${det.perplexityScore}%${C.reset}`,
+    `${C.muted}LOCAL PRE-CHECK:${C.reset} ${progressBar(det.humanScore, 20, scoreColor)}  ${scoreColor}${det.verdict}${C.reset}`,
+    `${C.muted}BURSTINESS:${C.reset} ${C.text}${det.burstinessScore}%${C.reset}   ${C.muted}|  LEXICAL (TTR):${C.reset} ${C.text}${det.lexicalDiversity}%${C.reset}   ${C.muted}|  PERPLEXITY:${C.reset} ${C.text}${det.perplexityScore}%${C.reset}`,
   ];
   if (det.clichesDetected.length > 0) {
-    lines.push(`${C.danger}CLICHÉ RILEVATI:${C.reset} ${C.silver}${det.clichesDetected.slice(0, 6).join(', ')}${C.reset}`);
+    lines.push(`${C.danger}CLICHES:${C.reset} ${C.silver}${det.clichesDetected.slice(0, 6).join(', ')}${C.reset}`);
   } else {
-    lines.push(`${C.accent}CLICHÉ RILEVATI:${C.reset} ${C.muted}Nessuno${C.reset}`);
+    lines.push(`${C.accent}CLICHES:${C.reset} ${C.muted}None${C.reset}`);
   }
   if (det.sentences.length > 0) {
-    lines.push(`${C.muted}MAPPA FRASI:${C.reset}`);
-    for (let i = 0; i < det.sentences.length; i++) {
-      const s = det.sentences[i];
+    lines.push(`${C.muted}SENTENCES:${C.reset}`);
+    for (const s of det.sentences) {
       const sc = s.classification === 'human' ? C.accent : s.classification === 'mixed' ? C.warning : C.danger;
       const preview = s.text.length > termWidth() - 20 ? s.text.slice(0, termWidth() - 23) + '...' : s.text;
-      lines.push(`  ${sc}[${s.aiProbability}% IA]${C.reset} ${C.silver}${preview}${C.reset}`);
+      lines.push(`  ${sc}[${s.aiProbability}% AI]${C.reset} ${C.silver}${preview}${C.reset}`);
     }
   }
   drawBox(label, lines);
 }
 
-async function runHumanize(text: string, cfg: CliConfig, env: Record<string, string>): Promise<void> {
-  const clean = text.trim();
-  if (!clean) {
-    console.log(`${C.danger}Errore: testo vuoto.${C.reset}`);
-    return;
-  }
-
-  const w = termWidth() - 4;
-  const origMetrics = analyzeTextMetrics(clean);
-  const origDet = detectHumanity(clean);
-
-  drawBox(`INPUT (${clean.length} CHARS | ${origMetrics.wordCount} WORDS | PRE-CHECK ${origDet.humanScore}%)`,
-    wrapText(clean, w).map(l => `${C.silver}${l}${C.reset}`)
-  );
-
-  console.log(`${C.info}› Elaborazione con ${cfg.provider} (${cfg.model})...${C.reset}`);
+async function executeHumanize(
+  text: string,
+  cfg: CliConfig,
+  env: Record<string, string>
+): Promise<{ humanizedText: string; detection: DetailedDetectorResult; elapsedMs: number }> {
   const t0 = Date.now();
-
   const payload = {
-    text: clean,
+    text,
     provider: cfg.provider,
     model: cfg.model,
     ollamaBaseUrl: cfg.ollamaBaseUrl,
@@ -177,39 +208,116 @@ async function runHumanize(text: string, cfg: CliConfig, env: Record<string, str
   };
 
   let humanizedText = '';
-  let finalDet: DetailedDetectorResult;
+  let detection: DetailedDetectorResult;
 
   if (cfg.autoRefine && cfg.provider !== 'heuristic') {
     const res = await autoRefineHumanize(payload, env);
     humanizedText = res.humanizedText;
-    finalDet = res.finalDetection;
+    detection = res.finalDetection;
   } else {
     humanizedText = await processHumanizeRequest(payload, env);
-    finalDet = detectHumanity(humanizedText);
+    detection = detectHumanity(humanizedText);
   }
 
-  const elapsed = Date.now() - t0;
+  return { humanizedText, detection, elapsedMs: Date.now() - t0 };
+}
+
+async function runHumanize(text: string, cfg: CliConfig, env: Record<string, string>): Promise<void> {
+  const clean = text.trim();
+  if (!clean) {
+    console.log(`${C.danger}Error: text cannot be empty.${C.reset}`);
+    return;
+  }
+
+  const w = termWidth() - 4;
+  const origMetrics = analyzeTextMetrics(clean);
+  const origDet = detectHumanity(clean);
+
+  drawBox(
+    `INPUT (${clean.length} CHARS | ${origMetrics.wordCount} WORDS | PRE-CHECK ${origDet.humanScore}%)`,
+    wrapText(clean, w).map(l => `${C.silver}${l}${C.reset}`)
+  );
+
+  console.log(`${C.info}› Running ${cfg.provider} (${cfg.model})...${C.reset}`);
+  const { humanizedText, detection, elapsedMs } = await executeHumanize(clean, cfg, env);
   const humMetrics = analyzeTextMetrics(humanizedText);
 
   drawBox(
-    `HUMANIZED OUTPUT (${humanizedText.length} CHARS | ${humMetrics.wordCount} WORDS | ${elapsed}ms)`,
+    `OUTPUT (${humanizedText.length} CHARS | ${humMetrics.wordCount} WORDS | ${elapsedMs}ms)`,
     wrapText(humanizedText, w).map(l => `${C.text}${l}${C.reset}`),
     C.accent
   );
 
-  printDetectorSummary('LOCAL PRE-CHECK & METRICS', finalDet);
+  printDetectorSummary('PRE-CHECK SUMMARY', detection);
 }
 
-function parseArgs(argv: string[], env: Record<string, string>): { cfg: CliConfig; sample: boolean; textArg: string; detectOnly: boolean } {
-  const cfg: CliConfig = {
-    provider: 'ollama',
-    model: 'gemma2:9b',
-    mode: 'natural',
-    aggression: 'medium',
-    temperature: 0.82,
-    autoRefine: true,
-    ollamaBaseUrl: env.OLLAMA_BASE_URL || 'http://localhost:11434',
-  };
+function printHelp(): void {
+  drawBox('COMMANDS', [
+    `${C.accent}/help${C.reset}              Show this command list`,
+    `${C.accent}/settings${C.reset}          Open settings panel (provider, model, style, temp)`,
+    `${C.accent}/btw <text>${C.reset}        Run humanization in background while you keep working`,
+    `${C.accent}/jobs [id]${C.reset}         List /btw background jobs (or print job output by id)`,
+    `${C.accent}/sample${C.reset}            Run on built-in ~600-char sample text`,
+    `${C.accent}/audit [text]${C.reset}      Run local pre-check audit (uses sample if empty)`,
+    `${C.accent}/clear${C.reset}             Clear terminal and redraw header`,
+    `${C.accent}/bye${C.reset} | ${C.accent}/exit${C.reset}       Quit SKEW`,
+  ]);
+}
+
+async function openSettingsPanel(rl: any, cfg: CliConfig): Promise<void> {
+  while (true) {
+    drawBox('SETTINGS', [
+      `${C.accent}[1]${C.reset} Provider    : ${C.text}${cfg.provider}${C.reset} ${C.muted}(ollama, cf-ai, heuristic, groq, gemini, openrouter)${C.reset}`,
+      `${C.accent}[2]${C.reset} Model       : ${C.text}${cfg.model}${C.reset}`,
+      `${C.accent}[3]${C.reset} Mode        : ${C.text}${cfg.mode}${C.reset} ${C.muted}(natural, casual, academic, editorial, executive)${C.reset}`,
+      `${C.accent}[4]${C.reset} Aggression  : ${C.text}${cfg.aggression}${C.reset} ${C.muted}(light, medium, aggressive)${C.reset}`,
+      `${C.accent}[5]${C.reset} Temperature : ${C.text}${cfg.temperature}${C.reset} ${C.muted}(0.2 - 1.2)${C.reset}`,
+      `${C.accent}[6]${C.reset} Auto-Refine : ${cfg.autoRefine ? C.accent + 'on' : C.warning + 'off'}${C.reset}`,
+      `${C.accent}[7]${C.reset} Ollama URL  : ${C.text}${cfg.ollamaBaseUrl}${C.reset}`,
+      `${C.muted}[0] Save & Back${C.reset}`,
+    ]);
+
+    const sel = (await rl.question(`${C.accent}settings>${C.reset} `)).trim();
+    if (!sel || sel === '0' || sel.toLowerCase() === 'q') {
+      saveConfig(cfg);
+      console.log(`${C.accent}Settings saved.${C.reset}`);
+      break;
+    }
+
+    if (sel === '1') {
+      const p = (await rl.question(`${C.muted}Provider [${cfg.provider}]:${C.reset} `)).trim();
+      if (p) {
+        cfg.provider = p;
+        if (p === 'ollama') cfg.model = 'gemma2:9b';
+        else if (p === 'heuristic') cfg.model = 'precision-nlp-engine';
+        else if (p === 'cf-ai') cfg.model = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+        else if (p === 'groq') cfg.model = 'llama-3.3-70b-versatile';
+        else if (p === 'gemini') cfg.model = 'gemini-2.0-flash';
+        else if (p === 'openrouter') cfg.model = 'meta-llama/llama-3.3-70b-instruct';
+      }
+    } else if (sel === '2') {
+      const m = (await rl.question(`${C.muted}Model [${cfg.model}]:${C.reset} `)).trim();
+      if (m) cfg.model = m;
+    } else if (sel === '3') {
+      const m = (await rl.question(`${C.muted}Mode (natural/casual/academic/editorial/executive) [${cfg.mode}]:${C.reset} `)).trim();
+      if (m) cfg.mode = m as HumanizeMode;
+    } else if (sel === '4') {
+      const a = (await rl.question(`${C.muted}Aggression (light/medium/aggressive) [${cfg.aggression}]:${C.reset} `)).trim();
+      if (a) cfg.aggression = a as AggressionLevel;
+    } else if (sel === '5') {
+      const t = parseFloat((await rl.question(`${C.muted}Temperature (0.2-1.2) [${cfg.temperature}]:${C.reset} `)).trim());
+      if (!Number.isNaN(t) && t >= 0.2 && t <= 1.2) cfg.temperature = t;
+    } else if (sel === '6') {
+      cfg.autoRefine = !cfg.autoRefine;
+    } else if (sel === '7') {
+      const u = (await rl.question(`${C.muted}Ollama URL [${cfg.ollamaBaseUrl}]:${C.reset} `)).trim();
+      if (u) cfg.ollamaBaseUrl = u;
+    }
+  }
+}
+
+function parseArgs(argv: string[], baseCfg: CliConfig, env: Record<string, string>): { cfg: CliConfig; sample: boolean; textArg: string; detectOnly: boolean } {
+  const cfg: CliConfig = { ...baseCfg };
   let sample = false;
   let textArg = '';
   let detectOnly = false;
@@ -223,7 +331,7 @@ function parseArgs(argv: string[], env: Record<string, string>): { cfg: CliConfi
     else if (a === '--model' && argv[i + 1]) cfg.model = argv[++i];
     else if (a === '--mode' && argv[i + 1]) cfg.mode = argv[++i] as HumanizeMode;
     else if (a === '--aggression' && argv[i + 1]) cfg.aggression = argv[++i] as AggressionLevel;
-    else if (a === '--temp' && argv[i + 1]) cfg.temperature = parseFloat(argv[++i]) || 0.82;
+    else if (a === '--temp' && argv[i + 1]) cfg.temperature = parseFloat(argv[++i]) || cfg.temperature;
     else if (a === '--text' && argv[i + 1]) textArg = argv[++i];
   }
 
@@ -239,44 +347,123 @@ function parseArgs(argv: string[], env: Record<string, string>): { cfg: CliConfi
 
 async function interactiveLoop(cfg: CliConfig, env: Record<string, string>): Promise<void> {
   const rl = readline.createInterface({ input, output });
+  const jobs: BgJob[] = [];
+  let nextJobId = 1;
+
+  printHeader(cfg, 0);
+
   try {
     while (true) {
-      console.log('');
-      printHeader(cfg);
-      drawBox('MENU', [
-        `${C.accent}[1]${C.reset} Umanizza testo manuale`,
-        `${C.accent}[2]${C.reset} Testa con testo demo (~600 caratteri)`,
-        `${C.accent}[3]${C.reset} Cambia Engine / Modello`,
-        `${C.accent}[4]${C.reset} Cambia Stile / Aggressività`,
-        `${C.accent}[5]${C.reset} Pre-Check Detector su un testo`,
-        `${C.muted}[0] Esci${C.reset}`,
-      ]);
+      const runningCount = jobs.filter(j => j.status === 'running').length;
+      const promptPrefix = runningCount > 0
+        ? `${C.accent}skew${C.info}[bg:${runningCount}]${C.accent}>${C.reset} `
+        : `${C.accent}skew>${C.reset} `;
 
-      const choice = (await rl.question(`${C.accent}skew>${C.reset} `)).trim();
-      if (choice === '0' || choice.toLowerCase() === 'q') break;
+      const line = (await rl.question(promptPrefix)).trim();
+      if (!line) continue;
 
-      if (choice === '1') {
-        const txt = await rl.question(`${C.muted}Incolla il testo (una riga) e premi Invio:${C.reset}\n> `);
-        try { await runHumanize(txt, cfg, env); } catch (e: any) { console.log(`${C.danger}Errore: ${e.message}${C.reset}`); }
-      } else if (choice === '2') {
-        try { await runHumanize(SAMPLE_600_IT, cfg, env); } catch (e: any) { console.log(`${C.danger}Errore: ${e.message}${C.reset}`); }
-      } else if (choice === '3') {
-        const p = (await rl.question(`${C.muted}Provider (ollama / heuristic / cf-ai / groq / gemini / openrouter) [${cfg.provider}]:${C.reset} `)).trim();
-        if (p) cfg.provider = p;
-        const defaultM = cfg.provider === 'ollama' ? 'gemma2:9b'
-          : cfg.provider === 'heuristic' ? 'precision-nlp-engine'
-          : cfg.provider === 'cf-ai' ? '@cf/mistralai/mistral-small-3.1-24b-instruct'
-          : cfg.model;
-        const m = (await rl.question(`${C.muted}Modello [${defaultM}]:${C.reset} `)).trim();
-        cfg.model = m || defaultM;
-      } else if (choice === '4') {
-        const mode = (await rl.question(`${C.muted}Stile (natural / casual / academic / editorial / executive) [${cfg.mode}]:${C.reset} `)).trim();
-        if (mode) cfg.mode = mode as HumanizeMode;
-        const aggr = (await rl.question(`${C.muted}Aggressività (light / medium / aggressive) [${cfg.aggression}]:${C.reset} `)).trim();
-        if (aggr) cfg.aggression = aggr as AggressionLevel;
-      } else if (choice === '5') {
-        const txt = (await rl.question(`${C.muted}Testo da analizzare (Invio per demo 600 char):${C.reset}\n> `)).trim() || SAMPLE_600_IT;
-        printDetectorSummary('LOCAL PRE-CHECK AUDIT', detectHumanity(txt));
+      const lower = line.toLowerCase();
+
+      if (lower === '/exit' || lower === '/quit' || lower === '/bye' || lower === '/byebye') {
+        break;
+      }
+
+      if (lower === '/help' || lower === '?') {
+        printHelp();
+        continue;
+      }
+
+      if (lower === '/clear') {
+        console.clear();
+        printHeader(cfg, runningCount);
+        continue;
+      }
+
+      if (lower === '/settings' || lower === '/config') {
+        await openSettingsPanel(rl, cfg);
+        printHeader(cfg, jobs.filter(j => j.status === 'running').length);
+        continue;
+      }
+
+      if (lower === '/sample') {
+        try {
+          await runHumanize(SAMPLE_600_EN, cfg, env);
+        } catch (e: any) {
+          console.log(`${C.danger}Error: ${e.message}${C.reset}`);
+        }
+        continue;
+      }
+
+      if (lower === '/audit' || lower.startsWith('/audit ')) {
+        const target = line.slice(6).trim() || SAMPLE_600_EN;
+        printDetectorSummary('LOCAL PRE-CHECK AUDIT', detectHumanity(target));
+        continue;
+      }
+
+      if (lower === '/jobs' || lower.startsWith('/jobs ')) {
+        const arg = line.slice(5).trim();
+        if (arg) {
+          const id = parseInt(arg, 10);
+          const job = jobs.find(j => j.id === id);
+          if (!job) {
+            console.log(`${C.danger}Job #${arg} not found.${C.reset}`);
+          } else if (job.status === 'running') {
+            console.log(`${C.info}Job #${job.id} is still running...${C.reset}`);
+          } else if (job.status === 'error') {
+            console.log(`${C.danger}Job #${job.id} failed: ${job.error}${C.reset}`);
+          } else if (job.output) {
+            const w = termWidth() - 4;
+            drawBox(`BG JOB #${job.id} OUTPUT (${job.elapsedMs}ms)`, wrapText(job.output, w).map(l => `${C.text}${l}${C.reset}`), C.accent);
+            if (job.detection) printDetectorSummary(`BG JOB #${job.id} PRE-CHECK`, job.detection);
+          }
+        } else if (jobs.length === 0) {
+          console.log(`${C.muted}No background jobs yet. Use /btw <text> to start one.${C.reset}`);
+        } else {
+          const rows = jobs.map(j => {
+            const st = j.status === 'running' ? `${C.info}RUNNING${C.reset}`
+              : j.status === 'done' ? `${C.accent}DONE (${j.detection?.humanScore ?? '--'}% | ${j.elapsedMs}ms)${C.reset}`
+              : `${C.danger}ERROR${C.reset}`;
+            return `#${j.id}  ${st}  ${C.muted}"${j.inputPreview}"${C.reset}`;
+          });
+          drawBox('BACKGROUND JOBS (/btw)', rows);
+        }
+        continue;
+      }
+
+      if (lower === '/btw' || lower.startsWith('/btw ')) {
+        const bgText = line.slice(4).trim() || SAMPLE_600_EN;
+        const job: BgJob = {
+          id: nextJobId++,
+          status: 'running',
+          inputPreview: bgText.length > 36 ? bgText.slice(0, 36) + '...' : bgText,
+          startedAt: Date.now(),
+        };
+        jobs.push(job);
+        const cfgSnapshot: CliConfig = { ...cfg };
+
+        console.log(`${C.info}› [bg #${job.id}] Started in background (${cfgSnapshot.provider}/${cfgSnapshot.model}). You can keep working.${C.reset}`);
+
+        executeHumanize(bgText, cfgSnapshot, env)
+          .then((res) => {
+            job.status = 'done';
+            job.output = res.humanizedText;
+            job.detection = res.detection;
+            job.elapsedMs = res.elapsedMs;
+            console.log(`\n${C.accent}✓ [bg #${job.id}] Done (${res.detection.humanScore}% human, ${res.elapsedMs}ms). Run ${C.bold}/jobs ${job.id}${C.reset}${C.accent} to view.${C.reset}`);
+          })
+          .catch((err: any) => {
+            job.status = 'error';
+            job.error = err.message || 'Unknown error';
+            console.log(`\n${C.danger}✗ [bg #${job.id}] Error: ${job.error}${C.reset}`);
+          });
+        continue;
+      }
+
+      // Default: treat plain input as text to humanize
+      try {
+        await runHumanize(line, cfg, env);
+      } catch (e: any) {
+        console.log(`${C.danger}Error: ${e.message}${C.reset}`);
       }
     }
   } finally {
@@ -286,17 +473,18 @@ async function interactiveLoop(cfg: CliConfig, env: Record<string, string>): Pro
 
 async function main(): Promise<void> {
   const env = loadEnvFile();
-  const { cfg, sample, textArg, detectOnly } = parseArgs(process.argv.slice(2), env);
+  const baseCfg = loadSavedConfig(env);
+  const { cfg, sample, textArg, detectOnly } = parseArgs(process.argv.slice(2), baseCfg, env);
 
   if (detectOnly) {
     printHeader(cfg);
-    printDetectorSummary('LOCAL PRE-CHECK AUDIT', detectHumanity(textArg || SAMPLE_600_IT));
+    printDetectorSummary('LOCAL PRE-CHECK AUDIT', detectHumanity(textArg || SAMPLE_600_EN));
     return;
   }
 
   if (sample || textArg) {
     printHeader(cfg);
-    await runHumanize(textArg || SAMPLE_600_IT, cfg, env);
+    await runHumanize(textArg || SAMPLE_600_EN, cfg, env);
     return;
   }
 

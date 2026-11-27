@@ -825,8 +825,8 @@ function sculptCadenceAndBurstiness(
         const clean1 = curr.replace(/[.]+$/, '').trim();
         const lower2 = next.charAt(0).toLowerCase() + next.slice(1);
         const joiner = lang === 'it'
-          ? prng.pick(['; ', ', mentre ', ', e '])
-          : prng.pick(['; ', ', while ', ', and ']);
+          ? prng.pick(['; ', ', e '])
+          : prng.pick(['; ', ', and ']);
         merged.push(`${clean1}${joiner}${lower2}`);
         i += 2;
         continue;
@@ -865,12 +865,18 @@ function sculptCadenceAndBurstiness(
     }
 
     // 3. Inject at most one natural conversational aside on a long sentence (>= 18 words)
+    // Only inject after a comma that introduces a clause/preposition (never inside a noun list like "customs, traditions")
     const sWordCount = s.split(/\s+/).filter(Boolean).length;
     if (sWordCount >= 18 && idx % 3 === 1 && prng.next() > 0.5) {
       const aside = lang === 'en'
-        ? prng.pick([', in practice,', ', to be fair,', ', at least on paper,'])
+        ? prng.pick([', in practice,', ', to be fair,', ', honestly,'])
         : prng.pick([', in pratica,', ', tutto sommato,', ', a ben vedere,']);
-      s = s.replace(/,\s+(?=[a-zàèéìòù])/i, `${aside} `);
+      const clauseComma = lang === 'en'
+        ? /,\s+(?=(?:which|while|though|even|yet|in|for|with|when|because|if)\b)/i
+        : /,\s+(?=(?:che|mentre|anche|per|con|quando|se|dove)\b)/i;
+      if (clauseComma.test(s)) {
+        s = s.replace(clauseComma, `${aside} `);
+      }
     }
 
     return s;

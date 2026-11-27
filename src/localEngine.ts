@@ -1001,20 +1001,26 @@ function applyStyleFormulas(text: string, lang: 'it' | 'en', mode: HumanizeMode)
 
   if (lang === 'en') {
     if (mode === 'casual' || mode === 'editorial' || mode === 'natural') {
-      res = res
-        .replace(/\bdo not\b/gi, "don't")
-        .replace(/\bcannot\b/gi, "can't")
-        .replace(/\bit is\b/gi, "it's")
-        .replace(/\bthat is\b/gi, "that's")
-        .replace(/\bthere is\b/gi, "there's")
-        .replace(/\bwe are\b/gi, "we're")
-        .replace(/\bthey are\b/gi, "they're")
-        .replace(/\bhave not\b/gi, "haven't")
-        .replace(/\bwill not\b/gi, "won't")
-        .replace(/\bis not\b/gi, "isn't")
-        .replace(/\bare not\b/gi, "aren't")
-        .replace(/\bwould not\b/gi, "wouldn't")
-        .replace(/\bdoes not\b/gi, "doesn't");
+      const contractions: Array<[RegExp, string]> = [
+        [/\bdo not\b/gi, "don't"],
+        [/\bcannot\b/gi, "can't"],
+        [/\bit is\b/gi, "it's"],
+        [/\bthat is\b/gi, "that's"],
+        [/\bthere is\b/gi, "there's"],
+        [/\bwe are\b/gi, "we're"],
+        [/\bthey are\b/gi, "they're"],
+        [/\bhave not\b/gi, "haven't"],
+        [/\bwill not\b/gi, "won't"],
+        [/\bis not\b/gi, "isn't"],
+        [/\bare not\b/gi, "aren't"],
+        [/\bwould not\b/gi, "wouldn't"],
+        [/\bdoes not\b/gi, "doesn't"],
+      ];
+      for (const [pat, rep] of contractions) {
+        res = res.replace(pat, (m) =>
+          /^[A-Z]/.test(m) ? rep.charAt(0).toUpperCase() + rep.slice(1) : rep
+        );
+      }
     }
     if (mode === 'executive') {
       res = res
@@ -1033,14 +1039,15 @@ function applyStyleFormulas(text: string, lang: 'it' | 'en', mode: HumanizeMode)
     }
   }
 
-  // Clean double spaces, em dashes, or clumsy punctuation
+  // Clean double spaces, em dashes, or clumsy punctuation, and ensure sentence-start capitalization
   res = res
     .replace(/\s*[—–]\s*/g, ', ')
     .replace(/[ \t]+/g, ' ')
     .replace(/\s+([.,;:!?])/g, '$1')
     .replace(/\.\s*,+/g, '.')
     .replace(/\.{2,}/g, '.')
-    .replace(/,\s*,/g, ',');
+    .replace(/,\s*,/g, ',')
+    .replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_, p, ch) => `${p}${ch.toUpperCase()}`);
 
   return res.trim();
 }

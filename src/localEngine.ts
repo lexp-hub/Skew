@@ -849,8 +849,8 @@ function sculptCadenceAndBurstiness(
       }
     }
 
-    // 2. Break rigid 3-item tricolon lists ("A, B, and C" -> "A and B, plus C")
-    if (aggression !== 'light' && prng.next() > 0.45) {
+    // 2. Break rigid 3-item tricolon lists ("A, B, and C" -> "A and B (plus C)")
+    if (prng.next() > 0.45) {
       if (lang === 'en') {
         s = s.replace(
           /\b([a-z]{3,16}),\s+([a-z]{3,16}),\s+and\s+([a-z]{3,16})\b/i,
@@ -866,7 +866,7 @@ function sculptCadenceAndBurstiness(
 
     // 3. Inject at most one natural conversational aside on a long sentence (>= 18 words)
     const sWordCount = s.split(/\s+/).filter(Boolean).length;
-    if (aggression !== 'light' && sWordCount >= 18 && idx % 3 === 1 && prng.next() > 0.5) {
+    if (sWordCount >= 18 && idx % 3 === 1 && prng.next() > 0.5) {
       const aside = lang === 'en'
         ? prng.pick([', in practice,', ', to be fair,', ', at least on paper,'])
         : prng.pick([', in pratica,', ', tutto sommato,', ', a ben vedere,']);

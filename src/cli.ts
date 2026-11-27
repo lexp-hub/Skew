@@ -19,7 +19,7 @@ import { stdin as input, stdout as output } from 'node:process';
 declare const process: any;
 import { autoRefineHumanize, processHumanizeRequest, HumanizeMode, AggressionLevel } from './humanizer';
 import { analyzeTextMetrics } from './metrics';
-import { detectHumanity, DetailedDetectorResult } from './detector';
+import { detectHumanity, detectHumanityHybrid, DetailedDetectorResult } from './detector';
 
 const C = {
   reset: '\x1b[0m',
@@ -182,7 +182,11 @@ function printDetectorSummary(label: string, det: DetailedDetectorResult): void 
   } else {
     lines.push(`${C.accent}CLICHES:${C.reset} ${C.muted}None${C.reset}`);
   }
-  lines.push(`${C.dim}Note: Local stylistic estimate only (not a live Copyleaks/GPTZero API scan).${C.reset}`);
+  if (det.neuralDetector?.available && det.neuralDetector.humanScore !== undefined) {
+    const nc = det.neuralDetector.humanScore >= 75 ? C.accent : det.neuralDetector.humanScore >= 45 ? C.warning : C.danger;
+    lines.push(`${C.muted}NEURAL DETECTOR (HF RoBERTa):${C.reset} ${progressBar(det.neuralDetector.humanScore, 16, nc)} ${nc}${det.neuralDetector.verdict}${C.reset}`);
+  }
+  lines.push(`${C.dim}Note: Local pre-check is a stylistic estimate (not a Copyleaks/GPTZero API scan).${C.reset}`);
   if (det.sentences.length > 0) {
     lines.push(`${C.muted}SENTENCES:${C.reset}`);
     for (const s of det.sentences) {
@@ -217,10 +221,10 @@ async function executeHumanize(
   if (cfg.autoRefine && cfg.provider !== 'heuristic') {
     const res = await autoRefineHumanize(payload, env);
     humanizedText = res.humanizedText;
-    detection = res.finalDetection;
+    detection = env.HF_TOKEN ? await detectHumanityHybrid(humanizedText, env.HF_TOKEN) : res.finalDetection;
   } else {
     humanizedText = await processHumanizeRequest(payload, env);
-    detection = detectHumanity(humanizedText);
+    detection = env.HF_TOKEN ? await detectHumanityHybrid(humanizedText, env.HF_TOKEN) : detectHumanity(humanizedText);
   }
 
   const elapsed = Date.now() - t0;
@@ -739,7 +743,8 @@ async function interactiveLoop(cfg: CliConfig, env: Record<string, string>): Pro
 
       if (lower === '/audit' || lower.startsWith('/audit ')) {
         const target = line.slice(6).trim() || SAMPLE_600_EN;
-        printDetectorSummary('LOCAL PRE-CHECK AUDIT', detectHumanity(target));
+        const det = env.HF_TOKEN ? await detectHumanityHybrid(target, env.HF_TOKEN) : detectHumanity(target);
+        printDetectorSummary('LOCAL PRE-CHECK AUDIT', det);
         printCharWarningIfShort(target.length);
         continue;
       }
@@ -822,7 +827,8 @@ async function main(): Promise<void> {
 
   if (detectOnly) {
     printHeader(cfg);
-    printDetectorSummary('LOCAL PRE-CHECK AUDIT', detectHumanity(textArg || SAMPLE_600_EN));
+    const det = env.HF_TOKEN ? await detectHumanityHybrid(textArg || SAMPLE_600_EN, env.HF_TOKEN) : detectHumanity(textArg || SAMPLE_600_EN);
+    printDetectorSummary('LOCAL PRE-CHECK AUDIT', det);
     return;
   }
 

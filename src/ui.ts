@@ -1099,6 +1099,15 @@ export function renderDashboardHTML(): string {
               </div>
             </div>
 
+            <!-- Real Neural Detector (Hugging Face RoBERTa) -->
+            <div id="neuralDetectorBox" class="metric-box" style="display:none; border-left: 3px solid var(--accent);">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <b>NEURAL AI DETECTOR (HUGGING FACE ROBERTA)</b>
+                <span id="neuralDetBadge" style="color:var(--accent); font-size:11px; font-weight:700;">--</span>
+              </div>
+              <div id="neuralDetSub" style="color:var(--muted); font-size:11px; margin-top:4px;"></div>
+            </div>
+
             <!-- Plain-Language Issues Summary -->
             <div class="metric-box">
               <b style="display:block; margin-bottom:6px;">LOCAL PRE-CHECK FINDINGS:</b>
@@ -1222,6 +1231,11 @@ export function renderDashboardHTML(): string {
           </div>
           <input type="range" id="cfgTemp" min="0.2" max="1.2" step="0.05" value="0.8" style="accent-color:var(--accent);">
         </div>
+
+        <div class="form-group">
+          <label>HUGGING FACE TOKEN <span style="color:var(--muted); font-weight:400;">— Optional free token for real RoBERTa neural AI detection</span></label>
+          <input type="password" id="cfgHfToken" value="" placeholder="hf_... (optional, free at huggingface.co/settings/tokens)">
+        </div>
       </div>
       <div class="modal-foot">
         <a href="/privacy" style="color:var(--muted); font-size:10px; text-decoration:none;">DATA &amp; PRIVACY</a>
@@ -1283,6 +1297,7 @@ export function renderDashboardHTML(): string {
       provider: 'cf-ai',
       model: '@cf/mistralai/mistral-small-3.1-24b-instruct',
       apiKey: '',
+      hfToken: '',
       ollamaUrl: 'http://localhost:11434',
       temperature: 0.8,
       autoRefine: true,
@@ -1506,6 +1521,21 @@ export function renderDashboardHTML(): string {
       } else {
         heatContainer.innerText = 'No sentences detected.';
       }
+
+      const neuralBox = document.getElementById('neuralDetectorBox');
+      const neuralBadge = document.getElementById('neuralDetBadge');
+      const neuralSub = document.getElementById('neuralDetSub');
+      if (neuralBox && neuralBadge && neuralSub) {
+        if (det.neuralDetector && det.neuralDetector.available) {
+          neuralBox.style.display = 'block';
+          const ns = det.neuralDetector.humanScore;
+          neuralBadge.innerText = ns + '% HUMAN (' + det.neuralDetector.verdict + ')';
+          neuralBadge.style.color = ns >= 75 ? 'var(--accent)' : ns >= 45 ? '#eab308' : '#ef4444';
+          neuralSub.innerText = 'Model: ' + det.neuralDetector.model + ' · AI Probability: ' + det.neuralDetector.aiScore + '%';
+        } else {
+          neuralBox.style.display = 'none';
+        }
+      }
     }
 
     // AI Detector Runner
@@ -1533,7 +1563,7 @@ export function renderDashboardHTML(): string {
         const res = await fetch('/api/detect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: textToScan })
+          body: JSON.stringify({ text: textToScan, hfToken: state.hfToken })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Scan error');
@@ -1651,6 +1681,7 @@ export function renderDashboardHTML(): string {
             provider: state.provider,
             model: state.model,
             apiKey: state.apiKey,
+            hfToken: state.hfToken,
             ollamaBaseUrl: state.ollamaUrl,
             mode: state.mode,
             aggression: state.aggression,
@@ -1764,6 +1795,7 @@ export function renderDashboardHTML(): string {
       document.getElementById('cfgModel').value = state.model;
       document.getElementById('cfgOllamaUrl').value = state.ollamaUrl || 'http://localhost:11434';
       document.getElementById('cfgApiKey').value = state.apiKey || '';
+      document.getElementById('cfgHfToken').value = state.hfToken || '';
       document.getElementById('cfgTemp').value = state.temperature;
       document.getElementById('tempVal').innerText = state.temperature;
       toggleModelGroup(state.provider);
@@ -1809,6 +1841,7 @@ export function renderDashboardHTML(): string {
       state.model = document.getElementById('cfgModel').value;
       state.ollamaUrl = (document.getElementById('cfgOllamaUrl').value || 'http://localhost:11434').trim();
       state.apiKey = document.getElementById('cfgApiKey').value.trim();
+      state.hfToken = document.getElementById('cfgHfToken').value.trim();
       state.temperature = parseFloat(document.getElementById('cfgTemp').value);
       try {
         localStorage.setItem('desynt_cf_cfg', JSON.stringify(state));

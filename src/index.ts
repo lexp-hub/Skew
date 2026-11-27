@@ -5,7 +5,7 @@
 import { renderDashboardHTML, renderPrivacyHTML } from './ui';
 import { processHumanizeRequest, autoRefineHumanize } from './humanizer';
 import { analyzeTextMetrics } from './metrics';
-import { detectHumanity } from './detector';
+import { detectHumanity, detectHumanityHybrid } from './detector';
 
 export interface Env {
   AI?: any; // Cloudflare Workers AI binding
@@ -13,6 +13,7 @@ export interface Env {
   CLOUDFLARE_API_TOKEN?: string;
   CLOUDFLARE_MODEL?: string;
   OLLAMA_BASE_URL?: string;
+  HF_TOKEN?: string;
   GROQ_API_KEY?: string;
   OPENAI_API_KEY?: string;
   OPENROUTER_API_KEY?: string;
@@ -100,6 +101,10 @@ export default {
         }
 
         const humanizedMetrics = analyzeTextMetrics(humanizedText);
+        const hfToken = body.hfToken || env.HF_TOKEN;
+        if (hfToken) {
+          detection = await detectHumanityHybrid(humanizedText, hfToken);
+        }
 
         return new Response(
           JSON.stringify({
@@ -134,7 +139,7 @@ export default {
           );
         }
 
-        const detection = detectHumanity(text);
+        const detection = await detectHumanityHybrid(text, body.hfToken || env.HF_TOKEN);
         return new Response(
           JSON.stringify({
             success: true,

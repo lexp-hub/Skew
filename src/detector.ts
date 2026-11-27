@@ -55,6 +55,16 @@ export interface DetectorBenchmarks {
   ensembleAverage: number; // Mean of all 5 detectors
 }
 
+export interface NeuralDetectorResult {
+  available: boolean;
+  provider: 'huggingface';
+  model: string;
+  humanScore?: number;
+  aiScore?: number;
+  verdict?: string;
+  error?: string;
+}
+
 export interface DetailedDetectorResult {
   humanScore: number; // 0 - 100% (High = definitely human, Low = AI generated)
   aiScore: number;    // 0 - 100% (Complement of humanScore)
@@ -68,6 +78,7 @@ export interface DetailedDetectorResult {
   sentences: SentenceAnalysis[];
   issues: string[];
   benchmarks: DetectorBenchmarks;
+  neuralDetector?: NeuralDetectorResult;
   breakdown: {
     burstinessWeight: number;
     lexicalWeight: number;
@@ -370,5 +381,98 @@ export function detectHumanity(text: string): DetailedDetectorResult {
       uniformityPenalty
     }
   };
+}
+
+/**
+ * Queries Hugging Face's free Serverless Inference API using a dedicated RoBERTa AI detector.
+ * Falls back gracefully if no HF_TOKEN is provided or the model is cold/rate-limited.
+ */
+export async function detectWithHuggingFace(
+  text: string,
+  hfToken?: string
+): Promise<NeuralDetectorResult> {
+  const model = 'fakespot-ai/roberta-base-ai-text-detection-v1';
+  const token = (hfToken || '').trim();
+  if (!token) {
+    return {
+      available: false,
+      provider: 'huggingface',
+      model,
+      error: 'No HF_TOKEN configured (using local pre-check only).'
+    };
+  }
+
+  const snippet = (text || '').trim().slice(0, 1800);
+  if (!snippet) {
+    return { available: false, provider: 'huggingface', model, error: 'Empty text.' };
+  }
+
+  try {
+    const res = await fetch(`https://router.huggingface.co/hf-inference/models/${model}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ inputs: snippet, options: { wait_for_model: true } })
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      return {
+        available: false,
+        provider: 'huggingface',
+        model,
+        error: `HF API ${res.status}: ${errText.slice(0, 120)}`
+      };
+    }
+
+    const data: any = await res.json();
+    const rows: Array<{ label: string; score: number }> = Array.isArray(data?.[0]) ? data[0] : (Array.isArray(data) ? data : []);
+    if (!rows.length) {
+      return { available: false, provider: 'huggingface', model, error: 'Unexpected HF response format.' };
+    }
+
+    let humanProb = 0.5;
+    for (const item of rows) {
+      const lbl = (item.label || '').toLowerCase();
+      if (lbl.includes('human') || lbl === 'real' || lbl === 'label_0') {
+        humanProb = Number(item.score);
+        break;
+      }
+      if (lbl.includes('ai') || lbl.includes('fake') || lbl === 'label_1') {
+        humanProb = 1 - Number(item.score);
+      }
+    }
+
+    const humanScore = Math.min(99, Math.max(1, Math.round(humanProb * 100)));
+    const aiScore = 100 - humanScore;
+    const verdict = humanScore >= 75 ? 'LIKELY HUMAN' : humanScore >= 45 ? 'UNCERTAIN / MIXED' : 'LIKELY AI';
+
+    return {
+      available: true,
+      provider: 'huggingface',
+      model,
+      humanScore,
+      aiScore,
+      verdict
+    };
+  } catch (err: any) {
+    return {
+      available: false,
+      provider: 'huggingface',
+      model,
+      error: err?.message || 'Hugging Face request failed'
+    };
+  }
+}
+
+export async function detectHumanityHybrid(
+  text: string,
+  hfToken?: string
+): Promise<DetailedDetectorResult> {
+  const local = detectHumanity(text);
+  const neuralDetector = await detectWithHuggingFace(text, hfToken);
+  return { ...local, neuralDetector };
 }
 

@@ -856,8 +856,8 @@ export function rewriteSyntacticPatterns(
     out = out.replace(
       /(?:Tuttavia,\s*)?non\s+si\s+tratta\s+solo\s+di\s+([^,.;]+?),\s*ma\s+(?:anche\s+)?di\s+([^.;]+)\./giu,
       (_, x, y) => prng.pick([
-        `Oltre a ${x.trim()}, serve ${y.trim()}.`,
-        `Non basta ${x.trim()}: bisogna ${y.trim()}.`
+        `Oltre a ${x.trim()}, serve anche ${y.trim()}.`,
+        `Non basta ${x.trim()}: serve ${y.trim()}.`
       ])
     );
 
@@ -879,10 +879,15 @@ export function rewriteSyntacticPatterns(
       }
     );
 
-    // Unwrap ", permettendo di <verb>" without explicit target
+    // Unwrap ", permettendo di <verb>" without leaving dangling "e <gerund>"
     out = out.replace(
-      /,\s*(?:permettendo|consentendo)\s+di\s+([^,.;]+)/giu,
-      (_, rest) => prng.pick([` per ${rest.trim()}`, ` e aiuta a ${rest.trim()}`])
+      /,\s*(?:permettendo|consentendo)\s+di\s+([^,.;]+?)(?=\s*(?:\.|,|;|$))/giu,
+      (_, rest) => {
+        const cleanedRest = rest.trim().replace(/\s+e\s+(garantendo|assicurando|favorendo)\b/gi, (_: string, g: string) =>
+          g.toLowerCase() === 'favorendo' ? ' e favorisce' : ' e assicura'
+        );
+        return prng.pick([` per ${cleanedRest}`, ` e aiuta a ${cleanedRest}`]);
+      }
     );
 
     // Replace robotic closing formulas
@@ -899,12 +904,12 @@ export function rewriteSyntacticPatterns(
       out = out.replace(/(^|[.!?]\s+)(?:Tuttavia|Inoltre|Pertanto),\s+(\p{L})/gu, (_, p, ch) => `${p}${ch.toUpperCase()}`);
     }
   } else {
-    // English: unwrap "not only X, but also Y"
+    // English: unwrap "it is not only about X, but also about Y" cleanly
     out = out.replace(
-      /not\s+only\s+([^,.;]+?),\s*but\s+(?:also\s+)?([^.;]+)\./giu,
+      /(?:(?:However|Still),\s*)?(?:it\s+is|it's)\s+not\s+only\s+(?:about\s+)?([^,.;]+?),\s*but\s+(?:also\s+)?(?:about\s+)?([^.;]+)\./giu,
       (_, x, y) => prng.pick([
-        `beyond ${x.trim()}, it also involves ${y.trim()}.`,
-        `${x.trim()} matters, and so does ${y.trim()}.`
+        `We need both ${x.trim()} and ${y.trim()}.`,
+        `${x.trim().charAt(0).toUpperCase() + x.trim().slice(1)} alone isn't enough; ${y.trim()} matters too.`
       ])
     );
 
@@ -1032,6 +1037,7 @@ function applyStyleFormulas(text: string, lang: 'it' | 'en', mode: HumanizeMode)
   res = res
     .replace(/[ \t]+/g, ' ')
     .replace(/\s+([.,;:!?])/g, '$1')
+    .replace(/\.\s*,+/g, '.')
     .replace(/\.{2,}/g, '.')
     .replace(/,\s*,/g, ',');
 
@@ -1072,22 +1078,20 @@ function runSingleLocalPass(
     });
   }
 
-  // Step 3: Sentence Segmentation
+  // Step 3: Sentence Segmentation & Cadence Sculpting (skip on short texts to preserve meaning)
   const sentences = splitIntoSentences(transformed);
   if (sentences.length === 0) return transformed;
 
-  // Step 4: Burstiness & Cadence Sculpting (Safe Split + Smart Merge)
-  const burstySentences = sculptCadenceAndBurstiness(
-    sentences,
-    lang,
-    mode,
-    aggression,
-    prng
-  );
+  const wordCount = transformed.split(/\s+/).filter(Boolean).length;
+  const burstySentences = wordCount >= 18
+    ? sculptCadenceAndBurstiness(sentences, lang, mode, aggression, prng)
+    : sentences;
 
   // Step 5: Reassemble, Diversify Repeated Vocabulary & Polish
   let assembled = burstySentences.join(' ');
-  assembled = diversifyRepeatedWords(assembled, lang, prng);
+  if (wordCount >= 18) {
+    assembled = diversifyRepeatedWords(assembled, lang, prng);
+  }
   assembled = applyStyleFormulas(assembled, lang, mode);
 
   return assembled;
@@ -1108,16 +1112,17 @@ export function localPrecisionHumanize(
 
   const lang = detectLanguage(input);
   const paragraphs = input.split(/\n\s*\n/).filter(p => p.trim().length > 0);
-  const maxPasses = aggression === 'light' ? 1 : 2;
 
+  // Compare two independent seeds on the ORIGINAL paragraph (never chain pass 2 onto pass 1)
   const processedParagraphs = paragraphs.map((p, idx) => {
-    let bestText = runSingleLocalPass(p.trim(), lang, mode, aggression, new SimplePRNG(seed + idx * 17));
-    if (maxPasses > 1 && p.split(/\s+/).length >= 12) {
+    const cleanP = p.trim();
+    const bestText = runSingleLocalPass(cleanP, lang, mode, aggression, new SimplePRNG(seed + idx * 17));
+    if (aggression !== 'light' && cleanP.split(/\s+/).length >= 18) {
       const bestScore = detectHumanity(bestText).humanScore;
-      const altText = runSingleLocalPass(bestText, lang, mode, aggression, new SimplePRNG(seed + idx * 31 + 99));
+      const altText = runSingleLocalPass(cleanP, lang, mode, aggression, new SimplePRNG(seed + idx * 31 + 99));
       const altScore = detectHumanity(altText).humanScore;
       if (altScore > bestScore) {
-        bestText = altText;
+        return altText;
       }
     }
     return bestText;

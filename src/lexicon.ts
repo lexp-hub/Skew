@@ -241,14 +241,14 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     explanation: "Gerundio di coda artificiale (-ing rider) per chiudere in trionfalismo."
   },
   {
-    pattern: /(?<!\p{L})apre la strada a (?:nuove possibilità|un futuro migliore|nuove opportunità)?(?!\p{L})/giu,
+    pattern: /(?<!\p{L})apre la strada a(?!\p{L})/giu,
     category: 'closer',
     alternatives: {
-      natural: ["consente nuove soluzioni", "rende possibili nuovi sviluppi", "facilita la crescita"],
-      casual: ["apre un mondo di possibilità", "dà via libera a nuove opzioni"],
-      editorial: ["sblocca opzioni inedite", "accende nuovi orizzonti"],
-      academic: ["dischiude inedite prospettive di ricerca"],
-      executive: ["genera nuove opportunità operative"]
+      natural: ["porta a", "favorisce", "rende possibili"],
+      casual: ["apre le porte a", "dà spazio a"],
+      editorial: ["sblocca", "spinge verso"],
+      academic: ["favorisce lo sviluppo di"],
+      executive: ["abilita"]
     },
     explanation: "Frase a effetto preconfezionata da brochure promozionale."
   },
@@ -600,14 +600,26 @@ export const ENGLISH_AI_LEXICON: LexiconEntry[] = [
     explanation: "Hollow grandeur marker."
   },
   {
-    pattern: /\bnavigat(?:e|ing|es) the complexities\b/gi,
+    pattern: /\bnavigate the complexities\b/gi,
     category: 'buzzword',
     alternatives: {
-      natural: ["handling the challenges", "dealing with complications", "sorting through"],
-      casual: ["figuring things out", "working through the mess"],
-      editorial: ["confronting the friction", "tackling"],
-      academic: ["addressing systemic friction"],
-      executive: ["managing operational risks"]
+      natural: ["handle the challenges", "manage the complications", "work through the hurdles"],
+      casual: ["figure out the mess", "work through the tough parts"],
+      editorial: ["confront the friction", "tackle the obstacles"],
+      academic: ["address the systemic challenges"],
+      executive: ["manage the operational risks"]
+    },
+    explanation: "Cliche corporate navigation metaphor."
+  },
+  {
+    pattern: /\bnavigating the complexities\b/gi,
+    category: 'buzzword',
+    alternatives: {
+      natural: ["handling the challenges", "managing the complications", "working through the hurdles"],
+      casual: ["figuring out the mess", "working through the tough parts"],
+      editorial: ["confronting the friction", "tackling the obstacles"],
+      academic: ["addressing the systemic challenges"],
+      executive: ["managing the operational risks"]
     },
     explanation: "Cliche corporate navigation metaphor."
   },

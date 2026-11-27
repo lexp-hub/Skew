@@ -174,7 +174,12 @@ export function sanitizeAndHarmonizeOutput(
     }
   }
 
-  // 5. Strip em dashes (—) and en-dash separators ( – ) since they are a strong LLM tell
+  // 5. Break repetitive LLM vocabulary on longer outputs without altering sentence grammar
+  if (cleaned.split(/\s+/).filter(Boolean).length >= 18) {
+    cleaned = diversifyRepeatedWords(cleaned, isItalian ? 'it' : 'en', postPrng);
+  }
+
+  // 6. Strip em dashes (—) and en-dash separators ( – ) since they are a strong LLM tell
   cleaned = cleaned.replace(/\s*[—–]\s*/g, ', ');
 
   // 6. Strip unwanted markdown decorators (bold/italic asterisks) if original didn't contain them

@@ -92,8 +92,8 @@ function loadEnvFile(): Record<string, string> {
 
 function loadSavedConfig(env: Record<string, string>): CliConfig {
   const defaults: CliConfig = {
-    provider: 'cf-ai',
-    model: env.CLOUDFLARE_MODEL || '@cf/mistralai/mistral-small-3.1-24b-instruct',
+    provider: 'heuristic',
+    model: 'precision-nlp-engine',
     mode: 'natural',
     aggression: 'medium',
     temperature: 0.82,

@@ -1189,9 +1189,9 @@ export function renderDashboardHTML(): string {
         <div class="form-group">
           <label>SELECT ENGINE <span style="color:var(--muted); font-weight:400;">— Choose where text rewriting runs</span></label>
           <div class="provider-grid" style="grid-template-columns: repeat(3, 1fr);">
-            <button class="provider-btn selected" data-prov="cf-ai"><b>CLOUDFLARE AI</b><br><small>Default Edge GPU</small></button>
+            <button class="provider-btn selected" data-prov="heuristic"><b>OFFLINE ENGINE</b><br><small>Recommended / Copyleaks-Safe</small></button>
+            <button class="provider-btn" data-prov="cf-ai"><b>CLOUDFLARE AI</b><br><small>Cloud Edge GPU</small></button>
             <button class="provider-btn" data-prov="ollama"><b>OLLAMA LOCAL</b><br><small>Runs on 127.0.0.1</small></button>
-            <button class="provider-btn" data-prov="heuristic"><b>OFFLINE ENGINE</b><br><small>Zero AI / Fast Rules</small></button>
             <button class="provider-btn" data-prov="groq"><b>GROQ CLOUD</b><br><small>Llama 3.3 70B Fast</small></button>
             <button class="provider-btn" data-prov="gemini"><b>GEMINI API</b><br><small>Google Gemini Flash</small></button>
             <button class="provider-btn" data-prov="openrouter"><b>OPENROUTER</b><br><small>Multi-Model API</small></button>
@@ -1294,8 +1294,8 @@ export function renderDashboardHTML(): string {
       mode: 'natural',
       aggression: 'medium',
       activeTab: 'text',
-      provider: 'cf-ai',
-      model: '@cf/mistralai/mistral-small-3.1-24b-instruct',
+      provider: 'heuristic',
+      model: 'precision-nlp-engine',
       apiKey: '',
       hfToken: '',
       ollamaUrl: 'http://localhost:11434',

@@ -1162,9 +1162,13 @@ export function renderDashboardHTML(): string {
       <div class="modal-body">
         <div class="form-group">
           <label>SELECT ENGINE:</label>
-          <div class="provider-grid">
+          <div class="provider-grid" style="grid-template-columns: repeat(3, 1fr);">
             <button class="provider-btn selected" data-prov="cf-ai"><b>CLOUDFLARE AI</b><br><small>Zero Setup / Edge GPU</small></button>
-            <button class="provider-btn" data-prov="heuristic"><b>LOCAL ENGINE</b><br><small>Zero Models / Precision NLP</small></button>
+            <button class="provider-btn" data-prov="ollama"><b>OLLAMA LOCAL</b><br><small>AI Locale (127.0.0.1)</small></button>
+            <button class="provider-btn" data-prov="heuristic"><b>OFFLINE ENGINE</b><br><small>Zero AI / Regole NLP</small></button>
+            <button class="provider-btn" data-prov="groq"><b>GROQ CLOUD</b><br><small>Llama 3.3 70B Fast</small></button>
+            <button class="provider-btn" data-prov="gemini"><b>GEMINI API</b><br><small>Google Gemini Flash</small></button>
+            <button class="provider-btn" data-prov="openrouter"><b>OPENROUTER</b><br><small>Multi-Model API</small></button>
           </div>
         </div>
 
@@ -1172,10 +1176,27 @@ export function renderDashboardHTML(): string {
           <label>MODEL:</label>
           <input type="text" id="cfgModel" list="modelSuggestions" value="@cf/mistralai/mistral-small-3.1-24b-instruct" placeholder="Model name...">
           <datalist id="modelSuggestions">
-            <option value="@cf/mistralai/mistral-small-3.1-24b-instruct">Mistral Small 3.1 24B (Migliore per Italiano &amp; Prosa fluida)</option>
-            <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">Llama 3.3 70B Fast (Meta flagship 70B)</option>
-            <option value="@cf/qwen/qwen2.5-coder-32b-instruct">Qwen 2.5 Coder 32B (Testi tecnici)</option>
+            <option value="@cf/mistralai/mistral-small-3.1-24b-instruct">CF: Mistral Small 3.1 24B (Italiano &amp; Prosa fluida)</option>
+            <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">CF: Llama 3.3 70B Fast (Meta Flagship 70B)</option>
+            <option value="@cf/openai/gpt-oss-120b">CF: GPT-OSS 120B (Massima capacità Cloudflare)</option>
+            <option value="@cf/meta/llama-4-scout-17b-16e-instruct">CF: Llama 4 Scout 17B</option>
+            <option value="gemma2:9b">Ollama: Gemma 2 9B (Consigliato per questo PC &amp; Italiano)</option>
+            <option value="qwen2.5:7b">Ollama: Qwen 2.5 7B (Veloce &amp; Preciso)</option>
+            <option value="gemma3:12b">Ollama: Gemma 3 12B (Massima potenza su 14GB RAM)</option>
+            <option value="mistral-nemo:12b">Ollama: Mistral Nemo 12B</option>
+            <option value="llama-3.3-70b-versatile">Groq: Llama 3.3 70B Versatile</option>
+            <option value="gemini-2.0-flash">Gemini: Gemini 2.0 Flash</option>
           </datalist>
+        </div>
+
+        <div class="form-group" id="cfgOllamaGroup" style="display:none;">
+          <label>OLLAMA BASE URL:</label>
+          <input type="text" id="cfgOllamaUrl" value="http://localhost:11434" placeholder="http://localhost:11434">
+        </div>
+
+        <div class="form-group" id="cfgApiKeyGroup" style="display:none;">
+          <label>API KEY (Opzionale se già in .env):</label>
+          <input type="password" id="cfgApiKey" value="" placeholder="Incolla qui la tua API key...">
         </div>
 
         <div class="form-group">
@@ -1265,10 +1286,11 @@ export function renderDashboardHTML(): string {
     const settingsModal = document.getElementById('settingsModal');
 
     // Load config from localStorage
+    const ALLOWED_PROVIDERS = ['cf-ai', 'ollama', 'heuristic', 'groq', 'gemini', 'openrouter'];
     try {
       const saved = localStorage.getItem('desynt_cf_cfg');
       if (saved) Object.assign(state, JSON.parse(saved));
-      if (state.provider !== 'cf-ai' && state.provider !== 'heuristic') {
+      if (!ALLOWED_PROVIDERS.includes(state.provider)) {
         state.provider = 'cf-ai';
         state.model = '@cf/mistralai/mistral-small-3.1-24b-instruct';
       }
@@ -1582,10 +1604,10 @@ export function renderDashboardHTML(): string {
           progressBar.style.width = pVal + '%';
           progressPercent.innerText = pVal + '%';
           if (pVal >= 45 && state.autoRefine) {
-            progressStepTitle.innerText = '// BENCHMARKING CANDIDATE AGAINST GPTZERO & COPYLEAKS HEURISTICS...';
+            progressStepTitle.innerText = '// LOCAL PRE-CHECK: ANALYZING RHYTHM & CLICHÉ DENSITY...';
           }
           if (pVal >= 75 && state.autoRefine) {
-            progressStepTitle.innerText = '// PASS 2/3: RESTRUCTURING CADENCE & SYNTACTIC PERPLEXITY...';
+            progressStepTitle.innerText = '// PASS 2/3: RESTRUCTURING CADENCE & SYNTACTIC VARIATION...';
           }
         }
       }, 700);
@@ -1700,7 +1722,7 @@ export function renderDashboardHTML(): string {
 
     // Settings Modal
     function openModal() {
-      if (state.provider !== 'cf-ai' && state.provider !== 'heuristic') {
+      if (!ALLOWED_PROVIDERS.includes(state.provider)) {
         state.provider = 'cf-ai';
         state.model = '@cf/mistralai/mistral-small-3.1-24b-instruct';
       }
@@ -1709,13 +1731,19 @@ export function renderDashboardHTML(): string {
         b.classList.toggle('selected', b.getAttribute('data-prov') === state.provider);
       });
       document.getElementById('cfgModel').value = state.model;
+      document.getElementById('cfgOllamaUrl').value = state.ollamaUrl || 'http://localhost:11434';
+      document.getElementById('cfgApiKey').value = state.apiKey || '';
       document.getElementById('cfgTemp').value = state.temperature;
       document.getElementById('tempVal').innerText = state.temperature;
       toggleModelGroup(state.provider);
     }
     function toggleModelGroup(prov) {
       const grp = document.getElementById('cfgModelGroup');
-      if (grp) grp.style.display = prov === 'cf-ai' ? 'block' : 'none';
+      const ollamaGrp = document.getElementById('cfgOllamaGroup');
+      const keyGrp = document.getElementById('cfgApiKeyGroup');
+      if (grp) grp.style.display = prov === 'heuristic' ? 'none' : 'block';
+      if (ollamaGrp) ollamaGrp.style.display = prov === 'ollama' ? 'block' : 'none';
+      if (keyGrp) keyGrp.style.display = ['groq', 'gemini', 'openrouter'].includes(prov) ? 'block' : 'none';
     }
 
     document.getElementById('pillConfig').addEventListener('click', openModal);
@@ -1730,6 +1758,10 @@ export function renderDashboardHTML(): string {
         toggleModelGroup(p);
         const defaults = {
           'cf-ai': '@cf/mistralai/mistral-small-3.1-24b-instruct',
+          'ollama': 'gemma2:9b',
+          'groq': 'llama-3.3-70b-versatile',
+          'gemini': 'gemini-2.0-flash',
+          'openrouter': 'meta-llama/llama-3.3-70b-instruct',
           'heuristic': 'precision-nlp-engine'
         };
         document.getElementById('cfgModel').value = defaults[p] || 'default';
@@ -1744,6 +1776,8 @@ export function renderDashboardHTML(): string {
       const selectedBtn = document.querySelector('.provider-btn.selected');
       state.provider = selectedBtn ? selectedBtn.getAttribute('data-prov') : 'cf-ai';
       state.model = document.getElementById('cfgModel').value;
+      state.ollamaUrl = (document.getElementById('cfgOllamaUrl').value || 'http://localhost:11434').trim();
+      state.apiKey = document.getElementById('cfgApiKey').value.trim();
       state.temperature = parseFloat(document.getElementById('cfgTemp').value);
       try {
         localStorage.setItem('desynt_cf_cfg', JSON.stringify(state));

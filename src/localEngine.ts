@@ -85,6 +85,36 @@ const ITALIAN_RULES: ReplacementRule[] = [
       executive: ["dato certo:", "chiaramente,"]
     }
   },
+  {
+    pattern: /(?<!\p{L})(?:[Èè] importante notare che|va evidenziato che)(?!\p{L})/gu,
+    replacements: {
+      natural: ["va detto che", "salta all'occhio che", "conviene osservare che"],
+      casual: ["occhio però:", "c'è da dire che", "il punto è che"],
+      academic: ["occorre rilevare che", "si osserva come"],
+      editorial: ["il dato chiave è che", "colpisce il fatto che"],
+      executive: ["nota chiave:", "da considerare che"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})nel panorama attuale(?!\p{L})/gu,
+    replacements: {
+      natural: ["oggi", "nello scenario odierno", "allo stato attuale"],
+      casual: ["oggi come oggi", "adesso", "di questi tempi"],
+      academic: ["nel contesto contemporaneo", "nella fase attuale"],
+      editorial: ["oggi", "in questa fase"],
+      executive: ["sul mercato attuale", "oggi"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})in definitiva,\s*/gu,
+    replacements: {
+      natural: ["alla fine, ", "in sostanza, ", "tirando le somme, "],
+      casual: ["stringi stringi, ", "alla fin fine, "],
+      academic: ["in ultima analisi, ", "complessivamente, "],
+      editorial: ["al netto di tutto, ", "in pratica, "],
+      executive: ["in sintesi, ", "in pratica, "]
+    }
+  },
 
   // --- Formulaic Transitions ---
   {
@@ -733,16 +763,16 @@ function sculptCadenceAndBurstiness(
       let splitSuccess = false;
 
       if (lang === 'it') {
-        const match = s.match(/,\s+(e|ma|però|tuttavia|mentre|infatti)\s+/i);
-        if (match && match.index) {
-          const conj = match[1].toLowerCase();
+        const match = s.match(/,\s+(e|ma|però|tuttavia|mentre|infatti|perché|poiché|dato che)\s+|;\s+/i);
+        if (match && match.index !== undefined) {
+          const conj = (match[1] || '').toLowerCase();
           const p1 = s.substring(0, match.index).trim();
           let p2 = s.substring(match.index + match[0].length).trim();
 
           if (p1.split(/\s+/).length >= 5 && p2.split(/\s+/).length >= 5 && !barePrepPattern.test(p2)) {
             p2 = p2.charAt(0).toUpperCase() + p2.slice(1);
             const prefix = (mode === 'casual' || mode === 'editorial')
-              ? (conj === 'e' ? 'E ' : (conj === 'ma' ? 'Ma ' : ''))
+              ? (conj === 'e' ? 'E ' : (conj === 'ma' ? 'Ma ' : (conj === 'perché' ? 'Il motivo? ' : '')))
               : '';
 
             splitPass.push(`${p1}.`);
@@ -751,9 +781,9 @@ function sculptCadenceAndBurstiness(
           }
         }
       } else {
-        const match = s.match(/,\s+(and|but|yet|while|whereas)\s+/i);
-        if (match && match.index) {
-          const conj = match[1].toLowerCase();
+        const match = s.match(/,\s+(and|but|yet|while|whereas|because|since)\s+|;\s+/i);
+        if (match && match.index !== undefined) {
+          const conj = (match[1] || '').toLowerCase();
           const p1 = s.substring(0, match.index).trim();
           let p2 = s.substring(match.index + match[0].length).trim();
 
@@ -895,7 +925,25 @@ const IT_SYNONYMS: Record<string, string[]> = {
   tecnologia: ['strumentazione', 'digitale', 'infrastruttura'],
   sviluppo: ['crescita', 'avanzamento', 'evoluzione'],
   sistema: ['struttura', 'impianto', 'assetto'],
-  modello: ['schema', 'assetto', 'organizzazione']
+  modello: ['schema', 'assetto', 'organizzazione'],
+  importante: ['rilevante', 'centrale', 'decisivo'],
+  fondamentale: ['essenziale', 'determinante', 'basilare'],
+  soluzione: ['risposta', 'rimedio', 'opzione'],
+  soluzioni: ['risposte', 'alternative', 'strumenti'],
+  implementazione: ['adozione', 'messa in opera', 'applicazione'],
+  ottimizzare: ['migliorare', 'snellire', 'affinare'],
+  migliorare: ['potenziare', 'elevare', 'perfezionare'],
+  garantire: ['assicurare', 'offrire', 'mantenere'],
+  esperienza: ['pratica', 'vissuto', 'percorso'],
+  strumento: ['mezzo', 'risorsa', 'ausilio'],
+  strumenti: ['mezzi', 'risorse', 'utility'],
+  risultato: ['esito', 'effetto', 'traguardo'],
+  risultati: ['esiti', 'effetti', 'numeri'],
+  strategia: ['piano', 'linea d\'azione', 'impostazione'],
+  innovazione: ['novità', 'cambiamento', 'progresso'],
+  complessità: ['difficoltà', 'articolazione', 'nodi'],
+  necessario: ['indispensabile', 'richiesto', 'opportuno'],
+  utilizzare: ['usare', 'adoperare', 'impiegare']
 };
 
 const EN_SYNONYMS: Record<string, string[]> = {
@@ -903,7 +951,20 @@ const EN_SYNONYMS: Record<string, string[]> = {
   approach: ['method', 'angle', 'strategy'],
   efficiency: ['speed', 'output', 'productivity'],
   system: ['setup', 'framework', 'structure'],
-  technology: ['tooling', 'tech', 'stack']
+  technology: ['tooling', 'tech', 'stack'],
+  important: ['key', 'notable', 'major'],
+  significant: ['meaningful', 'notable', 'clear'],
+  solution: ['fix', 'answer', 'option'],
+  solutions: ['fixes', 'options', 'tools'],
+  implementation: ['rollout', 'setup', 'execution'],
+  optimize: ['streamline', 'refine', 'tune'],
+  improve: ['boost', 'sharpen', 'upgrade'],
+  ensure: ['keep', 'make sure', 'maintain'],
+  experience: ['practice', 'feel', 'workflow'],
+  strategy: ['plan', 'playbook', 'tactic'],
+  framework: ['structure', 'model', 'base'],
+  performance: ['speed', 'output', 'behavior'],
+  essential: ['core', 'needed', 'vital']
 };
 
 export function diversifyRepeatedWords(text: string, lang: 'it' | 'en', prng: SimplePRNG): string {

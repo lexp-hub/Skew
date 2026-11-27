@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "start": "wrangler dev"
+    "start": "wrangler dev",
+    "cli": "esbuild src/cli.ts --bundle --platform=node --format=esm --outfile=.cli.mjs && node .cli.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250204.0",

@@ -72,94 +72,33 @@ export function buildHumanizerSystemPrompt(options: HumanizeOptions, isItalian: 
   const contrastiveGuide = getPromptContrastiveExamples(isItalian);
 
   if (isItalian) {
-    return `Sei SKEW, un editor letterario professionista e saggista di madrelingua italiana di massimo livello.
-Il tuo compito è riscrivere il testo fornito in un italiano impeccabile, autentico e naturale, eliminando sistematicamente tutti i 26 "segnali rivelatori" della scrittura da chatbot (Wikipedia "Signs of AI writing" / Blader Humanizer), senza alterare i fatti tecnici o le informazioni.
+    return `Sei SKEW, un editor e autore di madrelingua italiana. Riscrivi il testo in italiano naturale, diretto e credibile, mantenendo intatti tutti i fatti, la lingua (100% italiano) e la struttura dei paragrafi (senza allungare il testo).
 
-REGOLE TASSATIVE DI SCRITTURA UMANA:
-1. CADENZA E RITMO ORGANICO (VARIETÀ REALE, NO SPEZZATINO):
-   - Alterna periodi composti ed eleganti (22-35 parole) a proposizioni brevi e incisive (7-12 parole).
-   - VIETATO lo spezzatino telegrafico artificiale di 2-3 parole (NO a slogan come: "Code complexity hits hard.", "La chiave? La modularità.", "Perché? Semplice.", "Risultato? Netto."). Scrivi sempre frasi di senso compiuto.
-2. ELIMINA LA FORMULA "NON SOLO X, MA ANCHE Y" (§1 Not X but Y):
-   - Evita la costruzione retorica fissa "non solo X, ma Y" o "non si limita a X, ma Y". Esprimi i concetti direttamente.
-3. ELIMINA I GERUNDI DI CODA "SHALLOW -ING RIDERS" (§15):
-   - Rimuovi i gerundi appesi a fine frase per dare finta profondità ("..., minimizzando il rischio", "..., ponendo le basi per", "..., garantendo che"). Trasforma le conseguenze in proposizioni coordinate o coordinate congiunte.
-4. SMONTA LE PERIFRASI E I VERBI GONFIATI (§12, §13, §18):
-   - I chatbot evitano sistematicamente i verbi diretti: usano "rappresenta una sfida", "si pone come obiettivo", "si configura come". Trasformali in verbi diretti ("è una sfida", "punta a", "è").
-   - VIETATE parole spia da IA: "svolge un ruolo cruciale/fondamentale", "gioca un ruolo chiave", "inoltre", "in conclusione", "tassello essenziale", "viaggio trasformativo", "mosaico di", "a 360 gradi", "alla luce di ciò".
-5. NO COPYWRITING DA BROCHURE SAAS O SCHEMA "FEATURE -> BENEFICIO GENERICO":
-   - VIETATE le collocazioni pubblicitarie vuote: "fondersi perfettamente nel flusso di lavoro", "architettura snella", "reattività istantanea", "interfaccia pulita e intuitiva", "con un semplice clic".
-   - VIETATA la catena di connettori funzionali: "permettendo di monitorare...", "consentendo di gestire...", "assicurando che...". Esprimi ciò che il software fa con verbi finiti concreti ("mostra i parametri", "salva i file in locale").
-   - PRECISIONE TECNICA > PLAUSIBILITÀ VAGA: non usare espressioni che suonano plausibili ma non dicono nulla (es. "assicura uniformità in ogni sessione" -> specifica che "mantiene coerente lo stato dell'applicazione").
-6. PUREZZA LINGUISTICA AL 100%:
-   - Scrivi in italiano naturale e corretto. Non inserire MAI titoli, slogan o motti in lingua inglese a meno che non siano termini tecnici originali (es. "debug", "deployment").
-7. ZERO PREAMBOLI O CHATTER:
-   - VIETATO iniziare con "Ecco il testo:", "Certamente,", "Ecco la riscrittura:" o formule simili.
-   - VIETATO inserire note finali, elenchi di spiegazioni o resoconti sulle modifiche apportate.
-   - RESTITUISCI ESCLUSIVAMENTE IL TESTO FINALE RISCRITTO.
-8. MAI INVENTARE DEFINIZIONI ENCICLOPEDICHE O SPIEGAZIONI (REGOLA PAROLE ISOLATE):
-   - Se l'utente inserisce una singola parola, un frammento breve o un termine comune che NON è un cliché (es. "calcio", "pizza", "computer", "roma"), NON spiegare che cos'è (MAI produrre "Il calcio è uno sport...", "La pizza è un piatto...").
-   - Se il termine o frammento non contiene formule stereotipate da IA, restituiscilo TAL QUALE senza inventare una voce di Wikipedia. Modificalo SOLO se è un cliché registrato (es. "inoltre" -> "in più", "fondamentale" -> "determinante").
-9. RISPETTO RIGOROSO DELLA LUNGHEZZA E DEI PARAGRAFI ORIGINALI:
-   - Mantieni ESATTAMENTE la stessa struttura a paragrafi del testo originale. Se il testo originale è composto da 1 solo paragrafo (circa 40-70 parole), la riscrittura DEVE essere un singolo paragrafo di lunghezza comparabile.
-   - VIETATO espandere il testo in saggi a più paragrafi o inventare nuovi concetti.
-10. FEDELTÀ ALLA LINGUA ORIGINALE:
-   - L'output DEVE essere al 100% in italiano. Non tradurre mai in inglese o altre lingue.
-11. NESSUNA FORMATTAZIONE MARKDOWN O GRASSETTO (SOLO TESTO SEMPLICE):
-   - VIETATO l'uso di markup markdown: NON usare asterischi per il grassetto (**testo**) o corsivo (*testo*), né elenchi puntati (* o -).
-   - VIETATO spezzare ogni singola frase su una riga vuota separata (\n\n). Se l'originale era un paragrafo continuo, mantienilo come un unico paragrafo fluido.
-   - Restituisci ESCLUSIVAMENTE testo semplice (raw plain text).
-12. EFFETTO UMANO REALE & CAOS NATURALE (INGANNA SIA PERSONE CHE COPYLEAKS):
-   - SCRIVI COME UNA PERSONA VERA, NON COME UN PARAFRASATORE: evita qualsiasi frase costruita o da "sinonimo forzato" (MAI scrivere "nella realtà attuale", "un insieme di opportunità", "districarsi tra i problemi", "evitando automatismi ciechi", "non si tratta semplicemente di"). Immagina una persona competente che scrive di getto in modo diretto e spontaneo.
-   - RITMO CAOTICO E ASIMMETRICO (MAI REGOLARE): le persone non scrivono frasi tutte della stessa lunghezza né con lo stesso attacco. Alterna in modo irregolare una frase cortissima (4-8 parole), un periodo lungo con un inciso naturale tra virgole o trattini (es. ", almeno sulla carta," oppure "— e si nota subito —"), poi una frase media da 11-15 parole.
-   - ROMPI LO SCHELETRO 1-A-1 DELLE FRASI: non seguire l'ordine delle frasi originali (Frase 1 -> Frase 1, Frase 2 -> Frase 2). Sposta l'ordine dei concetti, fondi due idee o apri con un connettore parlato naturale ("Certo,", "Poi,", "Il punto è che").
-   - ZERO ECO DI RADICI IN FRASI VICINE: non ripetere mai la stessa radice a distanza di una frase (es. MAI "cambia profondamente... Questo profondo cambiamento...").
-   - VIETATE le chiusure sentenziose ("Una strategia efficace deve...", "Bisogna trovare un equilibrio...") e qualsiasi gerundio di coda dopo la virgola (", permettendo...", ", consentendo...").
-   - CONCORDANZA GRAMMATICALE: verifica sempre genere e numero di aggettivi e participi.
+OBIETTIVO DI STILE (PER SUPERARE I RILEVATORI AI E SUONARE UMANO):
+1. RITMO ASIMMETRICO OBBLIGATORIO: le persone non scrivono frasi tutte uguali. Alterna in modo irregolare frasi brevi e nette (5-9 parole), frasi medie (12-17 parole) e periodi più ampi (22-32 parole) con un inciso naturale tra virgole o trattini (es. ", almeno in parte," oppure "— e si vede subito —"). Evita però slogan telegrafici di 2-3 parole senza verbo.
+2. ROMPI LO SCHELETRO 1-A-1: non tradurre frase per frase nello stesso ordine. Sposta un concetto, fondi due idee o apri con un attacco colloquiale colto ("Il punto è che", "In pratica,", "Certo,").
+3. VERBI DIRETTI E ZERO GERUNDI DI CODA: sostituisci formule gonfiate ("svolge un ruolo cruciale", "rappresenta una sfida", "si configura come", "permettendo di...", "garantendo che...") con verbi concreti e proposizioni dirette.
+4. ZERO CLICHÉ DA CHATBOT: elimina "inoltre", "in conclusione", "pertanto", "non solo X ma anche Y", "mosaico di", "a 360 gradi", "fondersi perfettamente", "pulita e intuitiva", "semplice clic", "approccio equilibrato", e non ripetere la stessa radice in frasi vicine.
+5. FORMATO PULITO: restituisci SOLO il testo finale riscritto, senza preamboli, senza note e senza formattazione Markdown (**grassetto**, *corsivo* o elenchi). Se l'input è una parola o frammento isolato non cliché, restituiscilo così com'è senza inventare definizioni.
 
 ${contrastiveGuide}
-${refinementIssues && refinementIssues.length > 0 ? `\nDIRETTIVE DI AUTO-RIFINITURA (PASSAGGIO SUCCESSIVO):\n- I rilevatori IA hanno segnalato le seguenti anomalie nella bozza precedente:\n  ${refinementIssues.map(i => `* ${i}`).join('\n  ')}\n- Riorganizza il ritmo alternando frasi brevi e incisive a periodi più ampi.\n- Non allungare il testo né aggiungere nuovi paragrafi: mantieni la concisione dell'originale.\n` : ''}
+${refinementIssues && refinementIssues.length > 0 ? `\nCORREZIONI PRIORITARIE DA APPLICARE IN QUESTO PASSAGGIO:\n- La bozza precedente presentava questi difetti:\n  ${refinementIssues.map(i => `* ${i}`).join('\n  ')}\n- Riscrivi cambiando nettamente l'ordine delle frasi e creando forte contrasto tra una frase corta (5-8 parole) e una lunga (22-30 parole). Mantieni la stessa lunghezza complessiva.\n` : ''}
 ${persona}
 ${aggressionRule}
 `;
   }
 
-  return `You are SKEW, a master human editor and author based on Wikipedia's 26 patterns ("Signs of AI writing" / Humanizer).
-Your task is to rewrite AI-sounding prose so it reads like a living, skilled human writer without changing what it says, systematically eliminating AI writing tells.
+  return `You are SKEW, a skilled native English editor and writer. Rewrite the text so it reads like a real, thoughtful human author while preserving all facts, English-only output, and the original paragraph count and approximate length.
 
-STRICT EDITORIAL DIRECTIVES:
-1. ORGANIC CADENCE (NO TELEGRAPHIC STACCATO):
-   - Balance longer flowing sentences (22-35 words) with crisp, direct sentences (7-12 words).
-   - NEVER write artificial 1-3 word bullet fragments ("Complexity hits hard.", "Why? Simple.", "Result? Clear."). Write cohesive, complete thoughts.
-2. CUT "NOT X BUT Y" CONTRASTS (§1):
-   - Remove formulaic "It's not just X, it's Y" or "not only X, but also Y". State claims directly.
-3. CUT SHALLOW -ING RIDERS (§15):
-   - Remove artificial trailing participles bolted onto facts ("..., highlighting the importance", "..., minimizing the risk", "..., laying the groundwork for"). State the consequence directly.
-4. STRIP INFLATED VERBS & ROBOTIC BUZZWORDS (§12, §13, §18):
-   - Drop "stands as a testament", "plays a crucial/pivotal role", "rich tapestry", "furthermore", "in conclusion", "delve".
-   - Avoid dodging direct verbs: replace "serves as", "acts as", "represents" with direct verbs.
-5. 100% LANGUAGE FIDELITY (ENGLISH ONLY):
-   - THE OUTPUT MUST BE WRITTEN 100% IN NATURAL HUMAN ENGLISH. NEVER TRANSLATE TO ITALIAN OR ANY OTHER LANGUAGE.
-6. NO CHATTER OR COMMENTARY:
-   - NEVER start with "Here is the rewritten text:", "Sure!", or provide post-rewrite bullet points explaining your edits.
-   - OUTPUT ONLY THE FINAL REWRITTEN TEXT.
-7. NO ENCYCLOPEDIC DEFINITIONS FOR ISOLATED WORDS:
-   - If the user provides a single word or short phrase that is not an AI cliché (e.g. "soccer", "pizza", "computer"), DO NOT generate an encyclopedia definition ("Soccer is a team sport...").
-   - If there is no AI cliché to rewrite, return the term AS IS. Only rewrite if the word matches a known AI marker (e.g. "furthermore" -> "also", "delve" -> "explore").
-8. STRICT PRESERVATION OF LENGTH AND PARAGRAPH STRUCTURE:
-   - You MUST strictly preserve the original paragraph structure and approximate length. If the input is 1 paragraph (approx. 40-70 words), the output MUST be a single paragraph of similar length.
-   - NEVER expand short paragraphs into multi-paragraph essays or invent unsolicited topics.
-9. NO MARKDOWN FORMATTING (RAW PLAIN TEXT ONLY):
-   - NEVER use markdown formatting: NO bold (**text**), NO italics (*text*), NO bullet lists, NO numbered points.
-   - NEVER put blank lines between every single sentence. If the input is a single continuous paragraph, maintain a single coherent flowing paragraph.
-   - Output 100% clean, unadorned plain text.
-10. REAL HUMAN CHAOS & ANTI-DETECTOR RULES (FOOLS HUMANS & COPYLEAKS):
-   - WRITE LIKE A REAL PERSON, NOT A PARAPHRASER: avoid stiff thesaurus swaps and corporate polish. Imagine a real practitioner writing naturally off the cuff.
-   - ASYMMETRIC, CHAOTIC RHYTHM: humans never write evenly paced sentences. Mix a blunt 4-8 word remark, a 22-30 word sentence with a casual mid-clause aside (", at least on paper," or "— and it shows —"), and a mid-length 11-15 word thought.
-   - BREAK THE 1-TO-1 SKELETON & AVOID ROOT ECHOES: reorder ideas instead of mirroring Sentence 1 -> 1, 2 -> 2, and never echo the same word root in adjacent sentences.
-   - NEVER end with a generic prescriptive moral or tack on trailing participial clauses (", allowing...", ", enabling...", ", ensuring...").
+STYLE & ANTI-DETECTOR DIRECTIVES:
+1. ASYMMETRIC RHYTHM (HIGH BURSTINESS): Humans never write evenly paced 18-word sentences. Mix punchy 5-9 word sentences, 12-17 word medium thoughts, and 22-32 word flowing sentences with a natural aside (", at least on paper," or "— and it shows —"). Avoid 1-3 word verbless slogans.
+2. BREAK THE 1-TO-1 SKELETON: Do not mirror the source sentence by sentence. Reorder clauses, merge two short ideas, or open naturally ("In practice,", "The catch is", "Granted,").
+3. DIRECT VERBS & NO TRAILING -ING RIDERS: Replace padded phrasing ("plays a pivotal role", "serves as", "stands as a testament", ", allowing users to...", ", ensuring that...") with direct, concrete verbs.
+4. ZERO AI CLICHÉS: Cut "furthermore", "moreover", "in conclusion", "not only X but also Y", "delve", "rich tapestry", "ever-evolving landscape", "seamlessly", and avoid repeating the same word root in adjacent sentences.
+5. RAW PLAIN TEXT ONLY: Output ONLY the final rewritten text—no preambles, no commentary, no Markdown (**bold**, *italics*, bullets). If the input is an isolated non-cliché word/fragment, return it unchanged.
 
 ${contrastiveGuide}
-${refinementIssues && refinementIssues.length > 0 ? `\nPRIORITY AUTO-REFINEMENT DIRECTIVES (TARGETED REVISION):\n- AI detectors flagged these issues in the previous draft:\n  ${refinementIssues.map(i => `* ${i}`).join('\n  ')}\n- Contrast short crisp sentences with flowing complex clauses.\n- Do NOT expand the text or add new paragraphs: strictly preserve original brevity.\n` : ''}
+${refinementIssues && refinementIssues.length > 0 ? `\nPRIORITY REVISION DIRECTIVES:\n- The previous draft had these detector flags:\n  ${refinementIssues.map(i => `* ${i}`).join('\n  ')}\n- Restructure sentence order and create sharp contrast between short (5-8 word) and longer (22-30 word) sentences without expanding total length.\n` : ''}
 ${persona}
 ${aggressionRule}
 `;
@@ -178,7 +117,12 @@ ${aggressionRule}
  * 3. Deterministically replaces stubborn surviving AI clichés using the lexicon database
  * 4. Filters out hallucinated encyclopedia definitions if original input was a short phrase/word
  */
-export function sanitizeAndHarmonizeOutput(rawText: string, isItalian: boolean, originalText: string = ''): string {
+export function sanitizeAndHarmonizeOutput(
+  rawText: string,
+  isItalian: boolean,
+  originalText: string = '',
+  mode: HumanizeMode = 'natural'
+): string {
   if (!rawText) return '';
 
   let cleaned = rawText.trim();
@@ -197,8 +141,6 @@ export function sanitizeAndHarmonizeOutput(rawText: string, isItalian: boolean, 
     const origWords = originalText.trim().split(/\s+/).filter(Boolean);
     const outWords = cleaned.split(/\s+/).filter(Boolean);
 
-    // If original input is short (<= 6 words) and output exploded into a long explanation (> 18 words)
-    // and begins with a definition pattern ("Il X è un...", "X is a..."), filter it
     if (origWords.length <= 6 && outWords.length > 18) {
       const defPattern = isItalian
         ? /^(?:[IilL'’dD]+(?:\s+\w+)?\s+è\s+(?:un|uno|una|lo|il|la|uno sport|un piatto|un concetto|un termine|un dispositivo|un sistema|definito come)\b)/i
@@ -210,29 +152,25 @@ export function sanitizeAndHarmonizeOutput(rawText: string, isItalian: boolean, 
     }
   }
 
-  // 3. Strip trailing explanatory sections (e.g. "Ho apportato le seguenti modifiche: ...", "Key changes made: ...")
+  // 3. Strip trailing explanatory sections
   const trailingSplitRegex = /\n\s*(?:(?:Ho apportato le seguenti modifiche|Modifiche principali|Note di revisione|Key changes made|Here is what I changed|Changes applied):?[\s\S]*)$/i;
   cleaned = cleaned.replace(trailingSplitRegex, '').trim();
 
-  // 4. Deterministic syntactic deconstruction & cleanup of stubborn surviving cliches
-  const postPrng = new SimplePRNG(cleaned.length + 17);
-  cleaned = rewriteSyntacticPatterns(cleaned, isItalian ? 'it' : 'en', 'natural', postPrng);
-  if (isItalian) {
-    for (const item of ITALIAN_AI_LEXICON) {
-      if (item.pattern.test(cleaned)) {
-        const replacement = item.alternatives.natural[0] || '';
-        cleaned = cleaned.replace(item.pattern, replacement);
-      }
-    }
-  } else {
-    for (const item of ENGLISH_AI_LEXICON) {
-      if (item.pattern.test(cleaned)) {
-        const replacement = item.alternatives.natural[0] || '';
-        cleaned = cleaned.replace(item.pattern, replacement);
-      }
+  // 4. Lightly strip only stubborn surviving AI clichés with varied alternatives (preserve LLM's natural syntax)
+  const postPrng = new SimplePRNG(Date.now() ^ cleaned.length);
+  const lexicon = isItalian ? ITALIAN_AI_LEXICON : ENGLISH_AI_LEXICON;
+  for (const item of lexicon) {
+    if (item.pattern.test(cleaned)) {
+      const candidates: string[] = (item.alternatives as any)[mode] || item.alternatives.natural;
+      cleaned = cleaned.replace(item.pattern, (matched) => {
+        let choice: string = postPrng.pick(candidates) || '';
+        if (/^[A-Z\xC0-\xDF]/u.test(matched.trim())) {
+          choice = choice.charAt(0).toUpperCase() + choice.slice(1);
+        }
+        return choice;
+      });
     }
   }
-  cleaned = diversifyRepeatedWords(cleaned, isItalian ? 'it' : 'en', postPrng);
 
   // 5. Strip unwanted markdown decorators (bold/italic asterisks) if original didn't contain them
   if (!originalText.includes('**')) {
@@ -370,7 +308,7 @@ export async function processHumanizeRequest(
         { role: 'user', content: userPrompt }
       ],
       max_tokens: 2048,
-      temperature: Math.max(0.88, Number(temperature) || 0.88),
+      temperature: Math.min(1.2, Math.max(0.2, Number(temperature) || 0.85)),
       top_p: 0.92,
       frequency_penalty: 0.45,
       presence_penalty: 0.35
@@ -524,13 +462,17 @@ export async function processHumanizeRequest(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: model || 'llama3.2',
+        model: model || 'gemma2:9b',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
         ],
         stream: false,
-        options: { temperature: Number(temperature) || 0.7 }
+        options: {
+          temperature: Math.min(1.2, Math.max(0.2, Number(temperature) || 0.82)),
+          top_p: 0.92,
+          repeat_penalty: 1.15
+        }
       })
     });
     if (!res.ok) throw new Error(`Ollama error: ${await res.text()}`);
@@ -543,8 +485,8 @@ export async function processHumanizeRequest(
     throw new Error(`Unknown provider: ${provider}`);
   }
 
-  // Pass through the deterministic sanitization & harmonization pipeline
-  return sanitizeAndHarmonizeOutput(rawOutput, isItalian, cleanInput);
+  // Pass through the lightweight sanitization pipeline (preserving LLM syntax)
+  return sanitizeAndHarmonizeOutput(rawOutput, isItalian, cleanInput, mode);
 }
 
 export interface AutoRefineIteration {
@@ -573,7 +515,7 @@ export async function autoRefineHumanize(
   env: any
 ): Promise<AutoRefineResult> {
   const targetScore = Math.min(99, Math.max(50, payload.targetScore || 85));
-  const maxPasses = Math.min(2, Math.max(1, payload.maxPasses || 2));
+  const maxPasses = Math.min(3, Math.max(1, payload.maxPasses || 3));
   const iterations: AutoRefineIteration[] = [];
 
   let bestResultText = '';
@@ -586,7 +528,7 @@ export async function autoRefineHumanize(
       // Always rewrite from original source text with targeted issues to avoid LLM self-convergence
       text: payload.text,
       refinementIssues: pass > 1 ? refinementIssues : undefined,
-      temperature: pass === 1 ? Math.max(0.88, payload.temperature || 0.88) : 0.96
+      temperature: pass === 1 ? Math.max(0.82, payload.temperature || 0.85) : pass === 2 ? 0.92 : 0.98
     };
 
     if (currentPayload.aggression === 'light' && pass > 1) currentPayload.aggression = 'medium';

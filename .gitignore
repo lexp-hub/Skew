@@ -12,6 +12,7 @@ node_modules/
 .wrangler/
 dist/
 .next/
+.cli.mjs
 
 # Logs & debug
 npm-debug.log*

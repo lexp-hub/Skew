@@ -3,6 +3,8 @@
  */
 
 // @ts-ignore - Node built-ins (tsconfig targets Cloudflare Workers types)
+import { execSync } from 'node:child_process';
+// @ts-ignore
 import * as fs from 'node:fs';
 // @ts-ignore
 import * as os from 'node:os';
@@ -180,6 +182,7 @@ function printDetectorSummary(label: string, det: DetailedDetectorResult): void 
   } else {
     lines.push(`${C.accent}CLICHES:${C.reset} ${C.muted}None${C.reset}`);
   }
+  lines.push(`${C.dim}Note: Local stylistic estimate only (not a live Copyleaks/GPTZero API scan).${C.reset}`);
   if (det.sentences.length > 0) {
     lines.push(`${C.muted}SENTENCES:${C.reset}`);
     for (const s of det.sentences) {
@@ -220,14 +223,45 @@ async function executeHumanize(
     detection = detectHumanity(humanizedText);
   }
 
-  return { humanizedText, detection, elapsedMs: Date.now() - t0 };
+  const elapsed = Date.now() - t0;
+  return { humanizedText, detection, elapsedMs: elapsed };
 }
 
-async function runHumanize(text: string, cfg: CliConfig, env: Record<string, string>): Promise<void> {
+function printCharWarningIfShort(len: number): void {
+  if (len > 0 && len < 300) {
+    console.log(`${C.warning}! Note: Text is ${len}/300 chars. Copyleaks requires at least 300 chars to scan, and external detectors are less accurate on short snippets.${C.reset}`);
+  }
+}
+
+function copyToClipboard(text: string): boolean {
+  const cmds = ['wl-copy', 'xclip -selection clipboard', 'xsel --clipboard --input', 'pbcopy'];
+  for (const cmd of cmds) {
+    try {
+      execSync(cmd, { input: text, stdio: ['pipe', 'ignore', 'ignore'] });
+      return true;
+    } catch {}
+  }
+  return false;
+}
+
+function printWordDiff(orig: string, hum: string): void {
+  const oWords = orig.trim().split(/\s+/);
+  const hWords = hum.trim().split(/\s+/);
+  const oSet = new Set(oWords.map(w => w.toLowerCase()));
+  const hSet = new Set(hWords.map(w => w.toLowerCase()));
+  const removed = oWords.filter(w => !hSet.has(w.toLowerCase())).slice(0, 18);
+  const added = hWords.filter(w => !oSet.has(w.toLowerCase())).slice(0, 18);
+  drawBox('WORD DIFF (LAST RUN)', [
+    `${C.danger}- REMOVED:${C.reset} ${C.silver}${removed.length ? removed.join(' ') : '(none)'}${C.reset}`,
+    `${C.accent}+ ADDED:${C.reset}   ${C.text}${added.length ? added.join(' ') : '(none)'}${C.reset}`,
+  ]);
+}
+
+async function runHumanize(text: string, cfg: CliConfig, env: Record<string, string>): Promise<{ input: string; output: string } | null> {
   const clean = text.trim();
   if (!clean) {
     console.log(`${C.danger}Error: text cannot be empty.${C.reset}`);
-    return;
+    return null;
   }
 
   const w = termWidth() - 4;
@@ -250,17 +284,25 @@ async function runHumanize(text: string, cfg: CliConfig, env: Record<string, str
   );
 
   printDetectorSummary('PRE-CHECK SUMMARY', detection);
+  printCharWarningIfShort(humanizedText.length);
+  return { input: clean, output: humanizedText };
 }
 
 function printHelp(): void {
-  drawBox('COMMANDS', [
-    `${C.accent}/help${C.reset}              Show this command list`,
-    `${C.accent}/settings${C.reset}          Open settings panel (provider, model, style, temp)`,
-    `${C.accent}/btw <text>${C.reset}        Run humanization in background while you keep working`,
-    `${C.accent}/jobs [id]${C.reset}         List /btw background jobs (or print job output by id)`,
-    `${C.accent}/sample${C.reset}            Run on built-in ~600-char sample text`,
+  drawBox('SKEW COMMANDS', [
+    `${C.accent}/help${C.reset}              Show SKEW commands`,
+    `${C.accent}/settings${C.reset}          Open settings panel (provider, model, mode, temp)`,
+    `${C.accent}/mode <name>${C.reset}       Switch tone (natural, casual, academic, editorial, executive)`,
+    `${C.accent}/aggr <level>${C.reset}      Switch rewrite depth (light, medium, aggressive)`,
+    `${C.accent}/sample${C.reset}            Run on built-in ~580-char sample text`,
     `${C.accent}/audit [text]${C.reset}      Run local pre-check audit (uses sample if empty)`,
-    `${C.accent}/clear${C.reset}             Clear terminal and redraw header`,
+    `${C.accent}/diff${C.reset}              Show word changes from the last rewrite`,
+    `${C.accent}/repass${C.reset}            Run another pass on the last output`,
+    `${C.accent}/copy${C.reset}              Copy the last output to clipboard`,
+    `${C.accent}/file <path>${C.reset}       Humanize text from a .txt or .md file`,
+    `${C.accent}/save <path>${C.reset}       Save the last output to a file`,
+    `${C.accent}/btw <text>${C.reset}        Run humanization in background while you keep working`,
+    `${C.accent}/jobs [id]${C.reset}         List /btw background jobs (or print output by id)`,
     `${C.accent}/bye${C.reset} | ${C.accent}/exit${C.reset}       Quit SKEW`,
   ]);
 }
@@ -347,13 +389,19 @@ function parseArgs(argv: string[], baseCfg: CliConfig, env: Record<string, strin
 }
 
 const SLASH_COMMANDS: Array<{ cmd: string; desc: string; takesArg?: boolean }> = [
-  { cmd: '/help', desc: 'Show command list' },
+  { cmd: '/help', desc: 'Show SKEW commands' },
   { cmd: '/settings', desc: 'Open settings panel' },
+  { cmd: '/mode', desc: 'Switch tone (natural/casual/academic/editorial/executive)', takesArg: true },
+  { cmd: '/aggr', desc: 'Switch depth (light/medium/aggressive)', takesArg: true },
+  { cmd: '/sample', desc: 'Run on ~580-char sample text' },
+  { cmd: '/audit', desc: 'Run local pre-check audit', takesArg: true },
+  { cmd: '/diff', desc: 'Show word diff of last rewrite' },
+  { cmd: '/repass', desc: 'Run another pass on last output' },
+  { cmd: '/copy', desc: 'Copy last output to clipboard' },
+  { cmd: '/file', desc: 'Humanize text from a file', takesArg: true },
+  { cmd: '/save', desc: 'Save last output to a file', takesArg: true },
   { cmd: '/btw', desc: 'Run humanization in background', takesArg: true },
   { cmd: '/jobs', desc: 'List or inspect /btw jobs', takesArg: true },
-  { cmd: '/sample', desc: 'Run on ~600-char sample text' },
-  { cmd: '/audit', desc: 'Run local pre-check audit', takesArg: true },
-  { cmd: '/clear', desc: 'Clear screen and redraw header' },
   { cmd: '/bye', desc: 'Quit SKEW' },
   { cmd: '/exit', desc: 'Quit SKEW' },
 ];
@@ -561,6 +609,8 @@ async function interactiveLoop(cfg: CliConfig, env: Record<string, string>): Pro
   const jobs: BgJob[] = [];
   const history: string[] = [];
   let nextJobId = 1;
+  let lastInput = '';
+  let lastOutput = '';
 
   printHeader(cfg, 0);
 
@@ -586,21 +636,101 @@ async function interactiveLoop(cfg: CliConfig, env: Record<string, string>): Pro
         continue;
       }
 
-      if (lower === '/clear') {
-        console.clear();
-        printHeader(cfg, runningCount);
-        continue;
-      }
-
       if (lower === '/settings' || lower === '/config') {
         await openSettingsPanel(rl, cfg);
         printHeader(cfg, jobs.filter(j => j.status === 'running').length);
         continue;
       }
 
+      if (lower.startsWith('/mode ')) {
+        const m = line.slice(6).trim().toLowerCase();
+        if (['natural', 'casual', 'academic', 'editorial', 'executive'].includes(m)) {
+          cfg.mode = m as HumanizeMode;
+          saveConfig(cfg);
+          console.log(`${C.accent}Mode set to ${cfg.mode}.${C.reset}`);
+        } else {
+          console.log(`${C.danger}Invalid mode. Choose: natural, casual, academic, editorial, executive.${C.reset}`);
+        }
+        continue;
+      }
+
+      if (lower.startsWith('/aggr ')) {
+        const a = line.slice(6).trim().toLowerCase();
+        if (['light', 'medium', 'aggressive'].includes(a)) {
+          cfg.aggression = a as AggressionLevel;
+          saveConfig(cfg);
+          console.log(`${C.accent}Aggression set to ${cfg.aggression}.${C.reset}`);
+        } else {
+          console.log(`${C.danger}Invalid level. Choose: light, medium, aggressive.${C.reset}`);
+        }
+        continue;
+      }
+
+      if (lower === '/diff') {
+        if (!lastOutput) {
+          console.log(`${C.muted}No rewrite yet. Humanize some text first.${C.reset}`);
+        } else {
+          printWordDiff(lastInput, lastOutput);
+        }
+        continue;
+      }
+
+      if (lower === '/copy') {
+        if (!lastOutput) {
+          console.log(`${C.muted}Nothing to copy yet.${C.reset}`);
+        } else if (copyToClipboard(lastOutput)) {
+          console.log(`${C.accent}Copied last output to clipboard (${lastOutput.length} chars).${C.reset}`);
+        } else {
+          console.log(`${C.danger}Clipboard utility not found (wl-copy/xclip/xsel/pbcopy).${C.reset}`);
+        }
+        continue;
+      }
+
+      if (lower === '/repass') {
+        if (!lastOutput) {
+          console.log(`${C.muted}No output to re-pass yet.${C.reset}`);
+        } else {
+          try {
+            const res = await runHumanize(lastOutput, cfg, env);
+            if (res) { lastInput = res.input; lastOutput = res.output; }
+          } catch (e: any) {
+            console.log(`${C.danger}Error: ${e.message}${C.reset}`);
+          }
+        }
+        continue;
+      }
+
+      if (lower.startsWith('/file ')) {
+        const filePath = path.resolve(line.slice(6).trim());
+        if (!fs.existsSync(filePath)) {
+          console.log(`${C.danger}File not found: ${filePath}${C.reset}`);
+        } else {
+          try {
+            const content = fs.readFileSync(filePath, 'utf8');
+            const res = await runHumanize(content, cfg, env);
+            if (res) { lastInput = res.input; lastOutput = res.output; }
+          } catch (e: any) {
+            console.log(`${C.danger}Error: ${e.message}${C.reset}`);
+          }
+        }
+        continue;
+      }
+
+      if (lower.startsWith('/save ')) {
+        const outPath = path.resolve(line.slice(6).trim());
+        if (!lastOutput) {
+          console.log(`${C.muted}Nothing to save yet.${C.reset}`);
+        } else {
+          fs.writeFileSync(outPath, lastOutput, 'utf8');
+          console.log(`${C.accent}Saved output to ${outPath}.${C.reset}`);
+        }
+        continue;
+      }
+
       if (lower === '/sample') {
         try {
-          await runHumanize(SAMPLE_600_EN, cfg, env);
+          const res = await runHumanize(SAMPLE_600_EN, cfg, env);
+          if (res) { lastInput = res.input; lastOutput = res.output; }
         } catch (e: any) {
           console.log(`${C.danger}Error: ${e.message}${C.reset}`);
         }
@@ -610,6 +740,7 @@ async function interactiveLoop(cfg: CliConfig, env: Record<string, string>): Pro
       if (lower === '/audit' || lower.startsWith('/audit ')) {
         const target = line.slice(6).trim() || SAMPLE_600_EN;
         printDetectorSummary('LOCAL PRE-CHECK AUDIT', detectHumanity(target));
+        printCharWarningIfShort(target.length);
         continue;
       }
 

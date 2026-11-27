@@ -1052,9 +1052,10 @@ export function renderDashboardHTML(): string {
               <div style="color:var(--muted); font-size:11px; margin-top:4px; line-height:1.5;">
                 Click a service below to copy your text to the clipboard and open the official external detector for live scanning.
               </div>
+              <div id="extCharWarning" style="display:none; margin-top:8px; padding:7px 10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); color:var(--warning); font-size:11px; line-height:1.4;"></div>
               <div class="ext-tools-grid">
                 <button class="ext-tool-btn primary" data-detector-url="https://copyleaks.com/ai-content-detector" data-detector-name="Copyleaks">
-                  <span>Copyleaks <span class="ext-tool-tag">TOP</span></span>
+                  <span>Copyleaks <span class="ext-tool-tag">MIN 300 CHARS</span></span>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
                 </button>
                 <button class="ext-tool-btn" data-detector-url="https://gptzero.me/" data-detector-name="GPTZero">
@@ -1079,15 +1080,21 @@ export function renderDashboardHTML(): string {
             <!-- Intuitive Local Stylistic Pre-Check -->
             <div class="detector-scorecard">
               <div class="metric-box" style="border-left: 3px solid var(--accent);">
-                <div style="color:var(--muted); font-size:10px;">NATURALNESS (LOCAL PRE-CHECK)</div>
+                <div style="color:var(--muted); font-size:10px;">ESTIMATED HUMAN STYLE</div>
                 <div class="metric-val" id="detHumanScore" style="color:var(--accent);">--%</div>
                 <div id="detVerdictBadge" class="verdict-badge" style="color:var(--accent);">READY</div>
+                <div style="color:var(--muted); font-size:10px; margin-top:4px;">Local heuristic only (not Copyleaks API)</div>
               </div>
-              <div class="metric-box" style="border-left: 3px solid #ef4444;">
-                <div style="color:var(--muted); font-size:10px;">TYPICAL AI SIGNALS DETECTED</div>
-                <div class="metric-val" id="detAiScore" style="color:#ef4444;">--%</div>
-                <div style="color:var(--muted); font-size:10.5px; margin-top:6px;">
-                  Burstiness: <b id="detBurst" style="color:var(--text);">--</b> &nbsp;|&nbsp; Lexical Variety: <b id="detPerp" style="color:var(--text);">--</b>
+              <div class="metric-box" style="border-left: 3px solid var(--info);">
+                <div style="color:var(--muted); font-size:10px;">KEY SIGNALS</div>
+                <div style="color:var(--text); font-size:12px; font-weight:700; margin-top:8px;">
+                  Sentence Rhythm: <span id="detBurst" style="color:var(--accent);">--</span>
+                </div>
+                <div style="color:var(--text); font-size:12px; font-weight:700; margin-top:4px;">
+                  Lexical Variety: <span id="detPerp" style="color:var(--info);">--</span>
+                </div>
+                <div style="color:var(--muted); font-size:10px; margin-top:6px;">
+                  AI Risk Estimate: <b id="detAiScore" style="color:var(--text);">--%</b>
                 </div>
               </div>
             </div>
@@ -1502,8 +1509,21 @@ export function renderDashboardHTML(): string {
     }
 
     // AI Detector Runner
+    function updateExternalCharWarning(text) {
+      const warnEl = document.getElementById('extCharWarning');
+      if (!warnEl) return;
+      const len = (text || '').trim().length;
+      if (len > 0 && len < 300) {
+        warnEl.style.display = 'block';
+        warnEl.innerHTML = '<b>Short text (' + len + '/300 chars):</b> Copyleaks requires at least <b>300 characters</b> to scan, and external detectors are unreliable on very short snippets.';
+      } else {
+        warnEl.style.display = 'none';
+      }
+    }
+
     async function runDetectorScan() {
       const textToScan = outputText.value.trim() || inputText.value.trim();
+      updateExternalCharWarning(textToScan);
       if (!textToScan) return;
 
       const scanLabel = document.getElementById('verifyScanLabel');
@@ -1681,6 +1701,7 @@ export function renderDashboardHTML(): string {
         }
 
         // Update AI Detector tab with clean pre-check & iterations
+        updateExternalCharWarning(data.humanizedText);
         if (data.detection) {
           renderDetectorUI(data.detection);
 

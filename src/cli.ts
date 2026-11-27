@@ -162,7 +162,14 @@ function progressBar(percent: number, width = 20, color = C.accent): string {
   return `${color}${'█'.repeat(filled)}${C.border}${'░'.repeat(width - filled)}${C.reset} ${C.bold}${clamped}%${C.reset}`;
 }
 
+function setTerminalTitle(title: string): void {
+  if (output.isTTY) {
+    output.write(`\x1b]0;${title}\x07`);
+  }
+}
+
 function printHeader(cfg: CliConfig, activeBgCount = 0): void {
+  setTerminalTitle(`SKEW — ${cfg.provider} (${cfg.model})`);
   const bgTag = activeBgCount > 0 ? `  ${C.info}|  BG JOBS: ${activeBgCount}${C.reset}` : '';
   drawBox('SKEW', [
     `${C.accentBg} SKEW ${C.reset}  ${C.text}${C.bold}${cfg.provider}${C.reset} ${C.muted}(${cfg.model})${C.reset}${bgTag}`,

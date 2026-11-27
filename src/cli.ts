@@ -1,6 +1,5 @@
 /**
- * SKEW CLI
- * Terminal client for SKEW text humanizer & local pre-check.
+ * SKEW - AI Text Humanizer
  */
 
 // @ts-ignore - Node built-ins (tsconfig targets Cloudflare Workers types)

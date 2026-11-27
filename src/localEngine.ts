@@ -836,7 +836,47 @@ function sculptCadenceAndBurstiness(
     i++;
   }
 
-  return merged;
+  // Asymmetric humanization pass: break 3-item tricolon symmetry & vary "And ..." starters
+  const asymPass = merged.map((sent, idx) => {
+    let s = sent;
+
+    // 1. Break rigid "And X..." starters occasionally for natural asymmetry
+    if (idx > 0 && prng.next() > 0.55) {
+      if (lang === 'en' && /^And\s+([a-z])/.test(s)) {
+        s = s.replace(/^And\s+([a-z])/, (_, ch) => ch.toUpperCase());
+      } else if (lang === 'it' && /^E\s+([a-z])/.test(s)) {
+        s = s.replace(/^E\s+([a-z])/, (_, ch) => ch.toUpperCase());
+      }
+    }
+
+    // 2. Break rigid 3-item tricolon lists ("A, B, and C" -> "A and B, plus C")
+    if (aggression !== 'light' && prng.next() > 0.45) {
+      if (lang === 'en') {
+        s = s.replace(
+          /\b([a-z]{3,16}),\s+([a-z]{3,16}),\s+and\s+([a-z]{3,16})\b/i,
+          (_, a, b, c) => prng.pick([`${a} and ${b} (plus ${c})`, `${a}, ${b}, and even ${c}`])
+        );
+      } else {
+        s = s.replace(
+          /\b([a-zàèéìòù]{3,16}),\s+([a-zàèéìòù]{3,16})\s+e\s+([a-zàèéìòù]{3,16})\b/i,
+          (_, a, b, c) => prng.pick([`${a} e ${b} (oltre a ${c})`, `${a}, ${b} e persino ${c}`])
+        );
+      }
+    }
+
+    // 3. Inject at most one natural conversational aside on a long sentence (>= 18 words)
+    const sWordCount = s.split(/\s+/).filter(Boolean).length;
+    if (aggression !== 'light' && sWordCount >= 18 && idx % 3 === 1 && prng.next() > 0.5) {
+      const aside = lang === 'en'
+        ? prng.pick([', in practice,', ', to be fair,', ', at least on paper,'])
+        : prng.pick([', in pratica,', ', tutto sommato,', ', a ben vedere,']);
+      s = s.replace(/,\s+(?=[a-zàèéìòù])/i, `${aside} `);
+    }
+
+    return s;
+  });
+
+  return asymPass;
 }
 
 // ---------------------------------------------------------------------------

@@ -310,7 +310,7 @@ export function renderDashboardHTML(): string {
       position: relative;
       display: flex;
       flex-direction: column;
-      min-height: 300px;
+      min-height: clamp(220px, 46dvh, 620px);
     }
     textarea {
       width: 100%;
@@ -809,8 +809,8 @@ export function renderDashboardHTML(): string {
       display: none;
     }
 
-    /* Mobile-First Dedicated Layout (<= 768px) */
-    @media (max-width: 768px) {
+    /* Responsive Single-Pane Layout for Narrow Windows & Mobile (<= 860px) */
+    @media (max-width: 860px) {
       body {
         background: var(--bg);
       }
@@ -923,14 +923,14 @@ export function renderDashboardHTML(): string {
       }
 
       .editor-container {
-        min-height: 260px;
+        min-height: clamp(200px, 48dvh, 460px);
         flex: 1;
       }
       textarea {
-        padding: 10px 16px;
+        padding: 10px 4px;
         font-size: 15px;
         line-height: 1.65;
-        min-height: 260px;
+        min-height: clamp(200px, 48dvh, 460px);
       }
       .tag-sm {
         background: var(--card);
@@ -1789,6 +1789,13 @@ export function renderDashboardHTML(): string {
 
     document.querySelectorAll('.mobile-pane-btn').forEach(b => {
       b.addEventListener('click', () => setMobilePane(b.getAttribute('data-pane'), true));
+    });
+
+    // Keep layout synced when resizing between desktop (> 860px) and narrow/mobile (<= 860px)
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 860 && workspaceGrid) {
+        workspaceGrid.setAttribute('data-mobile-pane', 'input');
+      }
     });
 
     // Mobile collapsible drawer bindings

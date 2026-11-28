@@ -2097,26 +2097,9 @@ function getGravityEasterEggScript(selector: string): string {
           b.el.style.height = b.h + 'px';
           b.el.style.margin = '0';
           b.el.style.zIndex = '999';
-          b.el.style.cursor = 'grab';
-          b.el.addEventListener('mousedown', (ev) => {
-            b.dragging = true;
-            b.vx = 0; b.vy = 0;
-            const ox = ev.clientX - b.x;
-            const oy = ev.clientY - b.y;
-            const onMove = (m) => {
-              b.vx = (m.clientX - ox - b.x) * 0.4;
-              b.vy = (m.clientY - oy - b.y) * 0.4;
-              b.x = m.clientX - ox;
-              b.y = m.clientY - oy;
-            };
-            const onUp = () => {
-              b.dragging = false;
-              window.removeEventListener('mousemove', onMove);
-              window.removeEventListener('mouseup', onUp);
-            };
-            window.addEventListener('mousemove', onMove);
-            window.addEventListener('mouseup', onUp);
-          });
+          b.el.style.opacity = '0.32';
+          b.el.style.pointerEvents = 'none';
+          b.el.style.transition = 'opacity 0.5s ease';
         });
 
         const resetBtn = document.createElement('button');
@@ -2137,7 +2120,7 @@ function getGravityEasterEggScript(selector: string): string {
         document.body.appendChild(hud);
 
         const canvas = document.createElement('canvas');
-        canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1550;pointer-events:auto;';
+        canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1650;pointer-events:auto;';
         document.body.appendChild(canvas);
         const ctx = canvas.getContext('2d');
         const scoreEl = document.getElementById('skewGameScore');
@@ -2156,33 +2139,59 @@ function getGravityEasterEggScript(selector: string): string {
 
         const player = { x: 0, y: 0, w: 28, h: 30, vx: 0, vy: -12 };
         const platforms = [];
+        const clouds = [
+          { x: 120, y: 110, w: 52 },
+          { x: 480, y: 180, w: 64 },
+          { x: 860, y: 95, w: 48 },
+          { x: 1180, y: 150, w: 56 }
+        ];
+
+        function laneBounds() {
+          const laneW = Math.min(440, canvas.width - 32);
+          const left = Math.round((canvas.width - laneW) / 2);
+          return { left, right: left + laneW, width: laneW };
+        }
+
+        function spawnPlatform(y, prevX) {
+          const lane = laneBounds();
+          const w = 72 + Math.floor(Math.random() * 22);
+          const boost = Math.random() < 0.15;
+          const moving = !boost && Math.random() < Math.min(0.4, 0.12 + score * 0.0002);
+          // Keep next platform within reachable horizontal distance of prevX
+          const maxShift = 180;
+          const minX = Math.max(lane.left + 8, prevX - maxShift);
+          const maxX = Math.min(lane.right - w - 8, prevX + maxShift);
+          const x = minX + Math.random() * Math.max(10, maxX - minX);
+          return {
+            x,
+            y,
+            w,
+            h: 10,
+            boost,
+            vx: moving ? (Math.random() < 0.5 ? 1.8 : -1.8) : 0
+          };
+        }
 
         function initGame() {
           score = 0;
           gameOver = false;
           platforms.length = 0;
+          const lane = laneBounds();
           const cx = canvas.width / 2;
-          // Starting safe platform right under player
-          platforms.push({ x: cx - 44, y: canvas.height - 90, w: 88, h: 10, boost: false, vx: 0 });
-          let y = canvas.height - 165;
+          // Starting safe platform above the fallen gravity pile
+          platforms.push({ x: cx - 48, y: canvas.height - 140, w: 96, h: 10, boost: false, vx: 0 });
+          let prevX = cx - 40;
+          let y = canvas.height - 210;
           while (y > -60) {
-            const w = 68 + Math.floor(Math.random() * 24);
-            const boost = Math.random() < 0.14;
-            const moving = !boost && Math.random() < 0.18;
-            platforms.push({
-              x: Math.max(20, Math.min(canvas.width - w - 20, Math.random() * (canvas.width - w))),
-              y,
-              w,
-              h: 10,
-              boost,
-              vx: moving ? (Math.random() < 0.5 ? 1.6 : -1.6) : 0
-            });
-            y -= 62 + Math.random() * 28;
+            const p = spawnPlatform(y, prevX);
+            platforms.push(p);
+            prevX = p.x;
+            y -= 58 + Math.random() * 26;
           }
           player.x = cx - player.w / 2;
-          player.y = canvas.height - 125;
+          player.y = canvas.height - 175;
           player.vx = 0;
-          player.vy = -12.5;
+          player.vy = -12.6;
         }
         initGame();
 
@@ -2225,25 +2234,45 @@ function getGravityEasterEggScript(selector: string): string {
         }
 
         function stepGame() {
+          const lane = laneBounds();
           ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+          // Subtle pixel clouds spread across the full screen
+          ctx.fillStyle = 'rgba(216, 222, 233, 0.10)';
+          for (const c of clouds) {
+            c.x += 0.3;
+            if (c.x > canvas.width + 20) c.x = -c.w - 20;
+            ctx.fillRect(Math.round(c.x), c.y, c.w, 8);
+            ctx.fillRect(Math.round(c.x) + 10, c.y - 6, c.w - 20, 6);
+          }
+
+          // Subtle vertical lane guides
+          ctx.strokeStyle = 'rgba(67, 76, 94, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(lane.left, 0);
+          ctx.lineTo(lane.left, canvas.height);
+          ctx.moveTo(lane.right, 0);
+          ctx.lineTo(lane.right, canvas.height);
+          ctx.stroke();
+
           if (!gameOver) {
-            if (keys.left) player.vx = -6.2;
-            else if (keys.right) player.vx = 6.2;
-            else player.vx *= 0.82;
+            if (keys.left) player.vx = -6.4;
+            else if (keys.right) player.vx = 6.4;
+            else player.vx *= 0.80;
 
             player.x += player.vx;
-            if (player.x + player.w < 0) player.x = canvas.width;
-            if (player.x > canvas.width) player.x = -player.w;
+            if (player.x + player.w < lane.left) player.x = lane.right;
+            if (player.x > lane.right) player.x = lane.left - player.w;
 
-            player.vy += 0.44;
+            player.vy += 0.43;
             player.y += player.vy;
 
             // Update moving platforms & check landing while falling
             for (const p of platforms) {
               if (p.vx !== 0) {
                 p.x += p.vx;
-                if (p.x <= 10 || p.x + p.w >= canvas.width - 10) p.vx *= -1;
+                if (p.x <= lane.left + 6 || p.x + p.w >= lane.right - 6) p.vx *= -1;
               }
               if (
                 player.vy > 0 &&
@@ -2253,7 +2282,7 @@ function getGravityEasterEggScript(selector: string): string {
                 player.y + player.h <= p.y + p.h + 12
               ) {
                 player.y = p.y - player.h;
-                player.vy = p.boost ? -17.5 : -12.4;
+                player.vy = p.boost ? -17.5 : -12.6;
               }
             }
 
@@ -2269,24 +2298,14 @@ function getGravityEasterEggScript(selector: string): string {
               }
               for (const p of platforms) p.y += dy;
 
-              // Recycle off-screen bottom platforms & spawn new ones above
               for (let i = platforms.length - 1; i >= 0; i--) {
                 if (platforms[i].y > canvas.height + 20) platforms.splice(i, 1);
               }
-              let highestY = Math.min(...platforms.map((p) => p.y));
-              while (highestY > -40) {
-                highestY -= 62 + Math.random() * 34;
-                const w = 64 + Math.floor(Math.random() * 26);
-                const boost = Math.random() < 0.14;
-                const moving = !boost && Math.random() < Math.min(0.45, 0.15 + score * 0.0002);
-                platforms.push({
-                  x: Math.max(16, Math.min(canvas.width - w - 16, Math.random() * (canvas.width - w))),
-                  y: highestY,
-                  w,
-                  h: 10,
-                  boost,
-                  vx: moving ? (Math.random() < 0.5 ? 2 : -2) : 0
-                });
+              let topPlat = platforms.reduce((a, b) => (a.y < b.y ? a : b));
+              while (topPlat.y > -40) {
+                const nextP = spawnPlatform(topPlat.y - (58 + Math.random() * 28), topPlat.x);
+                platforms.push(nextP);
+                topPlat = nextP;
               }
             }
 

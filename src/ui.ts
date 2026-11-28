@@ -2554,7 +2554,7 @@ export function renderLandingHTML(): string {
       }
     });
   </script>
-  ${getGravityEasterEggScript('.panel, .action-bar, header, footer')}
+  ${getGravityEasterEggScript('header, .hero-left, .demo-card, .card, .cli-box, footer')}
 </body>
 </html>`;
 }

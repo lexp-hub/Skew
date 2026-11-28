@@ -785,24 +785,138 @@ export function renderDashboardHTML(): string {
     }
 
     .mobile-only-btn { display: none; }
-    .mobile-drawer {
-      display: none;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 10px;
-      margin-bottom: 8px;
+
+    /* Global Right-Side Slide-Out Drawer (Desktop & Mobile) */
+    .side-drawer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(12, 13, 18, 0.56);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .side-drawer-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 130;
+      width: min(320px, 88vw);
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.35);
+    }
+    .side-drawer.open {
+      transform: translateX(0);
+    }
+    .side-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .side-drawer-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+    .side-drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .drawer-section {
+      display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .mobile-drawer.open { display: flex; }
-    .mobile-drawer-row {
+    .drawer-section-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      padding-left: 2px;
+    }
+    .drawer-agg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: 100%;
+    }
+    .drawer-agg-group button {
+      text-align: center;
+      padding: 8px 6px;
+      font-size: 10.5px;
+    }
+    .drawer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .drawer-item:hover {
+      border-color: var(--border-hi);
+      color: var(--accent);
+    }
+    .drawer-item.btn-toggle-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .drawer-item-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .drawer-item-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      gap: 8px;
     }
-    .mobile-drawer-row.three {
-      grid-template-columns: 1fr 1fr 1fr;
+    .drawer-pill-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 9999px;
+      padding: 7px 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .drawer-pill-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     .mobile-pane-switch {
@@ -836,16 +950,8 @@ export function renderDashboardHTML(): string {
         width: auto;
         gap: 6px;
       }
-      #aggressionGroup, #btnGoHome, #btnGoPrivacy, #btnToggleTheme {
-        display: none;
-      }
-      .btn-icon .btn-label { display: none; }
-      #btnOpenSettings {
-        background: var(--card);
-        border: none;
-        border-radius: 9999px;
-        padding: 8px;
-      }
+      .drawer-pill-btn .btn-label { display: none; }
+      .drawer-pill-btn { padding: 8px 10px; }
 
       main {
         padding: 0;
@@ -943,8 +1049,6 @@ export function renderDashboardHTML(): string {
         display: none;
       }
 
-      .mobile-drawer { display: none !important; }
-
       .action-bar {
         position: sticky;
         bottom: 0;
@@ -1030,35 +1134,10 @@ export function renderDashboardHTML(): string {
     </div>
 
     <div class="nav-controls">
-      <!-- Aggression Group -->
-      <div class="btn-group aggression" id="aggressionGroup">
-        <button data-agg="light">LIGHT</button>
-        <button class="active" data-agg="medium">BALANCED</button>
-        <button data-agg="aggressive">DEEP</button>
-      </div>
-
-      <div class="header-actions">
-        <a href="/" id="btnGoHome" class="btn-icon" style="text-decoration:none;" title="Home Menu">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          <span class="btn-label">HOME</span>
-        </a>
-        <a href="/privacy" id="btnGoPrivacy" class="btn-icon" style="text-decoration:none;" title="Data Handling &amp; Privacy">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span class="btn-label">PRIVACY</span>
-        </a>
-
-        <!-- Theme Switcher -->
-        <button class="btn-icon icon-only" id="btnToggleTheme" title="Toggle Dark / Light Theme">
-          <svg id="themeIconSun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-          <svg id="themeIconMoon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        </button>
-
-        <!-- Config button -->
-        <button class="btn-icon" id="btnOpenSettings" title="Engine Configuration [F2]">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span class="btn-label">CONFIG [F2]</span>
-        </button>
-      </div>
+      <button class="drawer-pill-btn" id="btnOpenDrawer" title="Preferences &amp; Settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        <span class="btn-label">MENU</span>
+      </button>
     </div>
   </header>
 
@@ -1280,39 +1359,95 @@ export function renderDashboardHTML(): string {
       </div>
     </div>
 
-    <!-- Mobile Collapsible Options Drawer -->
-    <div class="mobile-drawer" id="mobileOptionsDrawer">
-      <div class="mobile-drawer-row three" id="mobAggressionRow">
-        <button class="tag-sm" data-mob-agg="light">LIGHT</button>
-        <button class="tag-sm btn-toggle-active" data-mob-agg="medium">BALANCED</button>
-        <button class="tag-sm" data-mob-agg="aggressive">DEEP</button>
+    <!-- Global Right-Side Slide-Out Drawer (Desktop & Mobile) -->
+    <div class="side-drawer-overlay" id="sideDrawerOverlay"></div>
+    <aside class="side-drawer" id="sideDrawer" aria-hidden="true">
+      <div class="side-drawer-header">
+        <span class="side-drawer-title">// PREFERENCES &amp; TOOLS</span>
+        <button class="btn-icon icon-only" id="btnCloseDrawer" title="Close Menu [Esc]">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <div class="mobile-drawer-row">
-        <button class="tag-sm btn-toggle-active" id="mobAutoRefine">AUTO-REFINE: ON</button>
-        <button class="tag-sm" id="mobDetectorAudit">DETECTOR AUDIT</button>
+      <div class="side-drawer-body">
+        <div class="drawer-section">
+          <span class="drawer-section-label">REWRITE STRENGTH</span>
+          <div class="btn-group aggression drawer-agg-group" id="aggressionGroup">
+            <button data-agg="light">LIGHT</button>
+            <button class="active" data-agg="medium">BALANCED</button>
+            <button data-agg="aggressive">DEEP</button>
+          </div>
+          <button class="drawer-item btn-toggle-active" id="btnToggleAutoRefine" title="Auto-refines until human probability meets target">
+            <span class="drawer-item-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span id="autoRefineLabel">AUTO-REFINE: ON</span>
+            </span>
+          </button>
+          <button class="drawer-item" id="drawerDetectorAudit">
+            <span class="drawer-item-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span>Detector Audit</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="drawer-section">
+          <span class="drawer-section-label">AI ENGINE</span>
+          <button class="drawer-item" id="btnOpenSettings" title="Engine Configuration [F2]">
+            <span class="drawer-item-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Engine Config</span>
+            </span>
+            <span style="color:var(--muted); font-size:10px;">[F2]</span>
+          </button>
+        </div>
+
+        <div class="drawer-section">
+          <span class="drawer-section-label">SAMPLES &amp; EXPORT</span>
+          <div class="drawer-item-grid">
+            <button class="drawer-item" id="drawerSampleIt"><span>Sample IT</span></button>
+            <button class="drawer-item" id="drawerSampleEn"><span>Sample EN</span></button>
+          </div>
+          <button class="drawer-item" id="drawerExport">
+            <span class="drawer-item-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export .md</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="drawer-section">
+          <span class="drawer-section-label">APP &amp; PRIVACY</span>
+          <button class="drawer-item" id="btnToggleTheme" title="Toggle Dark / Light Theme">
+            <span class="drawer-item-left">
+              <svg id="themeIconSun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+              <svg id="themeIconMoon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              <span>Appearance</span>
+            </span>
+            <span style="color:var(--muted); font-size:10px;">THEME</span>
+          </button>
+          <a href="/" id="btnGoHome" class="drawer-item">
+            <span class="drawer-item-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              <span>Home</span>
+            </span>
+          </a>
+          <a href="/privacy" id="btnGoPrivacy" class="drawer-item">
+            <span class="drawer-item-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Data &amp; Privacy</span>
+            </span>
+          </a>
+        </div>
       </div>
-      <div class="mobile-drawer-row three">
-        <button class="tag-sm" id="mobSampleIt">SAMPLE IT</button>
-        <button class="tag-sm" id="mobSampleEn">SAMPLE EN</button>
-        <button class="tag-sm" id="mobExport">EXPORT .MD</button>
-      </div>
-    </div>
+    </aside>
 
     <!-- Action Bar -->
     <div class="action-bar">
       <div class="action-left">
         <span class="shortcut-hint">SHORTCUT: <code>CTRL + ENTER</code></span>
-        <button class="tag-sm btn-toggle-active" id="btnToggleAutoRefine" title="Auto-refines until human probability meets target">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          <span id="autoRefineLabel">AUTO-REFINE: ON</span>
-        </button>
       </div>
       <div class="action-right">
         <button class="mobile-only-btn" id="btnMobAggCycle" title="Switch strength">BALANCED ▾</button>
-        <button class="tag-sm mobile-only-btn" id="btnMobileOptions" style="padding:10px 12px;">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
-          <span>OPTIONS</span>
-        </button>
         <button class="tag-sm" id="btnRepass" style="display:none; padding:9px 14px;">RE-PASS</button>
         <button class="tag-sm btn-scan" id="btnVerifyScan">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -1798,48 +1933,57 @@ export function renderDashboardHTML(): string {
       }
     });
 
-    // Mobile collapsible drawer bindings
-    const mobDrawer = document.getElementById('mobileOptionsDrawer');
-    const btnMobOptions = document.getElementById('btnMobileOptions');
-    if (btnMobOptions && mobDrawer) {
-      btnMobOptions.addEventListener('click', () => {
-        const isOpen = mobDrawer.classList.toggle('open');
-        btnMobOptions.classList.toggle('btn-toggle-active', isOpen);
-      });
+    // Global Right-Side Slide-Out Drawer bindings (Desktop & Mobile)
+    const sideDrawer = document.getElementById('sideDrawer');
+    const sideDrawerOverlay = document.getElementById('sideDrawerOverlay');
+    const btnOpenDrawer = document.getElementById('btnOpenDrawer');
+    const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+
+    function setSideDrawerOpen(open) {
+      if (!sideDrawer || !sideDrawerOverlay) return;
+      sideDrawer.classList.toggle('open', open);
+      sideDrawerOverlay.classList.toggle('open', open);
+      sideDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
     }
-    document.querySelectorAll('[data-mob-agg]').forEach(btn => {
+
+    btnOpenDrawer?.addEventListener('click', () => {
+      const isOpen = sideDrawer?.classList.contains('open');
+      setSideDrawerOpen(!isOpen);
+    });
+    btnCloseDrawer?.addEventListener('click', () => setSideDrawerOpen(false));
+    sideDrawerOverlay?.addEventListener('click', () => setSideDrawerOpen(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && sideDrawer?.classList.contains('open')) {
+        setSideDrawerOpen(false);
+      }
+    });
+
+    // Keep mobile aggression pill synced when changed inside drawer
+    document.querySelectorAll('#aggressionGroup button').forEach(btn => {
       btn.addEventListener('click', () => {
-        const agg = btn.getAttribute('data-mob-agg');
-        state.aggression = agg;
-        document.querySelectorAll('#aggressionGroup button').forEach(b => b.classList.toggle('active', b.getAttribute('data-agg') === agg));
-        document.querySelectorAll('[data-mob-agg]').forEach(b => b.classList.toggle('btn-toggle-active', b.getAttribute('data-mob-agg') === agg));
+        const agg = btn.getAttribute('data-agg');
+        if (mobAggCycleBtn && AGG_LABELS[agg]) {
+          mobAggCycleBtn.innerText = AGG_LABELS[agg];
+        }
       });
     });
-    const mobAutoRefine = document.getElementById('mobAutoRefine');
-    if (mobAutoRefine) {
-      mobAutoRefine.addEventListener('click', () => {
-        document.getElementById('btnToggleAutoRefine').click();
-        mobAutoRefine.classList.toggle('btn-toggle-active', state.autoRefine);
-        mobAutoRefine.innerText = state.autoRefine ? 'AUTO-REFINE: ON' : 'AUTO-REFINE: OFF';
-      });
-    }
-    document.getElementById('mobDetectorAudit')?.addEventListener('click', () => {
-      mobDrawer?.classList.remove('open');
-      btnMobOptions?.classList.remove('btn-toggle-active');
-      document.getElementById('btnVerifyScan').click();
+
+    document.getElementById('btnOpenSettings')?.addEventListener('click', () => setSideDrawerOpen(false));
+    document.getElementById('drawerDetectorAudit')?.addEventListener('click', () => {
+      setSideDrawerOpen(false);
+      document.getElementById('btnVerifyScan')?.click();
     });
-    document.getElementById('mobSampleIt')?.addEventListener('click', () => {
-      document.getElementById('btnTestIt').click();
-      mobDrawer?.classList.remove('open');
-      btnMobOptions?.classList.remove('btn-toggle-active');
+    document.getElementById('drawerSampleIt')?.addEventListener('click', () => {
+      document.getElementById('btnTestIt')?.click();
+      setSideDrawerOpen(false);
     });
-    document.getElementById('mobSampleEn')?.addEventListener('click', () => {
-      document.getElementById('btnTestEn').click();
-      mobDrawer?.classList.remove('open');
-      btnMobOptions?.classList.remove('btn-toggle-active');
+    document.getElementById('drawerSampleEn')?.addEventListener('click', () => {
+      document.getElementById('btnTestEn')?.click();
+      setSideDrawerOpen(false);
     });
-    document.getElementById('mobExport')?.addEventListener('click', () => {
-      document.getElementById('btnDownload').click();
+    document.getElementById('drawerExport')?.addEventListener('click', () => {
+      document.getElementById('btnDownload')?.click();
+      setSideDrawerOpen(false);
     });
 
     // Sample buttons
@@ -2890,7 +3034,6 @@ export function renderLandingHTML(): string {
       </svg>
     </a>
     <nav class="nav-links">
-      <a href="/privacy" class="nav-link">PRIVACY</a>
       <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
     </nav>
   </header>

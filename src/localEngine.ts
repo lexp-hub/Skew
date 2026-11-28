@@ -879,9 +879,9 @@ function sculptCadenceAndBurstiness(
       }
     }
 
-    // 3. Inject at most one natural parenthetical aside per paragraph on a long sentence (>= 16 words)
+    // 3. Occasionally inject a natural parenthetical aside on a long sentence (>= 16 words)
     const sWordCount = s.split(/\s+/).filter(Boolean).length;
-    if (!usedParensInPara && sWordCount >= 16 && prng.next() > 0.35) {
+    if (!usedParensInPara && sWordCount >= 16 && prng.next() > 0.72) {
       const aside = lang === 'en'
         ? prng.pick([' (in practice)', ' (at least in theory)', ' (to be fair)'])
         : prng.pick([' (in pratica)', ' (almeno sulla carta)', ' (a ben vedere)']);
@@ -894,8 +894,8 @@ function sculptCadenceAndBurstiness(
       }
     }
 
-    // 4. Add human editorial quotation marks around one abstract/buzzword term per paragraph
-    if (!usedQuotesInPara && prng.next() > 0.35) {
+    // 4. Occasionally add human editorial quotation marks around an abstract/buzzword term (not forced every time)
+    if (!usedQuotesInPara && (!usedParensInPara || aggression === 'aggressive') && prng.next() > 0.75) {
       const quoteTargets = lang === 'en'
         ? /\b(progressive|modernity|progress|futuristic|forward-thinking|tradition)\b(?!")/i
         : /\b(progresso|modernità|naturale|normale|tradizione|futuristico)\b(?!")/i;

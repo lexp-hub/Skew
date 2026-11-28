@@ -893,12 +893,12 @@ export function renderDashboardHTML(): string {
   <!-- Top Bar -->
   <header>
     <div class="brand">
-      <div class="brand-logo" title="SKEW">
+      <a href="/" class="brand-logo" title="SKEW Home" style="text-decoration:none;">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
           <rect width="160" height="52" fill="#10b981" rx="4"/>
           <text x="80" y="34" fill="#000000" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
         </svg>
-      </div>
+      </a>
       <button class="provider-pill" id="pillConfig" title="Configure AI Engine">
         <span class="provider-dot"></span>
         <span id="pillProviderLabel">CF-AI (MISTRAL SMALL 3.1)</span>
@@ -1955,7 +1955,10 @@ export function renderPrivacyHTML(): string {
       </svg>
       <span style="color:var(--muted); font-size:12px;">// DATA HANDLING &amp; PRIVACY</span>
     </div>
-    <a href="/" class="btn-back">← BACK TO WORKSPACE</a>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a href="/" class="btn-back">← HOME</a>
+      <a href="/app" class="btn-back" style="border-color:var(--accent); color:var(--accent);">OPEN DASHBOARD →</a>
+    </div>
   </header>
 
   <main>
@@ -1989,6 +1992,239 @@ export function renderPrivacyHTML(): string {
   </main>
 
   <footer>SKEW // Minimalist AI Text Humanizer · Zero-Retention Architecture</footer>
+</body>
+</html>`;
+}
+
+export function renderLandingHTML(): string {
+  return `<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c0d12">
+  <title>SKEW // AI Text Humanizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0c0d12;
+      --surface: #13151c;
+      --card: #181a24;
+      --border: #242735;
+      --border-hover: #3b3f54;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --text: #f1f3f9;
+      --silver: #cbd5e1;
+      --muted: #81889c;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.6;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .nav-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .nav-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .nav-link:hover { color: var(--text); }
+    .btn-primary {
+      background: var(--accent);
+      color: #000000;
+      padding: 9px 18px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      border: 1px solid var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.4px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 18px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-secondary:hover { border-color: var(--border-hover); color: var(--accent); }
+    main {
+      max-width: 1060px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 48px 24px;
+      flex: 1;
+    }
+    .hero {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 36px 32px;
+      margin-bottom: 28px;
+    }
+    .badge {
+      display: inline-block;
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.08);
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: clamp(24px, 3.6vw, 36px);
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 14px;
+      letter-spacing: -0.5px;
+    }
+    .hero p {
+      color: var(--silver);
+      font-size: 13px;
+      max-width: 720px;
+      margin-bottom: 24px;
+    }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 20px;
+    }
+    .card-tag { color: var(--accent); font-size: 10px; font-weight: 700; margin-bottom: 8px; }
+    .card h2 { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+    .card p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .cli-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    code {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
+        <rect width="160" height="52" fill="#10b981" rx="4"/>
+        <text x="80" y="34" fill="#000000" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
+      </svg>
+      <span style="color:var(--muted); font-size:12px;">// AI TEXT HUMANIZER</span>
+    </div>
+    <nav class="nav-links">
+      <a href="/app" class="nav-link">WORKSPACE</a>
+      <a href="/privacy" class="nav-link">DATA &amp; PRIVACY</a>
+      <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="badge">ZERO-RETENTION · LOCAL &amp; CLOUD ENGINES</div>
+      <h1>Natural text rewriting without robotic patterns.</h1>
+      <p>SKEW restructures AI-sounding prose into clear, asymmetric human writing while preserving your original meaning. Run instantaneously with the built-in heuristic engine or connect local Ollama, Cloudflare Workers AI, Groq, or Gemini.</p>
+      <div class="hero-actions">
+        <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
+        <a href="/privacy" class="btn-secondary">DATA &amp; PRIVACY</a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="card-tag">01 // HEURISTIC ENGINE</div>
+        <h2>Copyleaks-Safe Offline Rules</h2>
+        <p>Breaks 3-item LLM lists, inverts cause-effect clauses, diversifies repeated roots, and preserves EN/IT grammar in milliseconds.</p>
+      </div>
+      <div class="card">
+        <div class="card-tag">02 // MULTI-ENGINE</div>
+        <h2>Cloudflare, Ollama &amp; Cloud</h2>
+        <p>Switch seamlessly between offline rules, local Ollama models (<code>gemma2:9b</code>), Cloudflare Workers AI, Groq, Gemini, or OpenRouter.</p>
+      </div>
+      <div class="card">
+        <div class="card-tag">03 // TRANSPARENT AUDIT</div>
+        <h2>Local Pre-Check + RoBERTa</h2>
+        <p>Inspect sentence rhythm, clichés, word diffs, and optional Hugging Face RoBERTa scores before verifying on Copyleaks or GPTZero.</p>
+      </div>
+      <div class="card">
+        <div class="card-tag">04 // PRIVACY FIRST</div>
+        <h2>Zero Server Storage</h2>
+        <p>No database, no text logging, no tracking cookies. Your drafts are processed transiently in memory or 100% locally.</p>
+      </div>
+    </section>
+
+    <section class="cli-box">
+      <div>
+        <div style="font-size:12px; font-weight:700; margin-bottom:2px;">PREFER THE TERMINAL?</div>
+        <div style="font-size:11px; color:var(--muted);">Run the exact same SKEW engine directly from your shell with live slash commands and background jobs.</div>
+      </div>
+      <code>skw</code>
+    </section>
+  </main>
+
+  <footer>
+    <span>SKEW // Minimalist AI Text Humanizer</span>
+    <a href="/privacy">Data Handling &amp; Privacy →</a>
+  </footer>
 </body>
 </html>`;
 }

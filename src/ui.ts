@@ -2780,8 +2780,10 @@ export function renderLandingHTML(): string {
       color: var(--text);
       font-family: var(--mono);
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
       line-height: 1.6;
     }
     header {
@@ -2843,21 +2845,25 @@ export function renderLandingHTML(): string {
     }
     .btn-secondary:hover { background: #434c5e; color: var(--accent); transform: translateY(-1px); }
     main {
-      max-width: 1140px;
+      max-width: 1280px;
       width: 100%;
       margin: 0 auto;
-      padding: 44px 24px 56px;
+      padding: 36px 24px 48px;
       flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
     .hero-split {
       display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 28px;
-      align-items: stretch;
-      margin-bottom: 48px;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 36px;
+      align-items: center;
+      margin-bottom: 0;
     }
-    @media (max-width: 880px) {
-      .hero-split { grid-template-columns: 1fr; gap: 20px; margin-bottom: 24px; }
+    @media (max-width: 900px) {
+      main { justify-content: flex-start; padding: 28px 20px 36px; }
+      .hero-split { grid-template-columns: 1fr; gap: 22px; }
     }
     @media (max-width: 640px) {
       header { padding: 10px 16px; gap: 10px; }

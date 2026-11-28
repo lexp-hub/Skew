@@ -803,175 +803,198 @@ export function renderDashboardHTML(): string {
       display: none;
     }
 
-    /* Mobile & Tablet Ergonomics */
-    @media (max-width: 960px) {
-      .workspace {
-        grid-template-columns: 1fr;
-        min-height: auto;
+    /* Mobile-First Dedicated Layout (<= 768px) */
+    @media (max-width: 768px) {
+      body {
+        background: var(--bg);
+      }
+      header {
+        padding: 10px 16px;
+        background: var(--bg);
+        border-bottom: 1px solid rgba(216, 222, 233, 0.08);
+        justify-content: space-between;
+        flex-wrap: nowrap;
+      }
+      .brand {
+        width: auto;
+        gap: 10px;
+      }
+      .provider-pill {
+        max-width: 115px;
+        font-size: 10px;
+        padding: 4px 10px;
+        background: var(--card);
+        border: none;
+      }
+      .nav-controls {
+        width: auto;
+        gap: 6px;
+      }
+      #aggressionGroup, #btnGoHome, #btnGoPrivacy, #btnToggleTheme {
+        display: none;
+      }
+      .btn-icon .btn-label { display: none; }
+      #btnOpenSettings {
+        background: var(--card);
+        border: none;
+        border-radius: 9999px;
+        padding: 8px;
+      }
+
+      main {
+        padding: 0;
+        gap: 0;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .mobile-pane-switch {
+        display: none;
+        margin: 10px 16px 4px;
+        background: var(--card);
+        border-radius: 9999px;
+        padding: 3px;
+        gap: 3px;
       }
       .mobile-pane-switch.has-output {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 4px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        padding: 4px;
+        grid-template-columns: 1fr 1fr 1fr;
       }
       .mobile-pane-btn {
         background: transparent;
         border: none;
-        border-radius: var(--radius-sm);
+        border-radius: 9999px;
         color: var(--muted);
         font-family: inherit;
         font-size: 11px;
         font-weight: 700;
-        padding: 7px 10px;
+        padding: 7px 8px;
         cursor: pointer;
       }
       .mobile-pane-btn.active {
         background: var(--accent);
         color: var(--accent-text);
       }
-      .workspace[data-mobile-pane="input"] .panel-output {
-        display: none;
-      }
-      .workspace[data-mobile-pane="output"] .panel-input {
-        display: none;
-      }
-      .editor-container {
-        min-height: 300px;
-      }
-      textarea {
-        min-height: 300px;
-        font-size: 14px;
-      }
-    }
 
-    @media (max-width: 640px) {
-      header {
-        padding: 8px 12px;
-        gap: 6px;
-      }
-      .brand {
-        width: auto;
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 0;
+        min-height: 0;
         flex: 1;
       }
-      .provider-pill {
-        max-width: 125px;
-        font-size: 9.5px;
-        padding: 4px 8px;
-      }
-      .nav-controls {
-        width: auto;
-        gap: 6px;
-      }
-      #aggressionGroup {
-        display: none;
-      }
-      #btnTestIt, #btnTestEn {
-        display: none;
-      }
-      .mobile-only-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-      }
-      .btn-group {
-        max-width: 100%;
-        flex: 1 1 auto;
-      }
-      .btn-group button {
+      .workspace[data-mobile-pane="input"] .panel-output { display: none; }
+      .workspace[data-mobile-pane="output"] .panel-input { display: none; }
+
+      .panel {
+        background: transparent;
+        border: none;
+        border-radius: 0;
         flex: 1;
-        text-align: center;
-        padding: 6px 6px;
-        font-size: 10px;
-      }
-      .tabs-scroll {
-        width: 100%;
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 4px;
-      }
-      .tab-btn {
-        padding: 6px 4px;
-        font-size: 9.5px;
-        text-align: center;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .header-actions {
-        margin-left: auto;
-      }
-      .btn-icon .btn-label { display: none; }
-      main {
-        padding: 10px 10px calc(16px + env(safe-area-inset-bottom));
-        gap: 10px;
       }
       .panel-header {
-        padding: 9px 10px;
+        background: transparent;
+        border-bottom: none;
+        padding: 12px 16px 4px;
       }
-      .panel-tools {
-        gap: 5px;
+      .panel-title span:first-child {
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 600;
       }
-      .tag-sm {
-        padding: 4px 7px;
-        font-size: 9.5px;
-      }
-      .editor-container, textarea {
-        min-height: 320px;
-      }
-      #outputText:placeholder-shown {
-        min-height: 320px;
-      }
-      #btnDownload {
+      .panel-output .tabs-scroll {
         display: none;
       }
-      .metric-grid, .detector-scorecard {
-        grid-template-columns: 1fr;
+      .panel-footer {
+        background: transparent;
+        border-top: none;
+        padding: 6px 16px;
+        font-size: 10px;
+        opacity: 0.7;
       }
-      .benchmark-grid {
-        grid-template-columns: 1fr 1fr;
+
+      .editor-container {
+        min-height: 260px;
+        flex: 1;
       }
-      .provider-grid {
-        grid-template-columns: 1fr 1fr !important;
+      textarea {
+        padding: 10px 16px;
+        font-size: 15px;
+        line-height: 1.65;
+        min-height: 260px;
       }
+      .tag-sm {
+        background: var(--card);
+        border: none;
+        border-radius: 9999px;
+        padding: 6px 12px;
+        font-size: 10.5px;
+      }
+      #btnTestIt, #btnTestEn, #btnDownload {
+        display: none;
+      }
+
+      .mobile-drawer { display: none !important; }
+
       .action-bar {
         position: sticky;
-        bottom: 8px;
+        bottom: 0;
         z-index: 40;
-        padding: 8px;
+        background: var(--bg);
+        border: none;
+        border-top: 1px solid rgba(216, 222, 233, 0.08);
+        border-radius: 0;
+        padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
         display: grid;
         grid-template-columns: auto 1fr;
-        gap: 8px;
-        background: var(--card);
-        border-color: var(--border-hover);
+        gap: 10px;
+        align-items: center;
       }
-      .shortcut-hint, .action-left, #btnVerifyScan {
+      .shortcut-hint, .action-left, #btnVerifyScan, #btnMobileOptions, #btnRepass {
         display: none;
       }
       .action-right {
         display: contents;
       }
-      #btnRepass {
-        grid-column: 1 / -1;
-        justify-content: center;
+      #btnMobAggCycle {
+        display: inline-flex;
+        background: var(--card);
+        color: var(--text);
+        border: none;
+        border-radius: 9999px;
+        padding: 12px 14px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
       }
       .btn-humanize {
         width: 100%;
-        padding: 11px 14px;
-        font-size: 12px;
+        border-radius: 9999px;
+        padding: 13px 18px;
+        font-size: 13px;
+        letter-spacing: 0.4px;
+      }
+
+      footer {
+        display: none !important;
       }
       .modal-overlay {
-        padding: 8px;
+        padding: 0;
         align-items: flex-end;
       }
       .modal-card {
-        max-height: 90dvh;
+        border: none;
+        border-top: 1px solid var(--border);
+        border-radius: 20px 20px 0 0;
+        max-height: 88dvh;
       }
-      .toast {
-        bottom: 16px;
+      .provider-grid {
+        grid-template-columns: 1fr 1fr !important;
+      }
+      .metric-grid, .detector-scorecard {
+        grid-template-columns: 1fr;
+      }
+    }
         right: 16px;
         left: 16px;
         justify-content: center;
@@ -1005,11 +1028,11 @@ export function renderDashboardHTML(): string {
       </div>
 
       <div class="header-actions">
-        <a href="/" class="btn-icon" style="text-decoration:none;" title="Home Menu">
+        <a href="/" id="btnGoHome" class="btn-icon" style="text-decoration:none;" title="Home Menu">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           <span class="btn-label">HOME</span>
         </a>
-        <a href="/privacy" class="btn-icon" style="text-decoration:none;" title="Data Handling &amp; Privacy">
+        <a href="/privacy" id="btnGoPrivacy" class="btn-icon" style="text-decoration:none;" title="Data Handling &amp; Privacy">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span class="btn-label">PRIVACY</span>
         </a>
@@ -1046,8 +1069,9 @@ export function renderDashboardHTML(): string {
   <!-- Workspace -->
   <main>
     <div class="mobile-pane-switch" id="mobilePaneSwitch">
-      <button class="mobile-pane-btn active" data-pane="input">INPUT</button>
-      <button class="mobile-pane-btn" data-pane="output">OUTPUT</button>
+      <button class="mobile-pane-btn active" data-pane="input">SOURCE</button>
+      <button class="mobile-pane-btn" data-pane="output">RESULT</button>
+      <button class="mobile-pane-btn" data-pane="audit">CHECK</button>
     </div>
 
     <div class="workspace" id="workspaceGrid" data-mobile-pane="input">
@@ -1274,6 +1298,7 @@ export function renderDashboardHTML(): string {
         </button>
       </div>
       <div class="action-right">
+        <button class="mobile-only-btn" id="btnMobAggCycle" title="Switch strength">BALANCED ▾</button>
         <button class="tag-sm mobile-only-btn" id="btnMobileOptions" style="padding:10px 12px;">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
           <span>OPTIONS</span>
@@ -1725,10 +1750,30 @@ export function renderDashboardHTML(): string {
     const mobilePaneSwitch = document.getElementById('mobilePaneSwitch');
 
     function setMobilePane(pane, showSwitch = true) {
-      if (workspaceGrid) workspaceGrid.setAttribute('data-mobile-pane', pane);
+      const targetPane = pane === 'audit' ? 'output' : pane;
+      if (workspaceGrid) workspaceGrid.setAttribute('data-mobile-pane', targetPane);
       if (mobilePaneSwitch && showSwitch) mobilePaneSwitch.classList.add('has-output');
       document.querySelectorAll('.mobile-pane-btn').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-pane') === pane);
+      });
+      if (pane === 'output') {
+        document.querySelector('.tab-btn[data-tab="text"]')?.click();
+      } else if (pane === 'audit') {
+        document.querySelector('.tab-btn[data-tab="detector"]')?.click();
+        runDetectorScan();
+      }
+    }
+
+    const mobAggCycleBtn = document.getElementById('btnMobAggCycle');
+    const AGG_CYCLE = ['light', 'medium', 'aggressive'];
+    const AGG_LABELS = { light: 'LIGHT ▾', medium: 'BALANCED ▾', aggressive: 'DEEP ▾' };
+    if (mobAggCycleBtn) {
+      mobAggCycleBtn.addEventListener('click', () => {
+        const nextIdx = (AGG_CYCLE.indexOf(state.aggression) + 1) % AGG_CYCLE.length;
+        state.aggression = AGG_CYCLE[nextIdx];
+        mobAggCycleBtn.innerText = AGG_LABELS[state.aggression];
+        document.querySelectorAll('#aggressionGroup button').forEach(b => b.classList.toggle('active', b.getAttribute('data-agg') === state.aggression));
+        showToast('Strength: ' + state.aggression.toUpperCase());
       });
     }
 

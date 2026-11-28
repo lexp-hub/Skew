@@ -799,17 +799,51 @@ export function renderDashboardHTML(): string {
       grid-template-columns: 1fr 1fr 1fr;
     }
 
+    .mobile-pane-switch {
+      display: none;
+    }
+
     /* Mobile & Tablet Ergonomics */
     @media (max-width: 960px) {
       .workspace {
         grid-template-columns: 1fr;
         min-height: auto;
       }
+      .mobile-pane-switch.has-output {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 4px;
+      }
+      .mobile-pane-btn {
+        background: transparent;
+        border: none;
+        border-radius: var(--radius-sm);
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 7px 10px;
+        cursor: pointer;
+      }
+      .mobile-pane-btn.active {
+        background: var(--accent);
+        color: var(--accent-text);
+      }
+      .workspace[data-mobile-pane="input"] .panel-output {
+        display: none;
+      }
+      .workspace[data-mobile-pane="output"] .panel-input {
+        display: none;
+      }
       .editor-container {
-        min-height: 240px;
+        min-height: 300px;
       }
       textarea {
-        min-height: 240px;
+        min-height: 300px;
         font-size: 14px;
       }
     }
@@ -886,10 +920,10 @@ export function renderDashboardHTML(): string {
         font-size: 9.5px;
       }
       .editor-container, textarea {
-        min-height: 170px;
+        min-height: 320px;
       }
       #outputText:placeholder-shown {
-        min-height: 120px;
+        min-height: 320px;
       }
       #btnDownload {
         display: none;
@@ -1011,9 +1045,14 @@ export function renderDashboardHTML(): string {
 
   <!-- Workspace -->
   <main>
-    <div class="workspace">
+    <div class="mobile-pane-switch" id="mobilePaneSwitch">
+      <button class="mobile-pane-btn active" data-pane="input">INPUT</button>
+      <button class="mobile-pane-btn" data-pane="output">OUTPUT</button>
+    </div>
+
+    <div class="workspace" id="workspaceGrid" data-mobile-pane="input">
       <!-- Left Panel: Input -->
-      <div class="panel">
+      <div class="panel panel-input">
         <div class="panel-header">
           <div class="panel-title">
             <span>// 01. SOURCE TEXT</span>
@@ -1040,7 +1079,7 @@ export function renderDashboardHTML(): string {
       </div>
 
       <!-- Right Panel: Output -->
-      <div class="panel">
+      <div class="panel panel-output">
         <div class="panel-header">
           <div class="tabs-scroll">
             <button class="tab-btn active" data-tab="text">01. HUMANIZED</button>
@@ -1667,6 +1706,7 @@ export function renderDashboardHTML(): string {
       diffView.style.display = 'none';
       metricsView.style.display = 'none';
       detectorView.style.display = 'flex';
+      setMobilePane('output', true);
       runDetectorScan();
     });
 
@@ -1680,6 +1720,21 @@ export function renderDashboardHTML(): string {
         if (lbl) lbl.innerText = state.autoRefine ? 'AUTO-REFINE: ON' : 'AUTO-REFINE: OFF';
       });
     }
+
+    const workspaceGrid = document.getElementById('workspaceGrid');
+    const mobilePaneSwitch = document.getElementById('mobilePaneSwitch');
+
+    function setMobilePane(pane, showSwitch = true) {
+      if (workspaceGrid) workspaceGrid.setAttribute('data-mobile-pane', pane);
+      if (mobilePaneSwitch && showSwitch) mobilePaneSwitch.classList.add('has-output');
+      document.querySelectorAll('.mobile-pane-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-pane') === pane);
+      });
+    }
+
+    document.querySelectorAll('.mobile-pane-btn').forEach(b => {
+      b.addEventListener('click', () => setMobilePane(b.getAttribute('data-pane'), true));
+    });
 
     // Mobile collapsible drawer bindings
     const mobDrawer = document.getElementById('mobileOptionsDrawer');
@@ -1835,6 +1890,7 @@ export function renderDashboardHTML(): string {
 
         outputText.value = data.humanizedText;
         updateOutputStats(data.humanizedText);
+        setMobilePane('output', true);
         if (data.detection) {
           document.getElementById('outBurst').innerText = data.detection.burstinessScore + '%';
         }

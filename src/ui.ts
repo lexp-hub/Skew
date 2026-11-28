@@ -2845,67 +2845,52 @@ export function renderLandingHTML(): string {
     }
     .btn-secondary:hover { background: #434c5e; color: var(--accent); transform: translateY(-1px); }
     main {
-      max-width: 1280px;
+      max-width: 760px;
       width: 100%;
       margin: 0 auto;
-      padding: 36px 24px 48px;
+      padding: 40px 24px 48px;
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
-    }
-    .hero-split {
-      display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-      gap: 36px;
       align-items: center;
-      margin-bottom: 0;
     }
-    @media (max-width: 900px) {
-      main { justify-content: flex-start; padding: 28px 20px 36px; }
-      .hero-split { grid-template-columns: 1fr; gap: 22px; }
+    .hero-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 100%;
     }
     @media (max-width: 640px) {
       header { padding: 10px 16px; gap: 10px; }
       .nav-links { gap: 10px; }
-      .btn-primary, .btn-secondary { padding: 9px 14px; font-size: 11px; }
-      main { padding: 24px 16px 32px; }
-      .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .btn-primary, .btn-secondary { padding: 10px 16px; font-size: 11.5px; }
+      main { padding: 28px 16px 36px; }
+      .hero-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .hero-actions a { justify-content: center; text-align: center; }
       footer { padding: 12px 16px; }
     }
-    .hero-left {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 8px 0;
-    }
-    .badge {
-      display: inline-block;
-      width: fit-content;
-      color: var(--accent);
-      border: 1px solid rgba(136, 192, 208, 0.35);
-      background: rgba(136, 192, 208, 0.10);
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 10.5px;
-      font-weight: 700;
-      margin-bottom: 16px;
-    }
     h1 {
-      font-size: clamp(26px, 3.6vw, 40px);
+      font-size: clamp(28px, 4.5vw, 46px);
       font-weight: 800;
-      line-height: 1.2;
-      margin-bottom: 16px;
-      letter-spacing: -0.6px;
+      line-height: 1.18;
+      margin-bottom: 18px;
+      letter-spacing: -0.7px;
     }
     .hero-desc {
       color: var(--silver);
-      font-size: 13px;
-      margin-bottom: 24px;
+      font-size: 14px;
+      max-width: 560px;
+      margin-bottom: 28px;
       line-height: 1.7;
     }
-    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
     .trust-strip {
       display: flex;
       gap: 16px;
@@ -3016,9 +3001,9 @@ export function renderLandingHTML(): string {
       font-size: 12px;
     }
     footer {
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-      padding: 14px 28px;
+      border-top: 1px solid rgba(216, 222, 233, 0.08);
+      background: var(--bg);
+      padding: 14px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -3044,33 +3029,12 @@ export function renderLandingHTML(): string {
   </header>
 
   <main>
-    <section class="hero-split">
-      <div class="hero-left">
-        <h1>Make your writing sound human again.</h1>
-        <p class="hero-desc">SKEW rewrites stiff drafts into clear prose. <span class="eg-stay">Machines</span> <span class="eg-stay">fall</span> for rigid templates, <span class="eg-stay">while</span> <span class="eg-stay">you</span> <span class="eg-stay">climb</span> <span class="eg-stay">higher</span> <span class="eg-stay">above</span> <span class="eg-stay">the</span> <span class="eg-stay">noise.</span></p>
-        <div class="hero-actions">
-          <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
-          <a href="/privacy" class="btn-secondary">DATA &amp; PRIVACY</a>
-        </div>
-      </div>
-
-      <div class="demo-card">
-        <div class="demo-head">
-          <span>QUICK TRY // HEURISTIC ENGINE</span>
-          <button id="btnLoadSample" class="btn-secondary" style="padding:4px 10px; font-size:10px;">LOAD SAMPLE</button>
-        </div>
-        <div class="demo-body">
-          <textarea id="landingInput" class="demo-textarea" placeholder="Paste an AI-sounding paragraph here to test SKEW right away..."></textarea>
-          <div class="demo-foot">
-            <span id="landingMeta" style="font-size:11px; color:var(--muted);">0 chars · Runs locally</span>
-            <button id="btnQuickRun" class="btn-primary" style="padding:8px 14px;">HUMANIZE NOW</button>
-          </div>
-          <div id="landingResult" class="demo-result"></div>
-          <div id="landingResultFoot" style="display:none; justify-content:space-between; align-items:center; font-size:11px;">
-            <span id="landingScore" style="color:var(--accent); font-weight:700;"></span>
-            <a href="/app" style="color:var(--accent); text-decoration:none; font-weight:700;">OPEN IN FULL DASHBOARD →</a>
-          </div>
-        </div>
+    <section class="hero-center">
+      <h1>Make your writing sound human again.</h1>
+      <p class="hero-desc">SKEW rewrites stiff drafts into clear prose. <span class="eg-stay">Machines</span> <span class="eg-stay">fall</span> for rigid templates, <span class="eg-stay">while</span> <span class="eg-stay">you</span> <span class="eg-stay">climb</span> <span class="eg-stay">higher</span> <span class="eg-stay">above</span> <span class="eg-stay">the</span> <span class="eg-stay">noise.</span></p>
+      <div class="hero-actions">
+        <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
+        <a href="/privacy" class="btn-secondary">DATA &amp; PRIVACY</a>
       </div>
     </section>
   </main>
@@ -3083,54 +3047,7 @@ export function renderLandingHTML(): string {
     </div>
   </footer>
 
-  <script>
-    const SAMPLE = "It is important to remember that in today's ever-evolving digital landscape, artificial intelligence plays a pivotal role in transforming modern workflows. Furthermore, this technology represents a constant challenge while laying the groundwork for new opportunities, allowing teams to optimize operations and ensuring faster outcomes.";
-    const inp = document.getElementById('landingInput');
-    const meta = document.getElementById('landingMeta');
-    const btnSample = document.getElementById('btnLoadSample');
-    const btnRun = document.getElementById('btnQuickRun');
-    const resBox = document.getElementById('landingResult');
-    const resFoot = document.getElementById('landingResultFoot');
-    const resScore = document.getElementById('landingScore');
-
-    inp.addEventListener('input', () => {
-      meta.innerText = inp.value.trim().length + ' chars · Heuristic engine';
-    });
-
-    btnSample.addEventListener('click', () => {
-      inp.value = SAMPLE;
-      meta.innerText = SAMPLE.length + ' chars · Heuristic engine';
-    });
-
-    btnRun.addEventListener('click', async () => {
-      const text = inp.value.trim();
-      if (!text) { inp.value = SAMPLE; }
-      const targetText = inp.value.trim();
-      btnRun.disabled = true;
-      btnRun.innerText = 'PROCESSING...';
-      try {
-        const r = await fetch('/api/humanize', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: targetText, provider: 'heuristic', mode: 'natural', aggression: 'medium' })
-        });
-        const data = await r.json();
-        if (!r.ok) throw new Error(data.error || 'Error');
-        resBox.style.display = 'block';
-        resBox.innerText = data.humanizedText;
-        resFoot.style.display = 'flex';
-        const score = data.detection?.humanScore ?? '--';
-        resScore.innerText = 'Local pre-check: ' + score + '% human-like';
-      } catch (e) {
-        resBox.style.display = 'block';
-        resBox.innerText = 'Error: ' + e.message;
-      } finally {
-        btnRun.disabled = false;
-        btnRun.innerText = 'HUMANIZE NOW';
-      }
-    });
-  </script>
-  ${getGravityEasterEggScript('header, .hero-left, .demo-card, footer')}
+  ${getGravityEasterEggScript('header, .hero-center, footer')}
 </body>
 </html>`;
 }

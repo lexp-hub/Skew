@@ -1201,7 +1201,7 @@ function applyFallbackHumanVariation(
         [/\busare\b/giu, ['adoperare', 'impiegare']],
         [/\bimportante\b/giu, ['rilevante', 'centrale']],
         [/\bsemplice\b/giu, ['diretto', 'immediato']],
-        [/\bmodo\b/giu, ['sistema', 'maniera']],
+        [/\bmodo\b/giu, ['maniera']],
         [/\bpiccoli\b/giu, ['ridotti', 'brevi']],
         [/\bpiccolo\b/giu, ['ridotto', 'contenuto']],
       ]

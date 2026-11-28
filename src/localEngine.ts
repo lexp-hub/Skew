@@ -848,7 +848,10 @@ function sculptCadenceAndBurstiness(
     i++;
   }
 
-  // Asymmetric humanization pass: break 3-item tricolon symmetry & vary "And ..." starters
+  // Asymmetric humanization pass: break 3-item tricolon symmetry, vary starters, add human parentheses & quotes
+  let usedQuotesInPara = false;
+  let usedParensInPara = false;
+
   const asymPass = merged.map((sent, idx) => {
     let s = sent;
 
@@ -876,24 +879,34 @@ function sculptCadenceAndBurstiness(
       }
     }
 
-    // 3. Inject at most one natural conversational aside on a long sentence (>= 18 words)
-    // Mix commas and casual parentheses (humans use parentheses far more than paraphrasers)
+    // 3. Inject at most one natural parenthetical aside per paragraph on a long sentence (>= 16 words)
     const sWordCount = s.split(/\s+/).filter(Boolean).length;
-    if (sWordCount >= 18 && idx % 3 === 1 && prng.next() > 0.5) {
-      const useParens = prng.next() > 0.5;
+    if (!usedParensInPara && sWordCount >= 16 && prng.next() > 0.35) {
       const aside = lang === 'en'
-        ? (useParens ? prng.pick([' (in practice)', ' (at least mostly)', ' (to be fair)']) : prng.pick([', in practice,', ', to be fair,', ', honestly,']))
-        : (useParens ? prng.pick([' (in pratica)', ' (almeno in parte)', ' (tutto sommato)']) : prng.pick([', in pratica,', ', tutto sommato,', ', a ben vedere,']));
+        ? prng.pick([' (in practice)', ' (at least in theory)', ' (to be fair)'])
+        : prng.pick([' (in pratica)', ' (almeno sulla carta)', ' (a ben vedere)']);
       const clauseComma = lang === 'en'
-        ? /,\s+(?=(?:which|while|though|even|yet|in|for|with|when|because|if)\b)/i
+        ? /,\s+(?=(?:which|while|though|even|yet|in|for|with|when|because|if|namely)\b)/i
         : /,\s+(?=(?:che|mentre|anche|per|con|quando|se|dove)\b)/i;
       if (clauseComma.test(s)) {
-        s = s.replace(clauseComma, useParens ? `${aside}, ` : `${aside} `);
+        s = s.replace(clauseComma, `${aside}, `);
+        usedParensInPara = true;
       }
     }
 
-    // 4. Irregular punctuation: occasionally swap a formal semicolon for a colon or period
-    if (s.includes('; ') && prng.next() > 0.5) {
+    // 4. Add human editorial quotation marks around one abstract/buzzword term per paragraph
+    if (!usedQuotesInPara && prng.next() > 0.35) {
+      const quoteTargets = lang === 'en'
+        ? /\b(progressive|modernity|progress|futuristic|forward-thinking|tradition)\b(?!")/i
+        : /\b(progresso|modernità|naturale|normale|tradizione|futuristico)\b(?!")/i;
+      if (quoteTargets.test(s) && !s.includes('"')) {
+        s = s.replace(quoteTargets, '"$1"');
+        usedQuotesInPara = true;
+      }
+    }
+
+    // 5. Irregular punctuation: occasionally swap a formal semicolon for a colon or period
+    if (s.includes('; ') && prng.next() > 0.45) {
       s = s.replace(/;\s+([a-zàèéìòù])/i, (_, ch) =>
         prng.next() > 0.5 ? `: ${ch}` : `. ${ch.toUpperCase()}`
       );

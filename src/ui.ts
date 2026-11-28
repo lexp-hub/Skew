@@ -2125,19 +2125,19 @@ function getGravityEasterEggScript(selector: string): string {
         resetBtn.onclick = () => location.reload();
         document.body.appendChild(resetBtn);
 
-        // Full-screen SKEW Dino Runner canvas (pixel-square retro graphics, no outer box)
+        // Full-screen SKEW Jump (Doodle Jump style in Nord 3-color pixel-square palette)
         const hud = document.createElement('div');
         hud.style.cssText =
           'position:fixed;top:14px;left:20px;right:150px;z-index:2000;' +
           'display:flex;justify-content:space-between;align-items:center;' +
           'font-family:inherit;font-size:12px;font-weight:700;color:#d8dee9;pointer-events:none;';
         hud.innerHTML =
-          '<span style="color:#88c0d0;">SKEW RUNNER // SPACE / UP TO JUMP</span>' +
+          '<span style="color:#88c0d0;">SKEW JUMP // A / D OR ARROWS TO STEER</span>' +
           '<span id="skewGameScore">SCORE 0000 · HI 0000</span>';
         document.body.appendChild(hud);
 
         const canvas = document.createElement('canvas');
-        canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1550;pointer-events:auto;cursor:pointer;';
+        canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1550;pointer-events:auto;';
         document.body.appendChild(canvas);
         const ctx = canvas.getContext('2d');
         const scoreEl = document.getElementById('skewGameScore');
@@ -2149,150 +2149,161 @@ function getGravityEasterEggScript(selector: string): string {
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
 
-        let hi = Number(localStorage.getItem('skew_runner_hi') || 0);
+        let hi = Number(localStorage.getItem('skew_jump_hi') || 0);
         let score = 0;
-        let speed = 5.5;
         let gameOver = false;
-        let spawnTimer = 50;
-        let frame = 0;
-        const groundY = () => Math.round(canvas.height * 0.62);
-        const player = { x: 84, y: groundY() - 36, w: 32, h: 36, vy: 0, grounded: true };
-        const obstacles = [];
-        const clouds = [
-          { x: 180, y: 90, w: 44 },
-          { x: 540, y: 130, w: 56 },
-          { x: 900, y: 75, w: 40 }
-        ];
-        const groundDots = Array.from({ length: 28 }, (_, i) => ({ x: i * 60 + Math.random() * 25, w: 4 + (i % 3) * 4 }));
+        const keys = { left: false, right: false };
 
-        function jump() {
-          if (gameOver) {
-            score = 0; speed = 5.5; gameOver = false; obstacles.length = 0; spawnTimer = 45;
-            player.y = groundY() - player.h; player.vy = 0; player.grounded = true;
-            return;
+        const player = { x: 0, y: 0, w: 28, h: 30, vx: 0, vy: -12 };
+        const platforms = [];
+
+        function initGame() {
+          score = 0;
+          gameOver = false;
+          platforms.length = 0;
+          const cx = canvas.width / 2;
+          // Starting safe platform right under player
+          platforms.push({ x: cx - 44, y: canvas.height - 90, w: 88, h: 10, boost: false, vx: 0 });
+          let y = canvas.height - 165;
+          while (y > -60) {
+            const w = 68 + Math.floor(Math.random() * 24);
+            const boost = Math.random() < 0.14;
+            const moving = !boost && Math.random() < 0.18;
+            platforms.push({
+              x: Math.max(20, Math.min(canvas.width - w - 20, Math.random() * (canvas.width - w))),
+              y,
+              w,
+              h: 10,
+              boost,
+              vx: moving ? (Math.random() < 0.5 ? 1.6 : -1.6) : 0
+            });
+            y -= 62 + Math.random() * 28;
           }
-          if (player.grounded) {
-            player.vy = -12.2;
-            player.grounded = false;
-          }
+          player.x = cx - player.w / 2;
+          player.y = canvas.height - 125;
+          player.vx = 0;
+          player.vy = -12.5;
         }
+        initGame();
 
         window.addEventListener('keydown', (ev) => {
-          if (ev.code === 'Space' || ev.key === 'ArrowUp') {
+          if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') keys.left = true;
+          if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') keys.right = true;
+          if (gameOver && (ev.code === 'Space' || ev.key === 'ArrowUp')) {
             ev.preventDefault();
-            jump();
+            initGame();
           }
         });
-        canvas.addEventListener('mousedown', jump);
-        canvas.addEventListener('touchstart', (ev) => { ev.preventDefault(); jump(); }, { passive: false });
+        window.addEventListener('keyup', (ev) => {
+          if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') keys.left = false;
+          if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') keys.right = false;
+        });
+        canvas.addEventListener('touchmove', (ev) => {
+          if (ev.touches[0]) {
+            player.x = ev.touches[0].clientX - player.w / 2;
+          }
+        }, { passive: true });
+        canvas.addEventListener('mousedown', () => { if (gameOver) initGame(); });
 
-        function drawPixelDino(x, y, legPhase) {
+        function drawPixelJumper(x, y, vy) {
           const px = Math.round(x);
           const py = Math.round(y);
-          const u = 4; // 4px pixel unit
-          ctx.fillStyle = '#88c0d0';
-          // Head & snout
-          ctx.fillRect(px + 3 * u, py, 5 * u, 3 * u);
-          ctx.fillRect(px + 7 * u, py + u, u, 2 * u);
-          // Eye
-          ctx.fillStyle = '#2e3440';
-          ctx.fillRect(px + 4 * u, py + u, u, u);
-          // Neck & body
-          ctx.fillStyle = '#88c0d0';
-          ctx.fillRect(px + 2 * u, py + 3 * u, 4 * u, 2 * u);
-          ctx.fillRect(px + u, py + 4 * u, 5 * u, 3 * u);
-          // Tail
-          ctx.fillRect(px, py + 4 * u, u, 2 * u);
-          // Little arm
-          ctx.fillRect(px + 6 * u, py + 5 * u, u, u);
-          // Animated legs
-          if (legPhase === 0) {
-            ctx.fillRect(px + u, py + 7 * u, u, 2 * u);
-            ctx.fillRect(px + 4 * u, py + 7 * u, u, u);
-          } else {
-            ctx.fillRect(px + u, py + 7 * u, u, u);
-            ctx.fillRect(px + 4 * u, py + 7 * u, u, 2 * u);
-          }
-        }
-
-        function drawPixelCactus(o) {
-          const x = Math.round(o.x);
-          const y = Math.round(o.y);
           const u = 4;
-          ctx.fillStyle = '#d8dee9';
-          // Center trunk
-          ctx.fillRect(x + 2 * u, y, 2 * u, o.h);
-          // Left arm
-          ctx.fillRect(x, y + 2 * u, 2 * u, u);
-          ctx.fillRect(x, y + u, u, 2 * u);
-          // Right arm
-          ctx.fillRect(x + 4 * u, y + 3 * u, 2 * u, u);
-          ctx.fillRect(x + 5 * u, y + u, u, 3 * u);
+          ctx.fillStyle = '#88c0d0';
+          // Blocky square head + body
+          ctx.fillRect(px + u, py, 5 * u, 4 * u);
+          ctx.fillRect(px, py + 2 * u, 7 * u, 3 * u);
+          // Eyes
+          ctx.fillStyle = '#2e3440';
+          ctx.fillRect(px + 2 * u, py + u, u, u);
+          ctx.fillRect(px + 4 * u, py + u, u, u);
+          // Legs tucked when jumping up, extended when falling
+          ctx.fillStyle = '#88c0d0';
+          const legH = vy < 0 ? u : 2 * u;
+          ctx.fillRect(px + u, py + 5 * u, u, legH);
+          ctx.fillRect(px + 5 * u, py + 5 * u, u, legH);
         }
 
         function stepGame() {
-          const gy = groundY();
           ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-          // Pixel clouds
-          ctx.fillStyle = 'rgba(216, 222, 233, 0.12)';
-          for (const c of clouds) {
-            if (!gameOver) c.x -= speed * 0.25;
-            if (c.x + c.w < 0) c.x = canvas.width + 40;
-            ctx.fillRect(Math.round(c.x), c.y, c.w, 8);
-            ctx.fillRect(Math.round(c.x) + 8, c.y - 6, c.w - 16, 6);
-          }
-
-          // Pixel ground line & pebbles
-          ctx.fillStyle = '#434c5e';
-          ctx.fillRect(0, gy, canvas.width, 2);
-          for (const d of groundDots) {
-            if (!gameOver) d.x -= speed;
-            if (d.x + d.w < 0) d.x = canvas.width + Math.random() * 40;
-            ctx.fillRect(Math.round(d.x), gy + 6, d.w, 2);
-          }
-
           if (!gameOver) {
-            frame++;
-            score += 0.16;
-            speed = Math.min(11, 5.5 + score * 0.0045);
-            if (Math.floor(score) > hi) {
-              hi = Math.floor(score);
-              try { localStorage.setItem('skew_runner_hi', String(hi)); } catch {}
-            }
+            if (keys.left) player.vx = -6.2;
+            else if (keys.right) player.vx = 6.2;
+            else player.vx *= 0.82;
 
-            player.vy += 0.65;
+            player.x += player.vx;
+            if (player.x + player.w < 0) player.x = canvas.width;
+            if (player.x > canvas.width) player.x = -player.w;
+
+            player.vy += 0.44;
             player.y += player.vy;
-            if (player.y >= gy - player.h) {
-              player.y = gy - player.h;
-              player.vy = 0;
-              player.grounded = true;
-            }
 
-            spawnTimer--;
-            if (spawnTimer <= 0) {
-              const h = 28 + Math.floor(Math.random() * 14);
-              obstacles.push({ x: canvas.width + 16, y: gy - h, w: 24, h });
-              spawnTimer = 50 + Math.floor(Math.random() * 52);
-            }
-
-            for (let i = obstacles.length - 1; i >= 0; i--) {
-              const o = obstacles[i];
-              o.x -= speed;
-              if (
-                player.x + 6 < o.x + o.w - 4 &&
-                player.x + player.w - 6 > o.x + 4 &&
-                player.y + 4 < o.y + o.h - 2 &&
-                player.y + player.h - 2 > o.y + 4
-              ) {
-                gameOver = true;
+            // Update moving platforms & check landing while falling
+            for (const p of platforms) {
+              if (p.vx !== 0) {
+                p.x += p.vx;
+                if (p.x <= 10 || p.x + p.w >= canvas.width - 10) p.vx *= -1;
               }
-              if (o.x + o.w < -30) obstacles.splice(i, 1);
+              if (
+                player.vy > 0 &&
+                player.x + player.w - 4 > p.x &&
+                player.x + 4 < p.x + p.w &&
+                player.y + player.h >= p.y &&
+                player.y + player.h <= p.y + p.h + 12
+              ) {
+                player.y = p.y - player.h;
+                player.vy = p.boost ? -17.5 : -12.4;
+              }
+            }
+
+            // Scroll camera upward as player climbs
+            const scrollLine = canvas.height * 0.44;
+            if (player.y < scrollLine) {
+              const dy = scrollLine - player.y;
+              player.y = scrollLine;
+              score += dy * 0.15;
+              if (Math.floor(score) > hi) {
+                hi = Math.floor(score);
+                try { localStorage.setItem('skew_jump_hi', String(hi)); } catch {}
+              }
+              for (const p of platforms) p.y += dy;
+
+              // Recycle off-screen bottom platforms & spawn new ones above
+              for (let i = platforms.length - 1; i >= 0; i--) {
+                if (platforms[i].y > canvas.height + 20) platforms.splice(i, 1);
+              }
+              let highestY = Math.min(...platforms.map((p) => p.y));
+              while (highestY > -40) {
+                highestY -= 62 + Math.random() * 34;
+                const w = 64 + Math.floor(Math.random() * 26);
+                const boost = Math.random() < 0.14;
+                const moving = !boost && Math.random() < Math.min(0.45, 0.15 + score * 0.0002);
+                platforms.push({
+                  x: Math.max(16, Math.min(canvas.width - w - 16, Math.random() * (canvas.width - w))),
+                  y: highestY,
+                  w,
+                  h: 10,
+                  boost,
+                  vx: moving ? (Math.random() < 0.5 ? 2 : -2) : 0
+                });
+              }
+            }
+
+            if (player.y > canvas.height + 40) {
+              gameOver = true;
             }
           }
 
-          drawPixelDino(player.x, player.y, player.grounded ? Math.floor(frame / 6) % 2 : 0);
-          for (const o of obstacles) drawPixelCactus(o);
+          // Draw square pixel platforms
+          for (const p of platforms) {
+            ctx.fillStyle = p.boost ? '#88c0d0' : '#434c5e';
+            ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w, p.h);
+            ctx.fillStyle = p.boost ? '#d8dee9' : '#d8dee9';
+            ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w, 2);
+          }
+
+          drawPixelJumper(player.x, player.y, player.vy);
 
           const sStr = String(Math.floor(score)).padStart(4, '0');
           const hStr = String(hi).padStart(4, '0');
@@ -2302,7 +2313,7 @@ function getGravityEasterEggScript(selector: string): string {
             ctx.fillStyle = '#d8dee9';
             ctx.font = 'bold 16px monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('GAME OVER — PRESS SPACE TO RETRY', canvas.width / 2, gy - 68);
+            ctx.fillText('FELL BELOW THE NOISE — SPACE OR CLICK TO RETRY', canvas.width / 2, canvas.height * 0.48);
           }
 
           requestAnimationFrame(stepGame);
@@ -2629,7 +2640,7 @@ export function renderLandingHTML(): string {
     <section class="hero-split">
       <div class="hero-left">
         <h1>Make your writing sound human again.</h1>
-        <p class="hero-desc">SKEW rewrites stiff drafts into clear prose. <span class="eg-stay">Machines</span> <span class="eg-stay">fall</span> for rigid templates, <span class="eg-stay">while</span> <span class="eg-stay">you</span> <span class="eg-stay">stay</span> <span class="eg-stay">human</span> <span class="eg-stay">above</span> <span class="eg-stay">the</span> <span class="eg-stay">noise.</span></p>
+        <p class="hero-desc">SKEW rewrites stiff drafts into clear prose. <span class="eg-stay">Machines</span> <span class="eg-stay">fall</span> for rigid templates, <span class="eg-stay">while</span> <span class="eg-stay">you</span> <span class="eg-stay">climb</span> <span class="eg-stay">higher</span> <span class="eg-stay">above</span> <span class="eg-stay">the</span> <span class="eg-stay">noise.</span></p>
         <div class="hero-actions">
           <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
           <a href="/privacy" class="btn-secondary">DATA &amp; PRIVACY</a>

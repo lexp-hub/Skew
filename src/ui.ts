@@ -2472,14 +2472,6 @@ export function renderLandingHTML(): string {
         </div>
       </div>
     </section>
-
-    <section id="cli" class="cli-box">
-      <div>
-        <div style="font-size:13px; font-weight:700; margin-bottom:2px;">Terminal CLI</div>
-        <div style="font-size:11.5px; color:var(--muted);">Run SKEW directly from your shell.</div>
-      </div>
-      <code>skw</code>
-    </section>
   </main>
 
   <footer>
@@ -2537,7 +2529,7 @@ export function renderLandingHTML(): string {
       }
     });
   </script>
-  ${getGravityEasterEggScript('header, .hero-left, .demo-card, .cli-box, footer')}
+  ${getGravityEasterEggScript('header, .hero-left, .demo-card, footer')}
 </body>
 </html>`;
 }

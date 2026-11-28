@@ -21,19 +21,20 @@ import { autoRefineHumanize, processHumanizeRequest, HumanizeMode, AggressionLev
 import { analyzeTextMetrics } from './metrics';
 import { detectHumanity, detectHumanityHybrid, DetailedDetectorResult } from './detector';
 
+// Nord palette matching Ghostty / Arch Linux (#2e3440, #88c0d0, #eceff4, #4c566a, #bf616a, #ebcb8b, #81a1c1)
 const C = {
   reset: '\x1b[0m',
   bold: '\x1b[1m',
   dim: '\x1b[2m',
-  accent: '\x1b[38;2;16;185;129m',
-  accentBg: '\x1b[48;2;16;185;129m\x1b[38;2;0;0;0m',
-  text: '\x1b[38;2;241;243;249m',
-  silver: '\x1b[38;2;203;213;225m',
-  muted: '\x1b[38;2;129;136;156m',
-  border: '\x1b[38;2;59;63;84m',
-  danger: '\x1b[38;2;239;68;68m',
-  warning: '\x1b[38;2;245;158;11m',
-  info: '\x1b[38;2;56;189;248m',
+  accent: '\x1b[38;2;136;192;208m',
+  accentBg: '\x1b[48;2;136;192;208m\x1b[38;2;36;41;51m',
+  text: '\x1b[38;2;236;239;244m',
+  silver: '\x1b[38;2;216;222;233m',
+  muted: '\x1b[38;2;154;165;184m',
+  border: '\x1b[38;2;76;86;106m',
+  danger: '\x1b[38;2;191;97;106m',
+  warning: '\x1b[38;2;235;203;139m',
+  info: '\x1b[38;2;129;161;193m',
 };
 
 // ~600-character English AI-style sample text

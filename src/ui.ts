@@ -13,7 +13,7 @@ export function renderDashboardHTML(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0c0d12" id="metaThemeColor">
+  <meta name="theme-color" content="#2e3440" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SKEW // AI Text Humanizer</title>
@@ -23,46 +23,46 @@ export function renderDashboardHTML(): string {
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     :root {
-      --bg: #0c0d12;
-      --surface: #13151c;
-      --card: #181a24;
-      --card-hover: #1e2130;
-      --border: #242735;
-      --border-hover: #3b3f54;
-      --accent: #10b981;
-      --accent-hover: #059669;
-      --accent-dim: rgba(16, 185, 129, 0.12);
-      --accent-text: #000000;
-      --text: #f1f3f9;
-      --text-silver: #cbd5e1;
-      --muted: #81889c;
-      --danger: #ef4444;
-      --danger-bg: #450a0a;
-      --warning: #f59e0b;
-      --info: #38bdf8;
+      --bg: #2e3440;
+      --surface: #242933;
+      --card: #3b4252;
+      --card-hover: #434c5e;
+      --border: #4c566a;
+      --border-hover: #5e6a82;
+      --accent: #88c0d0;
+      --accent-hover: #8fbcbb;
+      --accent-dim: rgba(136, 192, 208, 0.14);
+      --accent-text: #242933;
+      --text: #eceff4;
+      --text-silver: #d8dee9;
+      --muted: #9aa5b8;
+      --danger: #bf616a;
+      --danger-bg: rgba(191, 97, 106, 0.16);
+      --warning: #ebcb8b;
+      --info: #81a1c1;
       --radius-lg: 0px;
       --radius-md: 0px;
       --radius-sm: 0px;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
     html.light {
-      --bg: #f4f6fa;
-      --surface: #ffffff;
-      --card: #f1f5f9;
-      --card-hover: #e2e8f0;
-      --border: #cbd5e1;
-      --border-hover: #94a3b8;
-      --accent: #059669;
-      --accent-hover: #047857;
-      --accent-dim: rgba(5, 150, 105, 0.10);
-      --accent-text: #ffffff;
-      --text: #0f172a;
-      --text-silver: #334155;
-      --muted: #64748b;
-      --danger: #dc2626;
-      --danger-bg: rgba(220, 38, 38, 0.08);
-      --warning: #d97706;
-      --info: #0284c7;
+      --bg: #eceff4;
+      --surface: #e5e9f0;
+      --card: #d8dee9;
+      --card-hover: #cfd6e3;
+      --border: #b8c2d1;
+      --border-hover: #8d99ae;
+      --accent: #5e81ac;
+      --accent-hover: #4c6b94;
+      --accent-dim: rgba(94, 129, 172, 0.12);
+      --accent-text: #eceff4;
+      --text: #2e3440;
+      --text-silver: #3b4252;
+      --muted: #4c566a;
+      --danger: #bf616a;
+      --danger-bg: rgba(191, 97, 106, 0.12);
+      --warning: #d08770;
+      --info: #5e81ac;
     }
     body {
       background: var(--bg);
@@ -895,8 +895,8 @@ export function renderDashboardHTML(): string {
     <div class="brand">
       <a href="/" class="brand-logo" title="SKEW Home" style="text-decoration:none;">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
-          <rect width="160" height="52" fill="#10b981" rx="4"/>
-          <text x="80" y="34" fill="#000000" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
+          <rect width="160" height="52" fill="#88c0d0" rx="4"/>
+          <text x="80" y="34" fill="#242933" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
         </svg>
       </a>
       <button class="provider-pill" id="pillConfig" title="Configure AI Engine">
@@ -914,6 +914,9 @@ export function renderDashboardHTML(): string {
       </div>
 
       <div class="header-actions">
+        <a href="/" class="btn-icon" style="text-decoration:none;" title="Home Menu">
+          <span class="btn-label">HOME</span>
+        </a>
         <a href="/privacy" class="btn-icon" style="text-decoration:none;" title="Data Handling &amp; Privacy">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span class="btn-label">PRIVACY</span>
@@ -1861,7 +1864,7 @@ export function renderPrivacyHTML(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0c0d12">
+  <meta name="theme-color" content="#2e3440">
   <title>SKEW // Data Handling &amp; Privacy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1869,14 +1872,14 @@ export function renderPrivacyHTML(): string {
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0c0d12;
-      --surface: #13151c;
-      --card: #181a24;
-      --border: #242735;
-      --accent: #10b981;
-      --text: #f1f3f9;
-      --silver: #cbd5e1;
-      --muted: #81889c;
+      --bg: #2e3440;
+      --surface: #242933;
+      --card: #3b4252;
+      --border: #4c566a;
+      --accent: #88c0d0;
+      --text: #eceff4;
+      --silver: #d8dee9;
+      --muted: #9aa5b8;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
     body {
@@ -1950,8 +1953,8 @@ export function renderPrivacyHTML(): string {
   <header>
     <div class="brand">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
-        <rect width="160" height="52" fill="#10b981" rx="4"/>
-        <text x="80" y="34" fill="#000000" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
+        <rect width="160" height="52" fill="#88c0d0" rx="4"/>
+        <text x="80" y="34" fill="#242933" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
       </svg>
       <span style="color:var(--muted); font-size:12px;">// DATA HANDLING &amp; PRIVACY</span>
     </div>
@@ -2002,7 +2005,7 @@ export function renderLandingHTML(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0c0d12">
+  <meta name="theme-color" content="#2e3440">
   <title>SKEW // AI Text Humanizer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2010,16 +2013,16 @@ export function renderLandingHTML(): string {
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0c0d12;
-      --surface: #13151c;
-      --card: #181a24;
-      --border: #242735;
-      --border-hover: #3b3f54;
-      --accent: #10b981;
-      --accent-hover: #059669;
-      --text: #f1f3f9;
-      --silver: #cbd5e1;
-      --muted: #81889c;
+      --bg: #2e3440;
+      --surface: #242933;
+      --card: #3b4252;
+      --border: #4c566a;
+      --border-hover: #5e6a82;
+      --accent: #88c0d0;
+      --accent-hover: #8fbcbb;
+      --text: #eceff4;
+      --silver: #d8dee9;
+      --muted: #9aa5b8;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
     html { scroll-behavior: smooth; }
@@ -2036,7 +2039,7 @@ export function renderLandingHTML(): string {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(19, 21, 28, 0.94);
+      background: rgba(36, 41, 51, 0.94);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
       padding: 12px 28px;
@@ -2114,8 +2117,8 @@ export function renderLandingHTML(): string {
       display: inline-block;
       width: fit-content;
       color: var(--accent);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(136, 192, 208, 0.35);
+      background: rgba(136, 192, 208, 0.10);
       padding: 4px 10px;
       font-size: 10.5px;
       font-weight: 700;
@@ -2254,8 +2257,8 @@ export function renderLandingHTML(): string {
   <header>
     <a href="/" class="brand">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
-        <rect width="160" height="52" fill="#10b981" rx="4"/>
-        <text x="80" y="34" fill="#000000" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
+        <rect width="160" height="52" fill="#88c0d0" rx="4"/>
+        <text x="80" y="34" fill="#242933" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
       </svg>
     </a>
     <nav class="nav-links">

@@ -2060,12 +2060,11 @@ function getGravityEasterEggScript(selector: string): string {
           const banner = document.createElement('div');
           banner.innerText = secretText;
           banner.style.cssText =
-            'position:fixed;left:50%;top:28%;transform:translate(-50%,-50%) scale(0.92);z-index:1500;' +
-            'max-width:88vw;text-align:center;color:#88c0d0;font-weight:800;' +
-            'font-size:clamp(22px, 3.2vw, 34px);line-height:1.35;letter-spacing:-0.4px;' +
+            'position:fixed;left:50%;top:18%;transform:translate(-50%,-50%) scale(0.95);z-index:1600;' +
+            'max-width:88vw;text-align:center;color:#d8dee9;font-weight:800;' +
+            'font-size:clamp(22px, 3vw, 32px);line-height:1.35;letter-spacing:-0.4px;' +
             'font-family:inherit;pointer-events:none;opacity:0;' +
-            'text-shadow:0 0 24px rgba(136,192,208,0.45);' +
-            'transition:opacity 0.55s ease, transform 0.55s ease;';
+            'transition:opacity 0.5s ease, transform 0.5s ease;';
           document.body.appendChild(banner);
           requestAnimationFrame(() => {
             banner.style.opacity = '1';
@@ -2126,46 +2125,54 @@ function getGravityEasterEggScript(selector: string): string {
         resetBtn.onclick = () => location.reload();
         document.body.appendChild(resetBtn);
 
-        // Launch SKEW Runner mini-game (Chrome Dino style in Nord 3-color palette)
-        const gameBox = document.createElement('div');
-        gameBox.style.cssText =
-          'position:fixed;left:50%;top:54%;transform:translate(-50%,-50%);z-index:1600;' +
-          'width:min(680px, 92vw);background:#2e3440;border:1px solid #434c5e;border-radius:14px;' +
-          'padding:14px;font-family:inherit;color:#d8dee9;opacity:0;transition:opacity 0.45s ease;';
-        gameBox.innerHTML =
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11px;font-weight:700;">' +
-            '<span style="color:#88c0d0;">SKEW RUNNER // DODGE THE BOTS</span>' +
-            '<span id="skewGameScore" style="color:#d8dee9;">SCORE 0000 · HI 0000</span>' +
-          '</div>' +
-          '<canvas id="skewGameCanvas" width="650" height="170" style="width:100%;height:auto;display:block;background:#2e3440;border-radius:10px;border:1px solid #434c5e;cursor:pointer;"></canvas>' +
-          '<div style="margin-top:8px;font-size:10.5px;color:rgba(216,222,233,0.6);display:flex;justify-content:space-between;">' +
-            '<span>SPACE / UP / CLICK to jump</span>' +
-            '<span>ESC to exit</span>' +
-          '</div>';
-        document.body.appendChild(gameBox);
-        setTimeout(() => { gameBox.style.opacity = '1'; }, 250);
+        // Full-screen SKEW Dino Runner canvas (pixel-square retro graphics, no outer box)
+        const hud = document.createElement('div');
+        hud.style.cssText =
+          'position:fixed;top:14px;left:20px;right:150px;z-index:2000;' +
+          'display:flex;justify-content:space-between;align-items:center;' +
+          'font-family:inherit;font-size:12px;font-weight:700;color:#d8dee9;pointer-events:none;';
+        hud.innerHTML =
+          '<span style="color:#88c0d0;">SKEW RUNNER // SPACE / UP TO JUMP</span>' +
+          '<span id="skewGameScore">SCORE 0000 · HI 0000</span>';
+        document.body.appendChild(hud);
 
-        const canvas = document.getElementById('skewGameCanvas');
-        const scoreEl = document.getElementById('skewGameScore');
+        const canvas = document.createElement('canvas');
+        canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1550;pointer-events:auto;cursor:pointer;';
+        document.body.appendChild(canvas);
         const ctx = canvas.getContext('2d');
-        const groundY = 138;
+        const scoreEl = document.getElementById('skewGameScore');
+
+        function resizeCanvas() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
         let hi = Number(localStorage.getItem('skew_runner_hi') || 0);
         let score = 0;
-        let speed = 4.6;
+        let speed = 5.5;
         let gameOver = false;
         let spawnTimer = 50;
-        const player = { x: 46, y: groundY - 26, w: 24, h: 26, vy: 0, grounded: true };
+        let frame = 0;
+        const groundY = () => Math.round(canvas.height * 0.62);
+        const player = { x: 84, y: groundY() - 36, w: 32, h: 36, vy: 0, grounded: true };
         const obstacles = [];
-        const labels = ['AI', 'BOT', 'LLM', 'SPAM'];
+        const clouds = [
+          { x: 180, y: 90, w: 44 },
+          { x: 540, y: 130, w: 56 },
+          { x: 900, y: 75, w: 40 }
+        ];
+        const groundDots = Array.from({ length: 28 }, (_, i) => ({ x: i * 60 + Math.random() * 25, w: 4 + (i % 3) * 4 }));
 
         function jump() {
           if (gameOver) {
-            score = 0; speed = 4.6; gameOver = false; obstacles.length = 0; spawnTimer = 45;
-            player.y = groundY - player.h; player.vy = 0; player.grounded = true;
+            score = 0; speed = 5.5; gameOver = false; obstacles.length = 0; spawnTimer = 45;
+            player.y = groundY() - player.h; player.vy = 0; player.grounded = true;
             return;
           }
           if (player.grounded) {
-            player.vy = -10.8;
+            player.vy = -12.2;
             player.grounded = false;
           }
         }
@@ -2179,98 +2186,123 @@ function getGravityEasterEggScript(selector: string): string {
         canvas.addEventListener('mousedown', jump);
         canvas.addEventListener('touchstart', (ev) => { ev.preventDefault(); jump(); }, { passive: false });
 
+        function drawPixelDino(x, y, legPhase) {
+          const px = Math.round(x);
+          const py = Math.round(y);
+          const u = 4; // 4px pixel unit
+          ctx.fillStyle = '#88c0d0';
+          // Head & snout
+          ctx.fillRect(px + 3 * u, py, 5 * u, 3 * u);
+          ctx.fillRect(px + 7 * u, py + u, u, 2 * u);
+          // Eye
+          ctx.fillStyle = '#2e3440';
+          ctx.fillRect(px + 4 * u, py + u, u, u);
+          // Neck & body
+          ctx.fillStyle = '#88c0d0';
+          ctx.fillRect(px + 2 * u, py + 3 * u, 4 * u, 2 * u);
+          ctx.fillRect(px + u, py + 4 * u, 5 * u, 3 * u);
+          // Tail
+          ctx.fillRect(px, py + 4 * u, u, 2 * u);
+          // Little arm
+          ctx.fillRect(px + 6 * u, py + 5 * u, u, u);
+          // Animated legs
+          if (legPhase === 0) {
+            ctx.fillRect(px + u, py + 7 * u, u, 2 * u);
+            ctx.fillRect(px + 4 * u, py + 7 * u, u, u);
+          } else {
+            ctx.fillRect(px + u, py + 7 * u, u, u);
+            ctx.fillRect(px + 4 * u, py + 7 * u, u, 2 * u);
+          }
+        }
+
+        function drawPixelCactus(o) {
+          const x = Math.round(o.x);
+          const y = Math.round(o.y);
+          const u = 4;
+          ctx.fillStyle = '#d8dee9';
+          // Center trunk
+          ctx.fillRect(x + 2 * u, y, 2 * u, o.h);
+          // Left arm
+          ctx.fillRect(x, y + 2 * u, 2 * u, u);
+          ctx.fillRect(x, y + u, u, 2 * u);
+          // Right arm
+          ctx.fillRect(x + 4 * u, y + 3 * u, 2 * u, u);
+          ctx.fillRect(x + 5 * u, y + u, u, 3 * u);
+        }
+
         function stepGame() {
+          const gy = groundY();
           ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-          // Ground line
-          ctx.strokeStyle = '#434c5e';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(0, groundY);
-          ctx.lineTo(canvas.width, groundY);
-          ctx.stroke();
+          // Pixel clouds
+          ctx.fillStyle = 'rgba(216, 222, 233, 0.12)';
+          for (const c of clouds) {
+            if (!gameOver) c.x -= speed * 0.25;
+            if (c.x + c.w < 0) c.x = canvas.width + 40;
+            ctx.fillRect(Math.round(c.x), c.y, c.w, 8);
+            ctx.fillRect(Math.round(c.x) + 8, c.y - 6, c.w - 16, 6);
+          }
+
+          // Pixel ground line & pebbles
+          ctx.fillStyle = '#434c5e';
+          ctx.fillRect(0, gy, canvas.width, 2);
+          for (const d of groundDots) {
+            if (!gameOver) d.x -= speed;
+            if (d.x + d.w < 0) d.x = canvas.width + Math.random() * 40;
+            ctx.fillRect(Math.round(d.x), gy + 6, d.w, 2);
+          }
 
           if (!gameOver) {
-            score += 0.15;
-            speed = Math.min(9.5, 4.6 + score * 0.004);
+            frame++;
+            score += 0.16;
+            speed = Math.min(11, 5.5 + score * 0.0045);
             if (Math.floor(score) > hi) {
               hi = Math.floor(score);
               try { localStorage.setItem('skew_runner_hi', String(hi)); } catch {}
             }
 
-            // Player physics
-            player.vy += 0.62;
+            player.vy += 0.65;
             player.y += player.vy;
-            if (player.y >= groundY - player.h) {
-              player.y = groundY - player.h;
+            if (player.y >= gy - player.h) {
+              player.y = gy - player.h;
               player.vy = 0;
               player.grounded = true;
             }
 
-            // Spawn obstacles
             spawnTimer--;
             if (spawnTimer <= 0) {
-              const h = 22 + Math.floor(Math.random() * 14);
-              const w = 26 + Math.floor(Math.random() * 14);
-              obstacles.push({
-                x: canvas.width + 10,
-                y: groundY - h,
-                w,
-                h,
-                label: labels[Math.floor(Math.random() * labels.length)]
-              });
-              spawnTimer = 52 + Math.floor(Math.random() * 48);
+              const h = 28 + Math.floor(Math.random() * 14);
+              obstacles.push({ x: canvas.width + 16, y: gy - h, w: 24, h });
+              spawnTimer = 50 + Math.floor(Math.random() * 52);
             }
 
             for (let i = obstacles.length - 1; i >= 0; i--) {
               const o = obstacles[i];
               o.x -= speed;
               if (
-                player.x + 3 < o.x + o.w - 3 &&
-                player.x + player.w - 3 > o.x + 3 &&
-                player.y + 3 < o.y + o.h - 2 &&
-                player.y + player.h - 2 > o.y + 3
+                player.x + 6 < o.x + o.w - 4 &&
+                player.x + player.w - 6 > o.x + 4 &&
+                player.y + 4 < o.y + o.h - 2 &&
+                player.y + player.h - 2 > o.y + 4
               ) {
                 gameOver = true;
               }
-              if (o.x + o.w < 0) obstacles.splice(i, 1);
+              if (o.x + o.w < -30) obstacles.splice(i, 1);
             }
           }
 
-          // Draw player (SKEW block)
-          ctx.fillStyle = '#88c0d0';
-          ctx.beginPath();
-          ctx.roundRect(player.x, player.y, player.w, player.h, 6);
-          ctx.fill();
-          ctx.fillStyle = '#2e3440';
-          ctx.fillRect(player.x + 14, player.y + 6, 4, 4);
-
-          // Draw obstacles
-          for (const o of obstacles) {
-            ctx.fillStyle = '#3b4252';
-            ctx.strokeStyle = '#d8dee9';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.roundRect(o.x, o.y, o.w, o.h, 5);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#d8dee9';
-            ctx.font = 'bold 9px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(o.label, o.x + o.w / 2, o.y + o.h / 2 + 3);
-          }
+          drawPixelDino(player.x, player.y, player.grounded ? Math.floor(frame / 6) % 2 : 0);
+          for (const o of obstacles) drawPixelCactus(o);
 
           const sStr = String(Math.floor(score)).padStart(4, '0');
           const hStr = String(hi).padStart(4, '0');
           if (scoreEl) scoreEl.innerText = 'SCORE ' + sStr + ' · HI ' + hStr;
 
           if (gameOver) {
-            ctx.fillStyle = 'rgba(46, 52, 64, 0.78)';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#88c0d0';
-            ctx.font = 'bold 14px monospace';
+            ctx.fillStyle = '#d8dee9';
+            ctx.font = 'bold 16px monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('FLAGGED BY A BOT — PRESS SPACE TO RETRY', canvas.width / 2, canvas.height / 2 + 4);
+            ctx.fillText('GAME OVER — PRESS SPACE TO RETRY', canvas.width / 2, gy - 68);
           }
 
           requestAnimationFrame(stepGame);

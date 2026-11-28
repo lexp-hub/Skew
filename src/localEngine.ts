@@ -1073,10 +1073,6 @@ const IT_SYNONYMS: Record<string, string[]> = {
   complessità: ['difficoltà', 'articolazione', 'nodi'],
   necessario: ['indispensabile', 'richiesto', 'opportuno'],
   utilizzare: ['usare', 'adoperare', 'impiegare'],
-  sociale: ['collettivo', 'pubblico', 'civile'],
-  società: ['comunità', 'collettività', 'mondo moderno'],
-  progresso: ['avanzamento', 'crescita', 'evoluzione'],
-  pregiudizi: ['preconcetti', 'luoghi comuni', 'stereotipi'],
   necessariamente: ['per forza', 'automaticamente']
 };
 
@@ -1099,12 +1095,7 @@ const EN_SYNONYMS: Record<string, string[]> = {
   framework: ['structure', 'model', 'base'],
   performance: ['speed', 'output', 'behavior'],
   essential: ['core', 'needed', 'vital'],
-  social: ['public', 'cultural', 'collective'],
-  society: ['the public', 'our culture', 'modern life'],
-  progressive: ['forward-looking', 'future-oriented', 'reform-minded'],
-  necessarily: ['automatically', 'always'],
-  prejudices: ['biases', 'old assumptions', 'stereotypes'],
-  convictions: ['beliefs', 'views', 'assumptions']
+  necessarily: ['automatically', 'always']
 };
 
 export function diversifyRepeatedWords(text: string, lang: 'it' | 'en', prng: SimplePRNG): string {

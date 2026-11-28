@@ -994,7 +994,10 @@ export function rewriteSyntacticPatterns(
     if (prng.next() > 0.45) {
       out = out.replace(
         /(^|[.!?]\s+)([A-ZÀÈÉÌÒÙ][^.;!?]{10,65}?)\s+perché\s+([^.;!?]{8,65})\./gu,
-        (_, lead, effect, cause) => {
+        (full, lead, effect, cause) => {
+          if (/\b(?:solo|proprio|semplicemente|non|soprattutto|anche)$/i.test(effect.trim())) {
+            return full;
+          }
           const eff = effect.trim().charAt(0).toLowerCase() + effect.trim().slice(1);
           const cau = cause.trim();
           return `${lead}Dato che ${cau}, ${eff}.`;
@@ -1018,17 +1021,21 @@ export function rewriteSyntacticPatterns(
       .replace(/\bis able to\b/gi, 'can')
       .replace(/\bare able to\b/gi, 'can');
 
-    // Invert "X because Y." -> "Since Y, X." (only on clean single-clause sentences)
+    // Invert "X because Y." -> "Since Y, X." (skip when modified by simply/only/just/not)
     if (prng.next() > 0.45) {
       out = out.replace(
         /(^|[.!?]\s+)([A-Z][^.;!?]{10,65}?)\s+because\s+([^.;!?]{8,65})\./g,
-        (_, lead, effect, cause) => {
+        (full, lead, effect, cause) => {
+          if (/\b(?:simply|only|just|merely|not|especially|mainly|partly)$/i.test(effect.trim())) {
+            return full;
+          }
           const eff = effect.trim().charAt(0).toLowerCase() + effect.trim().slice(1);
           const cau = cause.trim();
           return `${lead}Since ${cau}, ${eff}.`;
         }
       );
     }
+    out = out.replace(/\bsimply because\b/gi, () => prng.pick(['only because', 'just because']));
 
     // English: unwrap shallow trailing -ing riders
     out = out.replace(

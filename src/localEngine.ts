@@ -1101,7 +1101,7 @@ const EN_SYNONYMS: Record<string, string[]> = {
   essential: ['core', 'needed', 'vital'],
   social: ['public', 'cultural', 'collective'],
   society: ['the public', 'our culture', 'modern life'],
-  progressive: ['forward-thinking', 'modern', 'open-minded'],
+  progressive: ['forward-looking', 'future-oriented', 'reform-minded'],
   necessarily: ['automatically', 'always'],
   prejudices: ['biases', 'old assumptions', 'stereotypes'],
   convictions: ['beliefs', 'views', 'assumptions']

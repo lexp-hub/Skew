@@ -2022,6 +2022,7 @@ export function renderLandingHTML(): string {
       --muted: #81889c;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
+    html { scroll-behavior: smooth; }
     body {
       background: var(--bg);
       color: var(--text);
@@ -2032,17 +2033,21 @@ export function renderLandingHTML(): string {
       line-height: 1.6;
     }
     header {
-      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(19, 21, 28, 0.94);
+      backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
+      padding: 12px 28px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 16px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .nav-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .nav-links { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
     .nav-link {
       color: var(--muted);
       text-decoration: none;
@@ -2053,109 +2058,192 @@ export function renderLandingHTML(): string {
     .btn-primary {
       background: var(--accent);
       color: #000000;
-      padding: 9px 18px;
+      padding: 10px 18px;
       font-family: var(--mono);
       font-size: 12px;
       font-weight: 800;
       text-decoration: none;
       border: 1px solid var(--accent);
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
     }
     .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
     .btn-secondary {
       background: var(--card);
       color: var(--text);
-      padding: 9px 18px;
+      padding: 10px 18px;
       font-family: var(--mono);
       font-size: 12px;
       font-weight: 700;
       text-decoration: none;
       border: 1px solid var(--border);
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 8px;
     }
     .btn-secondary:hover { border-color: var(--border-hover); color: var(--accent); }
     main {
-      max-width: 1060px;
+      max-width: 1140px;
       width: 100%;
       margin: 0 auto;
-      padding: 48px 24px;
+      padding: 44px 24px 56px;
       flex: 1;
     }
-    .hero {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      padding: 36px 32px;
-      margin-bottom: 28px;
+    .hero-split {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 28px;
+      align-items: stretch;
+      margin-bottom: 48px;
+    }
+    @media (max-width: 880px) {
+      .hero-split { grid-template-columns: 1fr; }
+    }
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 8px 4px;
     }
     .badge {
       display: inline-block;
+      width: fit-content;
       color: var(--accent);
       border: 1px solid rgba(16, 185, 129, 0.35);
       background: rgba(16, 185, 129, 0.08);
       padding: 4px 10px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       margin-bottom: 16px;
     }
     h1 {
-      font-size: clamp(24px, 3.6vw, 36px);
+      font-size: clamp(26px, 3.6vw, 40px);
       font-weight: 800;
-      line-height: 1.25;
-      margin-bottom: 14px;
-      letter-spacing: -0.5px;
+      line-height: 1.2;
+      margin-bottom: 16px;
+      letter-spacing: -0.6px;
     }
-    .hero p {
+    .hero-desc {
       color: var(--silver);
       font-size: 13px;
-      max-width: 720px;
       margin-bottom: 24px;
+      line-height: 1.7;
     }
-    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    .trust-strip {
+      display: flex;
       gap: 16px;
-      margin-bottom: 28px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .trust-strip span b { color: var(--accent); }
+    .demo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+    .demo-head {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .demo-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .demo-textarea {
+      width: 100%;
+      min-height: 140px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 12px;
+      resize: vertical;
+      line-height: 1.55;
+      outline: none;
+    }
+    .demo-textarea:focus { border-color: var(--accent); }
+    .demo-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .demo-result {
+      display: none;
+      background: var(--bg);
+      border: 1px solid var(--accent);
+      padding: 12px;
+      font-size: 12px;
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .section-title {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+    .section-heading {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 20px;
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 44px;
     }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       padding: 20px;
     }
-    .card-tag { color: var(--accent); font-size: 10px; font-weight: 700; margin-bottom: 8px; }
-    .card h2 { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
-    .card p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .card-tag { color: var(--accent); font-size: 10.5px; font-weight: 700; margin-bottom: 8px; }
+    .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+    .card p { font-size: 12px; color: var(--muted); line-height: 1.65; }
     .cli-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 18px 20px;
+      padding: 20px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 14px;
     }
     code {
       background: var(--card);
       border: 1px solid var(--border);
       color: var(--accent);
-      padding: 5px 10px;
+      padding: 6px 12px;
       font-size: 12px;
     }
     footer {
       border-top: 1px solid var(--border);
       background: var(--surface);
-      padding: 12px 24px;
+      padding: 14px 28px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
       font-size: 11px;
       color: var(--muted);
     }
@@ -2164,67 +2252,166 @@ export function renderLandingHTML(): string {
 </head>
 <body>
   <header>
-    <div class="brand">
+    <a href="/" class="brand">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
         <rect width="160" height="52" fill="#10b981" rx="4"/>
         <text x="80" y="34" fill="#000000" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
       </svg>
-      <span style="color:var(--muted); font-size:12px;">// AI TEXT HUMANIZER</span>
-    </div>
+    </a>
     <nav class="nav-links">
-      <a href="/app" class="nav-link">WORKSPACE</a>
-      <a href="/privacy" class="nav-link">DATA &amp; PRIVACY</a>
+      <a href="#how-it-works" class="nav-link">HOW IT WORKS</a>
+      <a href="#engines" class="nav-link">ENGINES</a>
+      <a href="#cli" class="nav-link">CLI</a>
+      <a href="/privacy" class="nav-link">PRIVACY</a>
       <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
     </nav>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="badge">ZERO-RETENTION · LOCAL &amp; CLOUD ENGINES</div>
-      <h1>Natural text rewriting without robotic patterns.</h1>
-      <p>SKEW restructures AI-sounding prose into clear, asymmetric human writing while preserving your original meaning. Run instantaneously with the built-in heuristic engine or connect local Ollama, Cloudflare Workers AI, Groq, or Gemini.</p>
-      <div class="hero-actions">
-        <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
-        <a href="/privacy" class="btn-secondary">DATA &amp; PRIVACY</a>
+    <section class="hero-split">
+      <div class="hero-left">
+        <div class="badge">ZERO-RETENTION · OFFLINE &amp; CLOUD</div>
+        <h1>Make your writing sound human again.</h1>
+        <p class="hero-desc">SKEW rewrites stiff, robotic drafts into clear and natural prose while keeping your original meaning intact. You can run it offline in milliseconds with our local rules engine, or connect Ollama, Cloudflare AI, Groq, or Gemini whenever you need a neural model. Nothing is saved on our servers.</p>
+        <div class="hero-actions">
+          <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
+          <a href="/privacy" class="btn-secondary">DATA &amp; PRIVACY</a>
+        </div>
+        <div class="trust-strip">
+          <span><b>✓</b> Instant offline rewrite</span>
+          <span><b>✓</b> English &amp; Italian</span>
+          <span><b>✓</b> No account required</span>
+        </div>
+      </div>
+
+      <div class="demo-card">
+        <div class="demo-head">
+          <span>QUICK TRY // HEURISTIC ENGINE</span>
+          <button id="btnLoadSample" class="btn-secondary" style="padding:4px 10px; font-size:10px;">LOAD SAMPLE</button>
+        </div>
+        <div class="demo-body">
+          <textarea id="landingInput" class="demo-textarea" placeholder="Paste an AI-sounding paragraph here to test SKEW right away..."></textarea>
+          <div class="demo-foot">
+            <span id="landingMeta" style="font-size:11px; color:var(--muted);">0 chars · Runs locally</span>
+            <button id="btnQuickRun" class="btn-primary" style="padding:8px 14px;">HUMANIZE NOW</button>
+          </div>
+          <div id="landingResult" class="demo-result"></div>
+          <div id="landingResultFoot" style="display:none; justify-content:space-between; align-items:center; font-size:11px;">
+            <span id="landingScore" style="color:var(--accent); font-weight:700;"></span>
+            <a href="/app" style="color:var(--accent); text-decoration:none; font-weight:700;">OPEN IN FULL DASHBOARD →</a>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="grid">
-      <div class="card">
-        <div class="card-tag">01 // HEURISTIC ENGINE</div>
-        <h2>Copyleaks-Safe Offline Rules</h2>
-        <p>Breaks 3-item LLM lists, inverts cause-effect clauses, diversifies repeated roots, and preserves EN/IT grammar in milliseconds.</p>
-      </div>
-      <div class="card">
-        <div class="card-tag">02 // MULTI-ENGINE</div>
-        <h2>Cloudflare, Ollama &amp; Cloud</h2>
-        <p>Switch seamlessly between offline rules, local Ollama models (<code>gemma2:9b</code>), Cloudflare Workers AI, Groq, Gemini, or OpenRouter.</p>
-      </div>
-      <div class="card">
-        <div class="card-tag">03 // TRANSPARENT AUDIT</div>
-        <h2>Local Pre-Check + RoBERTa</h2>
-        <p>Inspect sentence rhythm, clichés, word diffs, and optional Hugging Face RoBERTa scores before verifying on Copyleaks or GPTZero.</p>
-      </div>
-      <div class="card">
-        <div class="card-tag">04 // PRIVACY FIRST</div>
-        <h2>Zero Server Storage</h2>
-        <p>No database, no text logging, no tracking cookies. Your drafts are processed transiently in memory or 100% locally.</p>
+    <section id="how-it-works">
+      <div class="section-title">// WORKFLOW</div>
+      <h2 class="section-heading">Built for clarity, not random synonym swaps.</h2>
+      <div class="steps-grid">
+        <div class="card">
+          <div class="card-tag">STEP 01</div>
+          <h3>Paste your draft</h3>
+          <p>Drop in an email, article, or note in English or Italian. SKEW flags repetitive clichés and uniform sentence lengths automatically.</p>
+        </div>
+        <div class="card">
+          <div class="card-tag">STEP 02</div>
+          <h3>Restructure rhythm &amp; phrasing</h3>
+          <p>Break 3-item AI lists, invert cause-effect clauses, vary sentence lengths, and keep your original facts and grammar intact.</p>
+        </div>
+        <div class="card">
+          <div class="card-tag">STEP 03</div>
+          <h3>Inspect diff &amp; verify</h3>
+          <p>Review word-by-word changes, check the local stylistic pre-check or Hugging Face RoBERTa score, then open Copyleaks or GPTZero in 1 click.</p>
+        </div>
       </div>
     </section>
 
-    <section class="cli-box">
+    <section id="engines">
+      <div class="section-title">// ENGINES</div>
+      <h2 class="section-heading">Choose how your text is processed.</h2>
+      <div class="steps-grid">
+        <div class="card">
+          <div class="card-tag">DEFAULT // OFFLINE</div>
+          <h3>Heuristic NLP Engine</h3>
+          <p>Deterministic linguistic rules that run in milliseconds without touching an LLM, avoiding neural token-distribution fingerprints.</p>
+        </div>
+        <div class="card">
+          <div class="card-tag">LOCAL // PRIVATE</div>
+          <h3>Ollama on Your Machine</h3>
+          <p>Point SKEW to your local Ollama server (<code>gemma2:9b</code>, <code>qwen2.5:7b</code>) so drafts never leave your computer.</p>
+        </div>
+        <div class="card">
+          <div class="card-tag">CLOUD // OPTIONAL</div>
+          <h3>Cloudflare, Groq &amp; Gemini</h3>
+          <p>Switch to cloud LLMs anytime with your own API keys stored only in your browser.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="cli" class="cli-box">
       <div>
-        <div style="font-size:12px; font-weight:700; margin-bottom:2px;">PREFER THE TERMINAL?</div>
-        <div style="font-size:11px; color:var(--muted);">Run the exact same SKEW engine directly from your shell with live slash commands and background jobs.</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:2px;">Use SKEW from your terminal</div>
+        <div style="font-size:11.5px; color:var(--muted);">Same engine, live slash-command hints, file input/output, and background jobs via <code>/btw</code>.</div>
       </div>
       <code>skw</code>
     </section>
   </main>
 
   <footer>
-    <span>SKEW // Minimalist AI Text Humanizer</span>
-    <a href="/privacy">Data Handling &amp; Privacy →</a>
+    <span>SKEW // Zero-Retention AI Text Humanizer</span>
+    <div style="display:flex; gap:16px;">
+      <a href="/app">Open Dashboard</a>
+      <a href="/privacy">Data Handling &amp; Privacy</a>
+    </div>
   </footer>
+
+  <script>
+    const SAMPLE = "It is important to remember that in today's ever-evolving digital landscape, artificial intelligence plays a pivotal role in transforming modern workflows. Furthermore, this technology represents a constant challenge while laying the groundwork for new opportunities, allowing teams to optimize operations and ensuring faster outcomes.";
+    const inp = document.getElementById('landingInput');
+    const meta = document.getElementById('landingMeta');
+    const btnSample = document.getElementById('btnLoadSample');
+    const btnRun = document.getElementById('btnQuickRun');
+    const resBox = document.getElementById('landingResult');
+    const resFoot = document.getElementById('landingResultFoot');
+    const resScore = document.getElementById('landingScore');
+
+    inp.addEventListener('input', () => {
+      meta.innerText = inp.value.trim().length + ' chars · Heuristic engine';
+    });
+
+    btnSample.addEventListener('click', () => {
+      inp.value = SAMPLE;
+      meta.innerText = SAMPLE.length + ' chars · Heuristic engine';
+    });
+
+    btnRun.addEventListener('click', async () => {
+      const text = inp.value.trim();
+      if (!text) { inp.value = SAMPLE; }
+      const targetText = inp.value.trim();
+      btnRun.disabled = true;
+      btnRun.innerText = 'PROCESSING...';
+      try {
+        const r = await fetch('/api/humanize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: targetText, provider: 'heuristic', mode: 'natural', aggression: 'medium' })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Error');
+        resBox.style.display = 'block';
+        resBox.innerText = data.humanizedText;
+        resFoot.style.display = 'flex';
+        const score = data.detection?.humanScore ?? '--';
+        resScore.innerText = 'Local pre-check: ' + score + '% human-like';
+      } catch (e) {
+        resBox.style.display = 'block';
+        resBox.innerText = 'Error: ' + e.message;
+      } finally {
+        btnRun.disabled = false;
+        btnRun.innerText = 'HUMANIZE NOW';
+      }
+    });
+  </script>
 </body>
 </html>`;
 }

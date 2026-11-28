@@ -835,7 +835,8 @@ function sculptCadenceAndBurstiness(
       const w2 = next.split(/\s+/).filter(Boolean).length;
       if (w1 >= 6 && w1 <= 13 && w2 >= 6 && w2 <= 13 && !curr.endsWith('?') && !curr.endsWith('!') && prng.next() > 0.45) {
         const clean1 = curr.replace(/[.]+$/, '').trim();
-        const lower2 = next.charAt(0).toLowerCase() + next.slice(1);
+        const isAcronym = /^[A-Z]{2,}\b/.test(next);
+        const lower2 = isAcronym ? next : next.charAt(0).toLowerCase() + next.slice(1);
         const joiner = lang === 'it'
           ? prng.pick(['; ', ', e '])
           : prng.pick(['; ', ', and ']);

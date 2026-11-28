@@ -1185,7 +1185,7 @@ export function renderDashboardHTML(): string {
   </main>
 
   <footer style="border-top:1px solid var(--border); background:var(--surface); padding:8px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11px; color:var(--muted);">
-    <span>SKEW // Zero-Retention Text Processing · Local Pre-Check Estimates Only</span>
+    <span style="letter-spacing:2px; opacity:0.55;" title="Try the arrows">↑ ↑ ↓ ↓ → ← → ←</span>
     <a href="/privacy" style="color:var(--accent); text-decoration:none; font-weight:600;">Data Handling &amp; Privacy →</a>
   </footer>
 
@@ -1866,6 +1866,7 @@ export function renderDashboardHTML(): string {
       showToast('Engine configuration saved');
     });
   </script>
+  ${getGravityEasterEggScript('.panel, .action-bar, header, footer')}
 </body>
 </html>`;
 }
@@ -2012,6 +2013,119 @@ export function renderPrivacyHTML(): string {
   <footer>SKEW // Minimalist AI Text Humanizer · Zero-Retention Architecture</footer>
 </body>
 </html>`;
+}
+
+function getGravityEasterEggScript(selector: string): string {
+  return `<script>
+    (function() {
+      const seq = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowRight','ArrowLeft','ArrowRight','ArrowLeft'];
+      let idx = 0;
+      let active = false;
+
+      window.addEventListener('keydown', (e) => {
+        if (active) {
+          if (e.key === 'Escape') location.reload();
+          return;
+        }
+        if (e.key === seq[idx]) {
+          idx++;
+          if (idx === seq.length) {
+            idx = 0;
+            startGravity();
+          }
+        } else {
+          idx = e.key === seq[0] ? 1 : 0;
+        }
+      });
+
+      function startGravity() {
+        active = true;
+        const els = Array.from(document.querySelectorAll(${JSON.stringify(selector)}));
+        const bodies = els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            el,
+            x: r.left,
+            y: r.top,
+            w: r.width,
+            h: r.height,
+            vx: (Math.random() - 0.5) * 6,
+            vy: (Math.random() - 0.5) * 2,
+            rot: 0,
+            vrot: (Math.random() - 0.5) * 0.08,
+            dragging: false
+          };
+        });
+
+        bodies.forEach((b) => {
+          b.el.style.position = 'fixed';
+          b.el.style.left = '0px';
+          b.el.style.top = '0px';
+          b.el.style.width = b.w + 'px';
+          b.el.style.height = b.h + 'px';
+          b.el.style.margin = '0';
+          b.el.style.zIndex = '999';
+          b.el.style.cursor = 'grab';
+          b.el.addEventListener('mousedown', (ev) => {
+            b.dragging = true;
+            b.vx = 0; b.vy = 0;
+            const ox = ev.clientX - b.x;
+            const oy = ev.clientY - b.y;
+            const onMove = (m) => {
+              b.vx = (m.clientX - ox - b.x) * 0.4;
+              b.vy = (m.clientY - oy - b.y) * 0.4;
+              b.x = m.clientX - ox;
+              b.y = m.clientY - oy;
+            };
+            const onUp = () => {
+              b.dragging = false;
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onUp);
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+          });
+        });
+
+        const resetBtn = document.createElement('button');
+        resetBtn.innerText = 'RESET GRAVITY [ESC]';
+        resetBtn.style.cssText = 'position:fixed;top:14px;right:14px;z-index:2000;background:#88c0d0;color:#242933;border:none;border-radius:10px;padding:8px 14px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;';
+        resetBtn.onclick = () => location.reload();
+        document.body.appendChild(resetBtn);
+
+        function step() {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          for (const b of bodies) {
+            if (b.dragging) {
+              b.el.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px) rotate(' + b.rot + 'rad)';
+              continue;
+            }
+            b.vy += 0.62;
+            b.x += b.vx;
+            b.y += b.vy;
+            b.rot += b.vrot;
+            b.vx *= 0.992;
+            b.vrot *= 0.985;
+
+            if (b.y + b.h > vh) {
+              b.y = vh - b.h;
+              b.vy *= -0.42;
+              b.vx *= 0.86;
+              b.vrot *= 0.7;
+              if (Math.abs(b.vy) < 1) b.vy = 0;
+            }
+            if (b.x < 0) { b.x = 0; b.vx *= -0.6; }
+            if (b.x + b.w > vw) { b.x = vw - b.w; b.vx *= -0.6; }
+
+            b.el.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px) rotate(' + b.rot + 'rad)';
+          }
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+    })();
+  </script>`;
 }
 
 export function renderLandingHTML(): string {
@@ -2306,17 +2420,11 @@ export function renderLandingHTML(): string {
   <main>
     <section class="hero-split">
       <div class="hero-left">
-        <div class="badge">ZERO-RETENTION · OFFLINE &amp; CLOUD</div>
         <h1>Make your writing sound human again.</h1>
-        <p class="hero-desc">SKEW rewrites stiff, robotic drafts into clear and natural prose while keeping your original meaning intact. You can run it offline in milliseconds with our local rules engine, or connect Ollama, Cloudflare AI, Groq, or Gemini whenever you need a neural model. Nothing is saved on our servers.</p>
+        <p class="hero-desc">SKEW rewrites stiff, robotic drafts into clear and natural prose while keeping your original meaning intact. Run it with local linguistic rules or connect Ollama, Cloudflare AI, Groq, or Gemini.</p>
         <div class="hero-actions">
           <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
           <a href="/privacy" class="btn-secondary">DATA &amp; PRIVACY</a>
-        </div>
-        <div class="trust-strip">
-          <span><b>✓</b> Instant offline rewrite</span>
-          <span><b>✓</b> English &amp; Italian</span>
-          <span><b>✓</b> No account required</span>
         </div>
       </div>
 
@@ -2347,21 +2455,17 @@ export function renderLandingHTML(): string {
     </div>
 
     <section id="how-it-works">
-      <div class="section-title">// WORKFLOW</div>
       <h2 class="section-heading">Built for clarity, not random synonym swaps.</h2>
       <div class="steps-grid">
         <div class="card">
-          <div class="card-tag">STEP 01</div>
           <h3>Paste your draft</h3>
           <p>Drop in an email, article, or note in English or Italian. SKEW flags repetitive clichés and uniform sentence lengths automatically.</p>
         </div>
         <div class="card">
-          <div class="card-tag">STEP 02</div>
           <h3>Restructure rhythm &amp; phrasing</h3>
           <p>Break 3-item AI lists, invert cause-effect clauses, vary sentence lengths, and keep your original facts and grammar intact.</p>
         </div>
         <div class="card">
-          <div class="card-tag">STEP 03</div>
           <h3>Inspect diff &amp; verify</h3>
           <p>Review word-by-word changes, check the local stylistic pre-check or Hugging Face RoBERTa score, then open Copyleaks or GPTZero in 1 click.</p>
         </div>
@@ -2369,21 +2473,17 @@ export function renderLandingHTML(): string {
     </section>
 
     <section id="engines">
-      <div class="section-title">// ENGINES</div>
       <h2 class="section-heading">Choose how your text is processed.</h2>
       <div class="steps-grid">
         <div class="card">
-          <div class="card-tag">DEFAULT // OFFLINE</div>
           <h3>Heuristic NLP Engine</h3>
-          <p>Deterministic linguistic rules that run in milliseconds without touching an LLM, avoiding neural token-distribution fingerprints.</p>
+          <p>Deterministic linguistic rules that run in milliseconds without touching an LLM.</p>
         </div>
         <div class="card">
-          <div class="card-tag">LOCAL // PRIVATE</div>
           <h3>Ollama on Your Machine</h3>
-          <p>Point SKEW to your local Ollama server (<code>gemma2:9b</code>, <code>qwen2.5:7b</code>) so drafts never leave your computer.</p>
+          <p>Point SKEW to your local Ollama server (<code>gemma2:9b</code>, <code>qwen2.5:7b</code>) so drafts stay on your computer.</p>
         </div>
         <div class="card">
-          <div class="card-tag">CLOUD // OPTIONAL</div>
           <h3>Cloudflare, Groq &amp; Gemini</h3>
           <p>Switch to cloud LLMs anytime with your own API keys stored only in your browser.</p>
         </div>
@@ -2400,7 +2500,7 @@ export function renderLandingHTML(): string {
   </main>
 
   <footer>
-    <span>SKEW // Zero-Retention AI Text Humanizer</span>
+    <span style="letter-spacing:2px; opacity:0.65;" title="Try the arrows">↑ ↑ ↓ ↓ → ← → ←</span>
     <div style="display:flex; gap:16px;">
       <a href="/app">Open Dashboard</a>
       <a href="/privacy">Data Handling &amp; Privacy</a>
@@ -2454,6 +2554,7 @@ export function renderLandingHTML(): string {
       }
     });
   </script>
+  ${getGravityEasterEggScript('.panel, .action-bar, header, footer')}
 </body>
 </html>`;
 }

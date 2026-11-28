@@ -812,12 +812,27 @@ export function renderDashboardHTML(): string {
       }
       .btn-group {
         max-width: 100%;
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
         flex: 1 1 auto;
       }
-      .btn-group::-webkit-scrollbar { display: none; }
+      .btn-group button {
+        flex: 1;
+        text-align: center;
+        padding: 6px 6px;
+        font-size: 10px;
+      }
+      .tabs-scroll {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+      }
+      .tab-btn {
+        padding: 6px 4px;
+        font-size: 9.5px;
+        text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       .header-actions {
         margin-left: auto;
       }
@@ -846,7 +861,7 @@ export function renderDashboardHTML(): string {
         grid-template-columns: 1fr 1fr;
       }
       .provider-grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 1fr 1fr !important;
       }
       .action-bar {
         padding: 10px 12px;
@@ -927,6 +942,7 @@ export function renderDashboardHTML(): string {
 
       <div class="header-actions">
         <a href="/" class="btn-icon" style="text-decoration:none;" title="Home Menu">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           <span class="btn-label">HOME</span>
         </a>
         <a href="/privacy" class="btn-icon" style="text-decoration:none;" title="Data Handling &amp; Privacy">
@@ -1344,7 +1360,8 @@ export function renderDashboardHTML(): string {
     } catch {}
 
     function updatePill() {
-      document.getElementById('pillProviderLabel').innerText = (state.provider + ' (' + state.model + ')').toUpperCase();
+      const lbl = state.provider === 'heuristic' ? 'HEURISTIC (OFFLINE)' : (state.provider + ' (' + state.model + ')').toUpperCase();
+      document.getElementById('pillProviderLabel').innerText = lbl;
     }
     updatePill();
 
@@ -2483,7 +2500,16 @@ export function renderLandingHTML(): string {
       margin-bottom: 48px;
     }
     @media (max-width: 880px) {
-      .hero-split { grid-template-columns: 1fr; }
+      .hero-split { grid-template-columns: 1fr; gap: 20px; margin-bottom: 24px; }
+    }
+    @media (max-width: 640px) {
+      header { padding: 10px 16px; gap: 10px; }
+      .nav-links { gap: 10px; }
+      .btn-primary, .btn-secondary { padding: 9px 14px; font-size: 11px; }
+      main { padding: 24px 16px 32px; }
+      .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .hero-actions a { justify-content: center; text-align: center; }
+      footer { padding: 12px 16px; }
     }
     .hero-left {
       display: flex;

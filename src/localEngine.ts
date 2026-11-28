@@ -1098,16 +1098,46 @@ const EN_SYNONYMS: Record<string, string[]> = {
   necessarily: ['automatically', 'always']
 };
 
+const DOMAIN_SENSITIVE_TERMS = new Set([
+  // Italian technical/domain nouns
+  'sistema', 'modello', 'processi', 'tecnologia', 'sviluppo', 'implementazione', 'strategia', 'soluzione', 'soluzioni', 'strumento', 'strumenti',
+  // English technical/domain nouns
+  'system', 'framework', 'process', 'technology', 'implementation', 'performance', 'strategy', 'solution', 'solutions', 'approach'
+]);
+
+function isTechnicalOrSpecificContext(text: string): boolean {
+  // Detect acronyms/uppercase tokens, numbers/units, backticks, or technical/academic markers
+  if (/`[^`]+`|\b[A-Z]{2,}\b|\b\d+(?:\.\d+)?%?\b/.test(text)) return true;
+  return /\b(?:api|sdk|cpu|gpu|ram|llm|nlp|sql|http|json|server|database|algorithm|algoritmo|codice|software|hardware|kernel|architettura|architecture|neural|token|latency|latenza|compiler|runtime|protocol|protocollo|crittografia|encryption|query|endpoint)\b/i.test(text);
+}
+
+function isInsideQuotes(text: string, index: number): boolean {
+  let inDouble = false;
+  for (let i = 0; i < index; i++) {
+    if (text[i] === '"') inDouble = !inDouble;
+  }
+  return inDouble;
+}
+
 export function diversifyRepeatedWords(text: string, lang: 'it' | 'en', prng: SimplePRNG): string {
   const dict = lang === 'it' ? IT_SYNONYMS : EN_SYNONYMS;
   const counts = new Map<string, number>();
+  const technical = isTechnicalOrSpecificContext(text);
 
-  return text.replace(/\b(\p{L}{5,})\b/gu, (word) => {
+  return text.replace(/\b(\p{L}{5,})\b/gu, (word, _g, offset: number) => {
     const key = word.toLowerCase();
     const n = (counts.get(key) || 0) + 1;
     counts.set(key, n);
 
     if (n >= 2 && dict[key]) {
+      // Protect technical/domain nouns in technical contexts, quoted words, and mid-sentence proper nouns
+      if (technical && DOMAIN_SENSITIVE_TERMS.has(key)) return word;
+      if (isInsideQuotes(text, offset)) return word;
+      const prevChar = offset > 0 ? text[offset - 1] : '';
+      if (/^[A-Z\xC0-\xDF]/u.test(word) && prevChar === ' ' && offset > 2 && !/[.!?]\s$/.test(text.slice(offset - 2, offset))) {
+        return word;
+      }
+
       const replacement = prng.pick(dict[key]);
       if (/^[A-Z\xC0-\xDF]/u.test(word)) {
         return replacement.charAt(0).toUpperCase() + replacement.slice(1);
@@ -1310,14 +1340,17 @@ function applyFallbackHumanVariation(
     }
   }
 
-  // If still unchanged, allow 1st occurrence synonym swap from IT_SYNONYMS / EN_SYNONYMS
+  // If still unchanged, allow 1st occurrence synonym swap from IT_SYNONYMS / EN_SYNONYMS (respecting technical terms)
   if (out.trim() === text.trim()) {
     const dict = lang === 'it' ? IT_SYNONYMS : EN_SYNONYMS;
+    const technical = isTechnicalOrSpecificContext(out);
     let swapped = false;
-    out = out.replace(/\b(\p{L}{5,})\b/gu, (word) => {
+    out = out.replace(/\b(\p{L}{5,})\b/gu, (word, _g, offset: number) => {
       if (swapped) return word;
       const key = word.toLowerCase();
       if (dict[key]) {
+        if (technical && DOMAIN_SENSITIVE_TERMS.has(key)) return word;
+        if (isInsideQuotes(out, offset)) return word;
         swapped = true;
         const rep = prng.pick(dict[key]);
         return /^[A-Z\xC0-\xDF]/u.test(word) ? rep.charAt(0).toUpperCase() + rep.slice(1) : rep;

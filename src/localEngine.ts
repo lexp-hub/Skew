@@ -962,7 +962,7 @@ export function rewriteSyntacticPatterns(
     out = out
       .replace(/\bal fine di\b/giu, 'per')
       .replace(/\ba causa del fatto che\b/giu, 'dato che')
-      .replace(/\bè in grado di\b/giu, 'può')
+      .replace(/(?<!\p{L})è in grado di\b/giu, 'può')
       .replace(/\bsono in grado di\b/giu, 'possono');
 
     if (prng.next() > 0.45) {

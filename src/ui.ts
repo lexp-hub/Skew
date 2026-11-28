@@ -2437,9 +2437,6 @@ export function renderLandingHTML(): string {
       </svg>
     </a>
     <nav class="nav-links">
-      <a href="#how-it-works" class="nav-link">HOW IT WORKS</a>
-      <a href="#engines" class="nav-link">ENGINES</a>
-      <a href="#cli" class="nav-link">CLI</a>
       <a href="/privacy" class="nav-link">PRIVACY</a>
       <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
     </nav>
@@ -2476,52 +2473,10 @@ export function renderLandingHTML(): string {
       </div>
     </section>
 
-    <div class="wave-divider" style="margin: -12px 0 28px; opacity: 0.45; overflow: hidden; line-height: 0;">
-      <svg viewBox="0 0 1200 44" preserveAspectRatio="none" style="width:100%; height:26px;">
-        <path d="M0,22 C220,44 380,0 600,22 C820,44 980,0 1200,22" fill="none" stroke="#88c0d0" stroke-width="1.5"/>
-      </svg>
-    </div>
-
-    <section id="how-it-works">
-      <h2 class="section-heading">Built for clarity, not random synonym swaps.</h2>
-      <div class="steps-grid">
-        <div class="card">
-          <h3>Paste your draft</h3>
-          <p>Drop in an email, article, or note in English or Italian. SKEW flags repetitive clichés and uniform sentence lengths automatically.</p>
-        </div>
-        <div class="card">
-          <h3>Restructure rhythm &amp; phrasing</h3>
-          <p>Break 3-item AI lists, invert cause-effect clauses, vary sentence lengths, and keep your original facts and grammar intact.</p>
-        </div>
-        <div class="card">
-          <h3>Inspect diff &amp; verify</h3>
-          <p>Review word-by-word changes, check the local stylistic pre-check or Hugging Face RoBERTa score, then open Copyleaks or GPTZero in 1 click.</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="engines">
-      <h2 class="section-heading">Choose how your text is processed.</h2>
-      <div class="steps-grid">
-        <div class="card">
-          <h3>Heuristic NLP Engine</h3>
-          <p>Deterministic linguistic rules that run in milliseconds without touching an LLM.</p>
-        </div>
-        <div class="card">
-          <h3>Ollama on Your Machine</h3>
-          <p>Point SKEW to your local Ollama server (<code>gemma2:9b</code>, <code>qwen2.5:7b</code>) so drafts stay on your computer.</p>
-        </div>
-        <div class="card">
-          <h3>Cloudflare, Groq &amp; Gemini</h3>
-          <p>Switch to cloud LLMs anytime with your own API keys stored only in your browser.</p>
-        </div>
-      </div>
-    </section>
-
     <section id="cli" class="cli-box">
       <div>
-        <div style="font-size:13px; font-weight:700; margin-bottom:2px;">Use SKEW from your terminal</div>
-        <div style="font-size:11.5px; color:var(--muted);">Same engine, live slash-command hints, file input/output, and background jobs via <code>/btw</code>.</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:2px;">Terminal CLI</div>
+        <div style="font-size:11.5px; color:var(--muted);">Run SKEW directly from your shell.</div>
       </div>
       <code>skw</code>
     </section>
@@ -2582,7 +2537,7 @@ export function renderLandingHTML(): string {
       }
     });
   </script>
-  ${getGravityEasterEggScript('header, .hero-left, .demo-card, .wave-divider, .section-heading, .card, .cli-box, footer')}
+  ${getGravityEasterEggScript('header, .hero-left, .demo-card, .cli-box, footer')}
 </body>
 </html>`;
 }

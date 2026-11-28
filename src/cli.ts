@@ -21,7 +21,6 @@ import { autoRefineHumanize, processHumanizeRequest, HumanizeMode, AggressionLev
 import { analyzeTextMetrics } from './metrics';
 import { detectHumanity, detectHumanityHybrid, DetailedDetectorResult } from './detector';
 
-// Nord palette matching Ghostty / Arch Linux (#2e3440, #88c0d0, #eceff4, #4c566a, #bf616a, #ebcb8b, #81a1c1)
 const C = {
   reset: '\x1b[0m',
   bold: '\x1b[1m',

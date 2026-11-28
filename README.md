@@ -18,7 +18,7 @@
 
 ### Key Capabilities
 
-- **Copyleaks-Safe Heuristic Engine (Default)**: Deterministic linguistic rewriter (`src/localEngine.ts`) that runs in milliseconds without LLM token-distribution fingerprints—breaking 3-item tricolons, inverting cause-effect clauses, and preserving domain/technical nouns.
+- **Heuristic Engine (Default)**: Deterministic linguistic rewriter (`src/localEngine.ts`) running locally without LLM token-distribution fingerprints—breaking 3-item parallel lists, inverting cause-effect clauses, and preserving domain/technical nouns.
 - **Multi-Engine AI Support**: Connect **Ollama** (`http://localhost:11434`, e.g. `gemma2:9b`), **Cloudflare Workers AI**, **Groq**, **Gemini**, or **OpenRouter** with an automatic meaning-retention guard (`computeMeaningRetentionPenalty`) in `autoRefineHumanize`.
 - **Transparent Pre-Check + Optional Neural Detector**: Local stylistic audit (Burstiness, Lexical TTR, Cliché Heatmap) plus optional **Hugging Face RoBERTa** (`fakespot-ai/roberta-base-ai-text-detection-v1`) via `HF_TOKEN`, alongside 1-click links to Copyleaks (with 300-char minimum warning) and GPTZero.
 - **Web App & Terminal CLI**:

@@ -1,160 +1,109 @@
-# SKEW — ARCHITECTURE & TECHNICAL DOCUMENTATION
-# Textbook-style guide for anyone reading, maintaining, or extending the SKEW codebase.
+# SKEW — Technical Reference
 
-================================================================================
-TABLE OF CONTENTS
-================================================================================
-1. Why SKEW Exists (The Core Problem)
-2. Module Map (Where Everything Lives)
-3. Why the Heuristic Engine Is Default (vs. LLM Rewriting)
-4. Deep Dive: Heuristic Pipeline (`src/localEngine.ts` & `src/lexicon.ts`)
-5. Deep Dive: LLM Pipeline & Meaning-Retention Guard (`src/humanizer.ts`)
-6. Deep Dive: Hybrid Detector (`src/detector.ts`)
-7. Web Routes & UI Architecture (`src/index.ts` & `src/ui.ts`)
-8. Terminal CLI Architecture (`src/cli.ts`)
-9. HTTP API Reference
+## 1. System Architecture
 
-================================================================================
-1. WHY SKEW EXISTS (THE CORE PROBLEM)
-================================================================================
-Modern AI detectors (Copyleaks, GPTZero, ZeroGPT) do not just scan for cliché words like
-"delve" or "moreover". They use neural classifiers trained on:
-  a) Token probability distributions (how predictable each next word is to an LLM).
-  b) Rhetorical symmetry (3-item tricolon lists, "Not X but Y" contrasts, semicolons).
-  c) "AI-Polished" / "AI-Paraphrased" footprints (thesaurus swaps that raise register
-     unnaturally while leaving the exact sentence skeleton unchanged).
+SKEW consists of a shared core (`src/localEngine.ts`, `src/lexicon.ts`, `src/humanizer.ts`, `src/detector.ts`, `src/metrics.ts`) exposed through two entry points:
 
-Asking an LLM to "rewrite naturally" often fails against Copyleaks because the LLM still
-samples from an LLM token distribution and defaults to polished essay rhetoric. SKEW solves
-this with a dual architecture:
-  1. A fast, deterministic Heuristic Engine (`src/localEngine.ts`) as the default.
-  2. An optional LLM pipeline (`src/humanizer.ts`) guarded by meaning-retention checks.
+- **Cloudflare Worker (`src/index.ts`, `src/ui.ts`)**: serves the web routes (`/`, `/app`, `/privacy`) and JSON endpoints (`/api/humanize`, `/api/detect`, `/api/models`).
+- **Node.js CLI (`src/cli.ts`)**: bundled via `esbuild` to `.cli.mjs` and invoked via `skw` or `npm run cli`.
 
-================================================================================
-2. MODULE MAP (WHERE EVERYTHING LIVES)
-================================================================================
-- `src/index.ts`       -> Cloudflare Worker HTTP router (`/`, `/app`, `/privacy`, `/api/*`).
-- `src/localEngine.ts` -> Offline deterministic humanizer (syntax, cadence, grammar, guards).
-- `src/lexicon.ts`     -> Bilingual EN/IT cliché database, audit weights, and grammar metadata.
-- `src/humanizer.ts`   -> LLM prompt builder, multi-provider router, sanitizer, auto-refine loop.
-- `src/detector.ts`    -> Local stylistic pre-check + Hugging Face RoBERTa neural detector.
-- `src/metrics.ts`     -> Lightweight word/character/burstiness/TTR summary metrics.
-- `src/ui.ts`          -> Self-contained HTML/CSS/JS for `/`, `/app`, and `/privacy`.
-- `src/cli.ts`         -> Terminal interface (`skw`) sharing the exact same core engines.
+Both interfaces execute the same transformation and detection functions.
 
-================================================================================
-3. WHY THE HEURISTIC ENGINE IS DEFAULT (VS. LLM REWRITING)
-================================================================================
-In practice, neural detectors like Copyleaks flag LLM-rewritten text far more often than
-deterministically restructured text. By defaulting to `heuristic` (`precision-nlp-engine`):
-  - Latency is < 30 ms with zero API keys or rate limits.
-  - Original human/author vocabulary is preserved instead of regenerated from LLM softmax
-    probabilities.
-  - Cloud/local LLMs (`cf-ai`, `ollama`, `groq`, `gemini`, `openrouter`) remain one click
-    away in Settings (`[F2]` in Web UI, `/settings` in `skw`).
+---
 
-================================================================================
-4. DEEP DIVE: HEURISTIC PIPELINE (`src/localEngine.ts` & `src/lexicon.ts`)
-================================================================================
-Every paragraph passes through `runSingleLocalPass()` in `src/localEngine.ts`:
+## 2. Module Overview
 
-Step 1 — Syntactic Deconstruction (`rewriteSyntacticPatterns`):
-  - Unwraps rigid structures ("non si tratta solo di X, ma anche di Y", "it is not only
-    about X, but also about Y", trailing gerunds/participles like ", permettendo di...").
-  - Compresses wordy filler ("in order to" -> "to", "is able to" -> "can", "al fine di" ->
-    "per", "è in grado di" -> "può").
-  - Inverts occasional "X because Y." -> "Since Y, X." (guarded so adverbs like "simply",
-    "only", "just", "not" are never stranded at the end of a sentence).
+| File | Responsibility |
+| :--- | :--- |
+| `src/index.ts` | Worker `fetch` handler, CORS headers, route dispatching |
+| `src/localEngine.ts` | Deterministic linguistic transformations, cadence sculpting, grammar agreement |
+| `src/lexicon.ts` | EN/IT cliché patterns, replacement tables, audit weights, contrastive examples |
+| `src/humanizer.ts` | LLM prompt construction, provider HTTP clients, sanitization, auto-refine loop |
+| `src/detector.ts` | Local stylistic pre-check (`detectHumanity`) and Hugging Face RoBERTa integration |
+| `src/metrics.ts` | Word count, character count, reading time, and basic metric aggregation |
+| `src/ui.ts` | Embedded HTML/CSS/JS templates (`renderLandingHTML`, `renderDashboardHTML`, `renderPrivacyHTML`) |
+| `src/cli.ts` | Interactive REPL, raw-mode `/` autocomplete, background `/btw` job queue |
 
-Step 2 — Lexicon & Cliché Replacement (`ITALIAN_AI_LEXICON`, `ENGLISH_AI_LEXICON`, rules):
-  - Replaces known AI tropes while preserving gender/number agreement in Italian
-    (e.g., "un mosaico di" -> "una serie di", never plural "diverse" before singular nouns;
-    "approccio olistico" -> masculine "metodo integrato", never feminine "visione").
+---
 
-Step 3 — Cadence, Burstiness & Anti-Symmetry (`sculptCadenceAndBurstiness`):
-  - Runs on texts with >= 10 words (when aggression != 'light'), including 1-2 sentence texts.
-  - Splits long compound clauses (>= 12 words) and `while + -ing` clauses (>= 22 words).
-  - Merges uniform 6-13 word pairs (when >= 3 sentences exist), preserving ALL-CAPS acronyms.
-  - `asymPass`:
-    * Breaks 3-item tricolons (`A, B, and C` -> `A and B (plus C)`).
-    * Varies repetitive `And ...` / `E ...` sentence starters.
-    * Occasionally injects natural parenthetical asides or editorial quotes (~25% chance,
-      only before safe clause commas, never inside noun lists).
-    * Swaps formal semicolons (`; `) for colons or periods.
+## 3. Heuristic Engine (`src/localEngine.ts`)
 
-Step 4 — Context-Aware Synonym Diversification (`diversifyRepeatedWords`):
-  - Only diversifies repeated words (2nd+ occurrence) OR runs `applyFallbackHumanVariation`
-    when a short text (>= 4 words) would otherwise come back 100% unchanged.
-  - `isTechnicalOrSpecificContext()` + `DOMAIN_SENSITIVE_TERMS` protect technical/domain
-    nouns (`modello`, `sistema`, `framework`, `performance`, `system`, etc.), quoted text,
-    and mid-sentence proper nouns so technical accuracy is never corrupted.
+The default `heuristic` provider executes `localPrecisionHumanize(text, options)` paragraph by paragraph. Each paragraph is processed independently via `runSingleLocalPass(paragraph, lang, mode, aggression, prng)` in five stages:
 
-Step 5 — Grammar & Article Agreement (`fixGrammarAndArticles` in `applyStyleFormulas`):
-  - English: fixes `a` / `an` and `to + gerund` infinitive errors; preserves capitalization on
-    contractions (`They are` -> `They're`, never `they're`).
-  - Italian: fixes `un / uno / una / un'` and `il / lo / l'` around replaced nouns.
-  - Strips em dashes (`—` / `–`) and enforces sentence-start capitalization.
+### Stage 1: `rewriteSyntacticPatterns(text, lang, mode, prng)`
+- Unwraps paired rhetorical contrasts (`non si tratta solo di X, ma anche di Y`, `it is not only about X, but also about Y`).
+- Converts trailing participial clauses (`, permettendo di ...`, `, allowing ...`) into finite clauses.
+- Compresses verbose phrases (`in order to` -> `to`, `is able to` -> `can`, `al fine di` -> `per`, `è in grado di` -> `può`).
+- Inverts selected `X because Y.` / `X perché Y.` sentences into `Since Y, X.` / `Dato che Y, X.`, skipping sentences where `because` / `perché` is preceded by an adverbial modifier (`simply`, `only`, `just`, `not`, `solo`, `proprio`, `semplicemente`) to avoid stranding the modifier at the end of the clause.
 
-================================================================================
-5. DEEP DIVE: LLM PIPELINE & MEANING-RETENTION GUARD (`src/humanizer.ts`)
-================================================================================
-When an LLM provider is selected (`cf-ai`, `ollama`, `groq`, `gemini`, `openrouter`):
-  - `buildHumanizerSystemPrompt()` puts Meaning Preservation as Rule #1, explicitly bans
-    LLM tricolons, chiasmus, essay rhetoric, and em dashes (`—`).
-  - `sanitizeAndHarmonizeOutput()` strips chatter preambles, hallucinated definitions for
-    short inputs, markdown decorators, em dashes, and runs `diversifyRepeatedWords` on 18+
-    word outputs without re-running mechanical syntax rewrites on good LLM prose.
-  - `autoRefineHumanize()` runs up to 2–3 passes at controlled temperatures (0.75–0.85) and
-    applies `computeMeaningRetentionPenalty()` to reject candidates that truncate or drop
-    key content words just to game the local heuristic score.
+### Stage 2: Pattern & Lexicon Substitution
+Applies `ITALIAN_AI_LEXICON` / `ENGLISH_AI_LEXICON` (from `src/lexicon.ts`) followed by `ITALIAN_RULES` / `ENGLISH_RULES`. Replacements are selected pseudo-randomly via `SimplePRNG` according to the active `mode` (`natural`, `casual`, `academic`, `editorial`, `executive`), preserving sentence-initial capitalization.
 
-================================================================================
-6. DEEP DIVE: HYBRID DETECTOR (`src/detector.ts`)
-================================================================================
-1. Local Pre-Check (`detectHumanity`):
-   - Measures Burstiness (sentence length CV), Lexical Diversity (TTR + Hapax Legomena),
-     Starter Entropy, Cliché Density, and Uniformity Penalties.
-   - Produces per-sentence risk classification (`human`, `mixed`, `ai`) and actionable issues.
-   - Explicitly labeled as a local stylistic estimate (not a Copyleaks/GPTZero API response).
-2. Free Neural Detector (`detectWithHuggingFace` / `detectHumanityHybrid`):
-   - When `HF_TOKEN` is provided (in `.env` or browser settings), queries Hugging Face's
-     current Serverless Router (`https://router.huggingface.co/hf-inference/models/fakespot-ai/roberta-base-ai-text-detection-v1`).
-   - Gracefully falls back to the local pre-check if no token is present or if rate-limited.
+### Stage 3: `sculptCadenceAndBurstiness(sentences, lang, mode, aggression, prng)`
+Runs when `wordCount >= 10` and `aggression !== 'light'`:
+1. **Splitting**: splits compound sentences (`>= 12` words) on coordinating/causal conjunctions (`, e`, `, ma`, `, because`, `, but`, `; `) and splits long `while + -ing` clauses (`>= 22` words) when both resulting clauses meet minimum word thresholds.
+2. **Merging**: when at least 3 sentences exist, occasionally joins adjacent short sentences (6–13 words) with `; `, `, and `, or `, e `, preserving all-caps acronyms.
+3. **Asymmetry Pass (`asymPass`)**:
+   - Occasionally drops repetitive `And ` / `E ` sentence openers.
+   - Rewrites 3-item lists (`A, B, and C` / `A, B e C`) into asymmetric forms (`A and B (plus C)` / `A e B (oltre a C)`).
+   - Injects at most one parenthetical aside per paragraph on `>= 16`-word sentences before subordinate/prepositional commas (never inside noun lists).
+   - Occasionally adds quotation marks around one abstract term per paragraph and replaces `; ` with `: ` or `. `.
 
-================================================================================
-7. WEB ROUTES & UI ARCHITECTURE (`src/index.ts` & `src/ui.ts`)
-================================================================================
-- `/`             -> Minimalist 2-column Landing Menu (`renderLandingHTML`) with Quick Try
-                     demo, navigation to `/app`, and the Konami Gravity + SKEW JUMP easter egg.
-- `/app`          -> Full Workspace Dashboard (`renderDashboardHTML`) with Diff, Metrics,
-                     Local Pre-Check + RoBERTa Detector, Copyleaks 300-char minimum warning,
-                     and Engine Configuration modal (`[F2]`).
-- `/privacy`      -> Data Handling & Privacy documentation (`renderPrivacyHTML`).
-- Design Palette  -> Flat 3-color Nord theme (`#2e3440`, `#d8dee9`, `#88c0d0`) with soft
-                     rounded corners (`14px` / `10px` / `8px`).
+### Stage 4: `diversifyRepeatedWords` & `applyFallbackHumanVariation`
+- `diversifyRepeatedWords(text, lang, prng)` replaces the 2nd+ occurrence of generic repeated words from `IT_SYNONYMS` / `EN_SYNONYMS`.
+- `isTechnicalOrSpecificContext(text)` detects acronyms, numbers, backticks, or technical keywords; when active, words in `DOMAIN_SENSITIVE_TERMS` (`modello`, `sistema`, `framework`, `performance`, etc.) are skipped. Quoted words and mid-sentence proper nouns are also skipped.
+- If a paragraph (`>= 4` words) remains identical to its input after Stages 1–4, `applyFallbackHumanVariation` applies conservative adverb/connector substitutions so short inputs are still processed.
 
-================================================================================
-8. TERMINAL CLI ARCHITECTURE (`src/cli.ts`)
-================================================================================
-`skw` (bundled via `esbuild` from `src/cli.ts` to `.cli.mjs`) runs the exact same engines
-from any directory:
-  - Raw-mode slash-command autocomplete (`/` hints + underline + `Tab` completion).
-  - Commands: `/help`, `/settings`, `/mode`, `/aggr`, `/sample`, `/audit`, `/diff`,
-    `/repass`, `/copy`, `/file`, `/save`, `/btw` (background concurrent jobs), `/jobs`, `/bye`.
-  - Sets the terminal window/tab title via OSC 0 (`SKEW — <provider> (<model>)`).
+### Stage 5: `applyStyleFormulas` & `fixGrammarAndArticles`
+- Applies English contractions (`do not` -> `don't`, `they are` -> `they're`) while preserving initial capitalization (`They are` -> `They're`).
+- `fixGrammarAndArticles(text, lang)`:
+  - English: corrects `to + gerund` after infinitive triggers (`essential to dealing` -> `essential to deal`) and `a` / `an` before vowels or silent `h`.
+  - Italian: adjusts `un / uno / una / un'` and `il / lo / l'` according to the gender and initial letters of known nouns.
+- Strips em/en dashes (`—`, `–`), normalizes whitespace/punctuation, and capitalizes sentence starts.
 
-================================================================================
-9. HTTP API REFERENCE
-================================================================================
-POST /api/humanize
-  Body: { text, provider?, model?, apiKey?, hfToken?, ollamaBaseUrl?, mode?, aggression?,
-          temperature?, autoRefine? }
-  Returns: { success, humanizedText, originalMetrics, humanizedMetrics, originalDetection,
-             detection, iterations }
+When `aggression !== 'light'` and a paragraph has `>= 18` words, `localPrecisionHumanize` evaluates two independent seeds against the **original** paragraph (never chaining pass 2 onto pass 1's output) and keeps the higher-scoring result.
 
-POST /api/detect
-  Body: { text, hfToken? }
-  Returns: { success, detection } (includes `neuralDetector` if `HF_TOKEN` was provided)
+---
 
-GET /api/models
-  Returns available providers and model lists.
+## 4. LLM Pipeline (`src/humanizer.ts`)
+
+`processHumanizeRequest(payload, env)` handles `cf-ai`, `ollama`, `groq`, `gemini`, `openrouter`, `openai`, `anthropic`, and `custom` providers:
+
+1. **Short-input guard**: inputs `<= 6` words are checked against `findLexiconAlternative`; inputs `<= 3` words without a matching cliché are returned verbatim to prevent LLMs from generating dictionary definitions.
+2. **`buildHumanizerSystemPrompt(options, isItalian)`**: instructs the model to preserve all facts and meaning first, avoid 3-item parallel lists, symmetrical aphorisms, and em dashes, and output raw plain text.
+3. **`sanitizeAndHarmonizeOutput(rawText, isItalian, originalText, mode)`**: strips conversational preambles, definition hallucinations, trailing edit notes, markdown decorators, em dashes, and stubborn clichés, then calls `diversifyRepeatedWords` on outputs with `>= 18` words.
+4. **`autoRefineHumanize(payload, env)`**: runs up to `maxPasses` (default 2, max 3) at controlled temperatures (`0.75–0.85`). Each candidate is scored with `detectHumanity(candidateText).humanScore - computeMeaningRetentionPenalty(original, candidate)`. `computeMeaningRetentionPenalty` penalizes candidates whose word count drops below 65–75%, exceeds 145%, or loses key 6+ character content stems.
+
+---
+
+## 5. Detection Engine (`src/detector.ts`)
+
+### `detectHumanity(text)`
+Synchronous local pre-check computing:
+- `burstinessScore`: scaled coefficient of variation (`stdDev / avgSentenceLength`) of sentence word counts.
+- `lexicalDiversity`: Type-Token Ratio (`uniqueWords / wordCount`).
+- `perplexityScore`: weighted combination of Hapax Legomena ratio, sentence-starter entropy, and TTR.
+- `clichesDetected` & `uniformityPenalty`: matches against `ALL_AUDIT_CLICHES` and flags uniform sentence cadence (`stdDev < 2.8`) or telegraphic fragments (`<= 3` words).
+- Per-sentence classification (`human`, `mixed`, `ai`) with reason strings.
+
+### `detectWithHuggingFace(text, hfToken)` & `detectHumanityHybrid(text, hfToken)`
+When `hfToken` is provided, sends up to 1,800 characters to `https://router.huggingface.co/hf-inference/models/fakespot-ai/roberta-base-ai-text-detection-v1` (the legacy `api-inference.huggingface.co` endpoint is deprecated). Returns `neuralDetector: { available, provider, model, humanScore, aiScore, verdict }`, or `{ available: false, error }` without failing the request.
+
+---
+
+## 6. Web Routes & CLI (`src/index.ts`, `src/ui.ts`, `src/cli.ts`)
+
+### Web Routes
+- `GET /` -> `renderLandingHTML()` (menu, Quick Try box, navigation to `/app` and `/privacy`, arrow sequence `↑ ↑ ↓ ↓ → ← → ←` triggers gravity + `SKEW JUMP` canvas game).
+- `GET /app`, `GET /dashboard` -> `renderDashboardHTML()` (dual-pane editor, Diff, Metrics, Local Pre-Check + optional RoBERTa, Copyleaks 300-character minimum warning, Settings modal `[F2]`).
+- `GET /privacy` -> `renderPrivacyHTML()` (data handling and retention policy).
+
+### API Endpoints
+- `POST /api/humanize`: `{ text, provider?, model?, apiKey?, hfToken?, ollamaBaseUrl?, mode?, aggression?, temperature?, autoRefine? }` -> `{ success, humanizedText, originalMetrics, humanizedMetrics, originalDetection, detection, iterations }`.
+- `POST /api/detect`: `{ text, hfToken? }` -> `{ success, detection }`.
+- `GET /api/models`: returns configured providers and model identifiers.
+
+### CLI (`src/cli.ts`)
+- Flags: `--sample`, `--text "..."`, `--detect`, `--provider <p>`, `--model <m>`, `--mode <m>`, `--aggression <a>`, `--temp <n>`, `--no-refine`.
+- Interactive commands: `/help`, `/settings`, `/mode`, `/aggr`, `/sample`, `/audit`, `/diff`, `/repass`, `/copy`, `/file`, `/save`, `/btw`, `/jobs`, `/bye` / `/exit`.
+- Raw-mode TTY input renders live `/` command suggestions with `Tab` completion and stores settings in `~/.skew-cli.json`.

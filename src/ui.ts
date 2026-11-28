@@ -24,22 +24,22 @@ export function renderDashboardHTML(): string {
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     :root {
       --bg: #2e3440;
-      --surface: #242933;
+      --surface: #2e3440;
       --card: #3b4252;
       --card-hover: #434c5e;
-      --border: #4c566a;
-      --border-hover: #5e6a82;
+      --border: #434c5e;
+      --border-hover: #88c0d0;
       --accent: #88c0d0;
-      --accent-hover: #8fbcbb;
-      --accent-dim: rgba(136, 192, 208, 0.14);
-      --accent-text: #242933;
-      --text: #eceff4;
+      --accent-hover: #88c0d0;
+      --accent-dim: rgba(136, 192, 208, 0.12);
+      --accent-text: #2e3440;
+      --text: #d8dee9;
       --text-silver: #d8dee9;
-      --muted: #9aa5b8;
-      --danger: #bf616a;
-      --danger-bg: rgba(191, 97, 106, 0.16);
-      --warning: #ebcb8b;
-      --info: #81a1c1;
+      --muted: rgba(216, 222, 233, 0.6);
+      --danger: #d8dee9;
+      --danger-bg: rgba(216, 222, 233, 0.08);
+      --warning: #d8dee9;
+      --info: #88c0d0;
       --radius-lg: 14px;
       --radius-md: 10px;
       --radius-sm: 8px;
@@ -1886,13 +1886,13 @@ export function renderPrivacyHTML(): string {
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #2e3440;
-      --surface: #242933;
+      --surface: #2e3440;
       --card: #3b4252;
-      --border: #4c566a;
+      --border: #434c5e;
       --accent: #88c0d0;
-      --text: #eceff4;
+      --text: #d8dee9;
       --silver: #d8dee9;
-      --muted: #9aa5b8;
+      --muted: rgba(216, 222, 233, 0.6);
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
     body {
@@ -2176,23 +2176,20 @@ export function renderLandingHTML(): string {
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #2e3440;
-      --surface: #242933;
+      --surface: #2e3440;
       --card: #3b4252;
-      --border: #4c566a;
-      --border-hover: #5e6a82;
+      --border: #434c5e;
+      --border-hover: #88c0d0;
       --accent: #88c0d0;
-      --accent-hover: #8fbcbb;
-      --text: #eceff4;
+      --accent-hover: #88c0d0;
+      --text: #d8dee9;
       --silver: #d8dee9;
-      --muted: #9aa5b8;
+      --muted: rgba(216, 222, 233, 0.6);
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
     html { scroll-behavior: smooth; }
     body {
-      background:
-        radial-gradient(ellipse 80% 40% at 15% 0%, rgba(136, 192, 208, 0.08), transparent 60%),
-        radial-gradient(ellipse 60% 35% at 85% 15%, rgba(129, 161, 193, 0.07), transparent 60%),
-        var(--bg);
+      background: var(--bg);
       color: var(--text);
       font-family: var(--mono);
       min-height: 100vh;
@@ -2204,8 +2201,7 @@ export function renderLandingHTML(): string {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(36, 41, 51, 0.94);
-      backdrop-filter: blur(8px);
+      background: var(--bg);
       border-bottom: 1px solid var(--border);
       padding: 12px 28px;
       display: flex;
@@ -2319,13 +2315,12 @@ export function renderLandingHTML(): string {
     }
     .trust-strip span b { color: var(--accent); }
     .demo-card {
-      background: var(--surface);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
     }
     .demo-head {
       background: var(--card);

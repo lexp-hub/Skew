@@ -865,18 +865,26 @@ function sculptCadenceAndBurstiness(
     }
 
     // 3. Inject at most one natural conversational aside on a long sentence (>= 18 words)
-    // Only inject after a comma that introduces a clause/preposition (never inside a noun list like "customs, traditions")
+    // Mix commas and casual parentheses (humans use parentheses far more than paraphrasers)
     const sWordCount = s.split(/\s+/).filter(Boolean).length;
     if (sWordCount >= 18 && idx % 3 === 1 && prng.next() > 0.5) {
+      const useParens = prng.next() > 0.5;
       const aside = lang === 'en'
-        ? prng.pick([', in practice,', ', to be fair,', ', honestly,'])
-        : prng.pick([', in pratica,', ', tutto sommato,', ', a ben vedere,']);
+        ? (useParens ? prng.pick([' (in practice)', ' (at least mostly)', ' (to be fair)']) : prng.pick([', in practice,', ', to be fair,', ', honestly,']))
+        : (useParens ? prng.pick([' (in pratica)', ' (almeno in parte)', ' (tutto sommato)']) : prng.pick([', in pratica,', ', tutto sommato,', ', a ben vedere,']));
       const clauseComma = lang === 'en'
         ? /,\s+(?=(?:which|while|though|even|yet|in|for|with|when|because|if)\b)/i
         : /,\s+(?=(?:che|mentre|anche|per|con|quando|se|dove)\b)/i;
       if (clauseComma.test(s)) {
-        s = s.replace(clauseComma, `${aside} `);
+        s = s.replace(clauseComma, useParens ? `${aside}, ` : `${aside} `);
       }
+    }
+
+    // 4. Irregular punctuation: occasionally swap a formal semicolon for a colon or period
+    if (s.includes('; ') && prng.next() > 0.5) {
+      s = s.replace(/;\s+([a-zàèéìòù])/i, (_, ch) =>
+        prng.next() > 0.5 ? `: ${ch}` : `. ${ch.toUpperCase()}`
+      );
     }
 
     return s;
@@ -949,6 +957,24 @@ export function rewriteSyntacticPatterns(
     if (mode !== 'academic') {
       out = out.replace(/(^|[.!?]\s+)(?:Tuttavia|Inoltre|Pertanto),\s+(\p{L})/gu, (_, p, ch) => `${p}${ch.toUpperCase()}`);
     }
+
+    // Compress wordy Italian filler & invert occasional cause-effect
+    out = out
+      .replace(/\bal fine di\b/giu, 'per')
+      .replace(/\ba causa del fatto che\b/giu, 'dato che')
+      .replace(/\bè in grado di\b/giu, 'può')
+      .replace(/\bsono in grado di\b/giu, 'possono');
+
+    if (prng.next() > 0.45) {
+      out = out.replace(
+        /(^|[.!?]\s+)([A-ZÀÈÉÌÒÙ][^.;!?]{10,65}?)\s+perché\s+([^.;!?]{8,65})\./gu,
+        (_, lead, effect, cause) => {
+          const eff = effect.trim().charAt(0).toLowerCase() + effect.trim().slice(1);
+          const cau = cause.trim();
+          return `${lead}Dato che ${cau}, ${eff}.`;
+        }
+      );
+    }
   } else {
     // English: unwrap "it is not only about X, but also about Y" cleanly
     out = out.replace(
@@ -958,6 +984,25 @@ export function rewriteSyntacticPatterns(
         `${x.trim().charAt(0).toUpperCase() + x.trim().slice(1)} alone isn't enough; ${y.trim()} matters too.`
       ])
     );
+
+    // English: compress wordy AI filler & invert occasional cause-effect
+    out = out
+      .replace(/\bin order to\b/gi, 'to')
+      .replace(/\bdue to the fact that\b/gi, 'since')
+      .replace(/\bis able to\b/gi, 'can')
+      .replace(/\bare able to\b/gi, 'can');
+
+    // Invert "X because Y." -> "Since Y, X." (only on clean single-clause sentences)
+    if (prng.next() > 0.45) {
+      out = out.replace(
+        /(^|[.!?]\s+)([A-Z][^.;!?]{10,65}?)\s+because\s+([^.;!?]{8,65})\./g,
+        (_, lead, effect, cause) => {
+          const eff = effect.trim().charAt(0).toLowerCase() + effect.trim().slice(1);
+          const cau = cause.trim();
+          return `${lead}Since ${cau}, ${eff}.`;
+        }
+      );
+    }
 
     // English: unwrap shallow trailing -ing riders
     out = out.replace(
@@ -1191,32 +1236,31 @@ function applyFallbackHumanVariation(
 
   const swaps: Array<[RegExp, string[]]> = lang === 'it'
     ? [
-        [/\bmolto\b/giu, ['davvero', 'parecchio', 'assai']],
-        [/\bperché\b/giu, ['dato che', 'siccome']],
-        [/\bquindi\b/giu, ['perciò', 'di conseguenza']],
-        [/\btuttavia\b/giu, ['però', 'eppure']],
-        [/\bspesso\b/giu, ['di frequente', 'molte volte']],
-        [/\bsolo\b/giu, ['soltanto', 'unicamente']],
-        [/\boggi\b/giu, ['attualmente', 'al giorno d\'oggi']],
-        [/\busare\b/giu, ['adoperare', 'impiegare']],
-        [/\bimportante\b/giu, ['rilevante', 'centrale']],
-        [/\bsemplice\b/giu, ['diretto', 'immediato']],
-        [/\bpiccoli\b/giu, ['ridotti', 'brevi']],
-        [/\bpiccolo\b/giu, ['ridotto', 'contenuto']],
+        [/\bmolto\b/giu, ['davvero', 'parecchio']],
+        [/\bperché\b/giu, ['dato che', 'visto che']],
+        [/\bquindi\b/giu, ['perciò', 'così']],
+        [/\btuttavia\b/giu, ['però', 'ma']],
+        [/\bspesso\b/giu, ['di frequente', 'spesse volte']],
+        [/\bsolo\b/giu, ['giusto', 'soltanto']],
+        [/\boggi\b/giu, ['adesso', 'di questi tempi']],
+        [/\bimportante\b/giu, ['centrale', 'rilevante']],
+        [/\bsemplice\b/giu, ['diretto', 'chiaro']],
+        [/\bpiccoli\b/giu, ['brevi', 'corti']],
+        [/\bpiccolo\b/giu, ['breve', 'corto']],
       ]
     : [
-        [/\bvery\b/gi, ['quite', 'pretty', 'remarkably']],
+        [/\bvery\b/gi, ['quite', 'pretty']],
         [/\bbecause\b/gi, ['since', 'as']],
-        [/\btherefore\b/gi, ['so', 'as a result']],
+        [/\btherefore\b/gi, ['so', 'which means']],
         [/\bhowever\b/gi, ['though', 'still']],
-        [/\boften\b/gi, ['frequently', 'usually']],
-        [/\bonly\b/gi, ['just', 'merely']],
+        [/\boften\b/gi, ['usually', 'a lot of the time']],
+        [/\bonly\b/gi, ['just']],
         [/\bcurrently\b/gi, ['right now', 'at the moment']],
-        [/\bimportant\b/gi, ['key', 'notable']],
-        [/\bsimple\b/gi, ['straightforward', 'direct']],
-        [/\bquickly\b/gi, ['fast', 'rapidly']],
-        [/\bmany\b/gi, ['several', 'plenty of']],
-        [/\bhelps\b/gi, ['lets', 'allows']],
+        [/\bimportant\b/gi, ['key', 'major']],
+        [/\bsimple\b/gi, ['plain', 'direct']],
+        [/\bquickly\b/gi, ['fast']],
+        [/\bmany\b/gi, ['plenty of', 'a lot of']],
+        [/\bhelps\b/gi, ['lets']],
       ];
 
   let changes = 0;

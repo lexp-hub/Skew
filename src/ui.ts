@@ -85,7 +85,7 @@ export function renderDashboardHTML(): string {
     header {
       background: var(--bg);
       border-bottom: 1px solid rgba(216, 222, 233, 0.08);
-      padding: 12px 24px;
+      padding: 12px clamp(24px, 3vw, 48px);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -214,11 +214,9 @@ export function renderDashboardHTML(): string {
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 12px 24px 16px;
+      padding: 12px clamp(24px, 3vw, 48px) 16px;
       gap: 12px;
-      max-width: 1700px;
       width: 100%;
-      margin: 0 auto;
     }
     .workspace {
       flex: 1;
@@ -2792,7 +2790,7 @@ export function renderLandingHTML(): string {
       z-index: 20;
       background: var(--bg);
       border-bottom: 1px solid rgba(216, 222, 233, 0.08);
-      padding: 12px 24px;
+      padding: 12px clamp(24px, 3vw, 48px);
       display: flex;
       justify-content: space-between;
       align-items: center;

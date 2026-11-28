@@ -758,8 +758,8 @@ function sculptCadenceAndBurstiness(
     const s = sentences[i];
     const words = s.split(/\s+/).filter(Boolean);
 
-    // If sentence is compound and longer than 15 words, split only on valid independent clauses
-    if (words.length >= 15 && (aggression === 'aggressive' || (aggression === 'medium' && prng.next() > 0.25))) {
+    // If sentence is compound and >= 12 words, split on valid independent clauses
+    if (words.length >= 12 && (aggression === 'aggressive' || (aggression === 'medium' && prng.next() > 0.25))) {
       let splitSuccess = false;
 
       if (lang === 'it') {
@@ -869,18 +869,16 @@ function sculptCadenceAndBurstiness(
     }
 
     // 2. Break rigid 3-item tricolon lists ("A, B, and C" -> "A and B (plus C)")
-    if (prng.next() > 0.35) {
-      if (lang === 'en') {
-        s = s.replace(
-          /\b([a-z]{3,18}),\s+([a-z]{3,18}),\s+and\s+([a-z]{3,18})\b/i,
-          (_, a, b, c) => prng.pick([`${a} and ${b} (plus ${c})`, `${a}, ${b}, and even ${c}`])
-        );
-      } else {
-        s = s.replace(
-          /\b([a-zàèéìòù]{3,18}),\s+([a-zàèéìòù]{3,18})\s+e\s+([a-zàèéìòù]{3,18})\b/i,
-          (_, a, b, c) => prng.pick([`${a} e ${b} (oltre a ${c})`, `${a}, ${b} e persino ${c}`])
-        );
-      }
+    if (lang === 'en') {
+      s = s.replace(
+        /\b([a-z]{3,18}),\s+([a-z]{3,18}),\s+and\s+([a-z]{3,18})\b/i,
+        (_, a, b, c) => prng.pick([`${a} and ${b} (plus ${c})`, `${a}, ${b}, and even ${c}`])
+      );
+    } else {
+      s = s.replace(
+        /\b([a-zàèéìòù]{3,18}),\s+([a-zàèéìòù]{3,18})\s+e\s+([a-zàèéìòù]{3,18})\b/i,
+        (_, a, b, c) => prng.pick([`${a} e ${b} (oltre a ${c})`, `${a}, ${b} e persino ${c}`])
+      );
     }
 
     // 3. Occasionally inject a natural parenthetical aside on a long sentence (>= 16 words)

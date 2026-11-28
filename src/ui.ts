@@ -2789,8 +2789,8 @@ export function renderLandingHTML(): string {
       top: 0;
       z-index: 20;
       background: var(--bg);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 28px;
+      border-bottom: 1px solid rgba(216, 222, 233, 0.08);
+      padding: 12px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -2814,16 +2814,16 @@ export function renderLandingHTML(): string {
       font-size: 12px;
       font-weight: 800;
       text-decoration: none;
-      border: 1px solid var(--accent);
-      border-radius: 10px;
+      border: none;
+      border-radius: 9999px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 8px;
       letter-spacing: 0.3px;
-      transition: background 0.18s ease, transform 0.15s ease;
+      transition: opacity 0.18s ease, transform 0.15s ease;
     }
-    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); transform: translateY(-1px); }
+    .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
     .btn-primary:disabled { opacity: 0.6; cursor: wait; transform: none; }
     .btn-secondary {
       background: var(--card);
@@ -2833,15 +2833,15 @@ export function renderLandingHTML(): string {
       font-size: 12px;
       font-weight: 700;
       text-decoration: none;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      border: none;
+      border-radius: 9999px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      transition: border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
     }
-    .btn-secondary:hover { border-color: var(--border-hover); color: var(--accent); transform: translateY(-1px); }
+    .btn-secondary:hover { background: #434c5e; color: var(--accent); transform: translateY(-1px); }
     main {
       max-width: 1140px;
       width: 100%;
@@ -2872,7 +2872,7 @@ export function renderLandingHTML(): string {
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 8px 4px;
+      padding: 8px 0;
     }
     .badge {
       display: inline-block;
@@ -2912,7 +2912,7 @@ export function renderLandingHTML(): string {
     .trust-strip span b { color: var(--accent); }
     .demo-card {
       background: var(--card);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(216, 222, 233, 0.08);
       border-radius: 14px;
       overflow: hidden;
       display: flex;
@@ -2920,20 +2920,20 @@ export function renderLandingHTML(): string {
     }
     .demo-head {
       background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
+      border-bottom: 1px solid rgba(216, 222, 233, 0.08);
+      padding: 10px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-size: 11px;
       font-weight: 700;
     }
-    .demo-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .demo-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
     .demo-textarea {
       width: 100%;
       min-height: 140px;
       background: var(--bg);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(216, 222, 233, 0.08);
       border-radius: 10px;
       color: var(--text);
       font-family: var(--mono);

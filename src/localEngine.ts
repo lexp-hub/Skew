@@ -797,6 +797,18 @@ function sculptCadenceAndBurstiness(
             splitPass.push(`${prefix}${p2}`);
             splitSuccess = true;
           }
+        } else if (words.length >= 22) {
+          // Split long "X while <verb>ing Y" sentences without comma
+          const whileMatch = s.match(/\s+while\s+([a-z]+ing\b.+)/i);
+          if (whileMatch && whileMatch.index !== undefined) {
+            const p1 = s.substring(0, whileMatch.index).trim();
+            const p2 = whileMatch[1].trim();
+            if (p1.split(/\s+/).length >= 7 && p2.split(/\s+/).length >= 6) {
+              splitPass.push(`${p1}.`);
+              splitPass.push(`At the same time, it ends up ${p2}`);
+              splitSuccess = true;
+            }
+          }
         }
       }
 
@@ -1039,7 +1051,12 @@ const IT_SYNONYMS: Record<string, string[]> = {
   innovazione: ['novità', 'cambiamento', 'progresso'],
   complessità: ['difficoltà', 'articolazione', 'nodi'],
   necessario: ['indispensabile', 'richiesto', 'opportuno'],
-  utilizzare: ['usare', 'adoperare', 'impiegare']
+  utilizzare: ['usare', 'adoperare', 'impiegare'],
+  sociale: ['collettivo', 'pubblico', 'civile'],
+  società: ['comunità', 'collettività', 'mondo moderno'],
+  progresso: ['avanzamento', 'crescita', 'evoluzione'],
+  pregiudizi: ['preconcetti', 'luoghi comuni', 'stereotipi'],
+  necessariamente: ['per forza', 'automaticamente']
 };
 
 const EN_SYNONYMS: Record<string, string[]> = {
@@ -1060,7 +1077,13 @@ const EN_SYNONYMS: Record<string, string[]> = {
   strategy: ['plan', 'playbook', 'tactic'],
   framework: ['structure', 'model', 'base'],
   performance: ['speed', 'output', 'behavior'],
-  essential: ['core', 'needed', 'vital']
+  essential: ['core', 'needed', 'vital'],
+  social: ['public', 'cultural', 'collective'],
+  society: ['the public', 'our culture', 'modern life'],
+  progressive: ['forward-thinking', 'modern', 'open-minded'],
+  necessarily: ['automatically', 'always'],
+  prejudices: ['biases', 'old assumptions', 'stereotypes'],
+  convictions: ['beliefs', 'views', 'assumptions']
 };
 
 export function diversifyRepeatedWords(text: string, lang: 'it' | 'en', prng: SimplePRNG): string {

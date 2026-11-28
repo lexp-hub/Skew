@@ -2040,6 +2040,22 @@ function getGravityEasterEggScript(selector: string): string {
 
       function startGravity() {
         active = true;
+
+        // Second Easter egg: pin .eg-stay words in mid-air before detaching parent blocks
+        const stayWords = Array.from(document.querySelectorAll('.eg-stay')).map((span) => {
+          const r = span.getBoundingClientRect();
+          const clone = document.createElement('span');
+          clone.innerText = span.textContent || '';
+          clone.style.cssText =
+            'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;z-index:1500;' +
+            'color:#88c0d0;font-weight:800;font-size:' + getComputedStyle(span).fontSize + ';' +
+            'font-family:inherit;pointer-events:none;text-shadow:0 0 14px rgba(136,192,208,0.45);' +
+            'transition:color 0.4s ease;';
+          span.style.visibility = 'hidden';
+          return clone;
+        });
+        stayWords.forEach((c) => document.body.appendChild(c));
+
         const els = Array.from(document.querySelectorAll(${JSON.stringify(selector)}));
         const bodies = els.map((el) => {
           const r = el.getBoundingClientRect();
@@ -2421,7 +2437,7 @@ export function renderLandingHTML(): string {
     <section class="hero-split">
       <div class="hero-left">
         <h1>Make your writing sound human again.</h1>
-        <p class="hero-desc">SKEW rewrites stiff, robotic drafts into clear and natural prose while keeping your original meaning intact. Run it with local linguistic rules or connect Ollama, Cloudflare AI, Groq, or Gemini.</p>
+        <p class="hero-desc">SKEW rewrites stiff drafts into clear prose. <span class="eg-stay">Machines</span> <span class="eg-stay">fall</span> for rigid templates, <span class="eg-stay">while</span> <span class="eg-stay">you</span> <span class="eg-stay">stay</span> <span class="eg-stay">human</span> <span class="eg-stay">above</span> <span class="eg-stay">the</span> <span class="eg-stay">noise.</span></p>
         <div class="hero-actions">
           <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
           <a href="/privacy" class="btn-secondary">DATA &amp; PRIVACY</a>

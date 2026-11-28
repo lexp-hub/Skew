@@ -778,6 +778,27 @@ export function renderDashboardHTML(): string {
       font-weight: 800;
     }
 
+    .mobile-only-btn { display: none; }
+    .mobile-drawer {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      margin-bottom: 8px;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mobile-drawer.open { display: flex; }
+    .mobile-drawer-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .mobile-drawer-row.three {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
     /* Mobile & Tablet Ergonomics */
     @media (max-width: 960px) {
       .workspace {
@@ -795,20 +816,33 @@ export function renderDashboardHTML(): string {
 
     @media (max-width: 640px) {
       header {
-        padding: 10px 12px;
-        gap: 8px;
+        padding: 8px 12px;
+        gap: 6px;
       }
       .brand {
-        width: 100%;
-        justify-content: space-between;
+        width: auto;
+        flex: 1;
       }
       .provider-pill {
-        max-width: 175px;
-        font-size: 10px;
+        max-width: 125px;
+        font-size: 9.5px;
+        padding: 4px 8px;
       }
       .nav-controls {
-        width: 100%;
+        width: auto;
         gap: 6px;
+      }
+      #aggressionGroup {
+        display: none;
+      }
+      #btnTestIt, #btnTestEn {
+        display: none;
+      }
+      .mobile-only-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
       }
       .btn-group {
         max-width: 100%;
@@ -852,10 +886,10 @@ export function renderDashboardHTML(): string {
         font-size: 9.5px;
       }
       .editor-container, textarea {
-        min-height: 150px;
+        min-height: 170px;
       }
       #outputText:placeholder-shown {
-        min-height: 96px;
+        min-height: 120px;
       }
       #btnDownload {
         display: none;
@@ -873,28 +907,24 @@ export function renderDashboardHTML(): string {
         position: sticky;
         bottom: 8px;
         z-index: 40;
-        padding: 8px 10px;
+        padding: 8px;
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
+        grid-template-columns: auto 1fr;
+        gap: 8px;
         background: var(--card);
         border-color: var(--border-hover);
       }
-      .shortcut-hint { display: none; }
-      .action-left, .action-right {
-        display: contents;
+      .shortcut-hint, .action-left, #btnVerifyScan {
+        display: none;
       }
-      #btnToggleAutoRefine, #btnVerifyScan, #btnRepass {
-        width: 100%;
-        justify-content: center;
-        padding: 7px 6px;
-        font-size: 10px;
+      .action-right {
+        display: contents;
       }
       #btnRepass {
         grid-column: 1 / -1;
+        justify-content: center;
       }
       .btn-humanize {
-        grid-column: 1 / -1;
         width: 100%;
         padding: 11px 14px;
         font-size: 12px;
@@ -1177,6 +1207,24 @@ export function renderDashboardHTML(): string {
       </div>
     </div>
 
+    <!-- Mobile Collapsible Options Drawer -->
+    <div class="mobile-drawer" id="mobileOptionsDrawer">
+      <div class="mobile-drawer-row three" id="mobAggressionRow">
+        <button class="tag-sm" data-mob-agg="light">LIGHT</button>
+        <button class="tag-sm btn-toggle-active" data-mob-agg="medium">BALANCED</button>
+        <button class="tag-sm" data-mob-agg="aggressive">DEEP</button>
+      </div>
+      <div class="mobile-drawer-row">
+        <button class="tag-sm btn-toggle-active" id="mobAutoRefine">AUTO-REFINE: ON</button>
+        <button class="tag-sm" id="mobDetectorAudit">DETECTOR AUDIT</button>
+      </div>
+      <div class="mobile-drawer-row three">
+        <button class="tag-sm" id="mobSampleIt">SAMPLE IT</button>
+        <button class="tag-sm" id="mobSampleEn">SAMPLE EN</button>
+        <button class="tag-sm" id="mobExport">EXPORT .MD</button>
+      </div>
+    </div>
+
     <!-- Action Bar -->
     <div class="action-bar">
       <div class="action-left">
@@ -1187,6 +1235,10 @@ export function renderDashboardHTML(): string {
         </button>
       </div>
       <div class="action-right">
+        <button class="tag-sm mobile-only-btn" id="btnMobileOptions" style="padding:10px 12px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          <span>OPTIONS</span>
+        </button>
         <button class="tag-sm" id="btnRepass" style="display:none; padding:9px 14px;">RE-PASS</button>
         <button class="tag-sm btn-scan" id="btnVerifyScan">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -1360,7 +1412,7 @@ export function renderDashboardHTML(): string {
     } catch {}
 
     function updatePill() {
-      const lbl = state.provider === 'heuristic' ? 'HEURISTIC (OFFLINE)' : (state.provider + ' (' + state.model + ')').toUpperCase();
+      const lbl = state.provider === 'heuristic' ? 'HEURISTIC' : (state.provider + ' (' + state.model + ')').toUpperCase();
       document.getElementById('pillProviderLabel').innerText = lbl;
     }
     updatePill();
@@ -1628,6 +1680,50 @@ export function renderDashboardHTML(): string {
         if (lbl) lbl.innerText = state.autoRefine ? 'AUTO-REFINE: ON' : 'AUTO-REFINE: OFF';
       });
     }
+
+    // Mobile collapsible drawer bindings
+    const mobDrawer = document.getElementById('mobileOptionsDrawer');
+    const btnMobOptions = document.getElementById('btnMobileOptions');
+    if (btnMobOptions && mobDrawer) {
+      btnMobOptions.addEventListener('click', () => {
+        const isOpen = mobDrawer.classList.toggle('open');
+        btnMobOptions.classList.toggle('btn-toggle-active', isOpen);
+      });
+    }
+    document.querySelectorAll('[data-mob-agg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const agg = btn.getAttribute('data-mob-agg');
+        state.aggression = agg;
+        document.querySelectorAll('#aggressionGroup button').forEach(b => b.classList.toggle('active', b.getAttribute('data-agg') === agg));
+        document.querySelectorAll('[data-mob-agg]').forEach(b => b.classList.toggle('btn-toggle-active', b.getAttribute('data-mob-agg') === agg));
+      });
+    });
+    const mobAutoRefine = document.getElementById('mobAutoRefine');
+    if (mobAutoRefine) {
+      mobAutoRefine.addEventListener('click', () => {
+        document.getElementById('btnToggleAutoRefine').click();
+        mobAutoRefine.classList.toggle('btn-toggle-active', state.autoRefine);
+        mobAutoRefine.innerText = state.autoRefine ? 'AUTO-REFINE: ON' : 'AUTO-REFINE: OFF';
+      });
+    }
+    document.getElementById('mobDetectorAudit')?.addEventListener('click', () => {
+      mobDrawer?.classList.remove('open');
+      btnMobOptions?.classList.remove('btn-toggle-active');
+      document.getElementById('btnVerifyScan').click();
+    });
+    document.getElementById('mobSampleIt')?.addEventListener('click', () => {
+      document.getElementById('btnTestIt').click();
+      mobDrawer?.classList.remove('open');
+      btnMobOptions?.classList.remove('btn-toggle-active');
+    });
+    document.getElementById('mobSampleEn')?.addEventListener('click', () => {
+      document.getElementById('btnTestEn').click();
+      mobDrawer?.classList.remove('open');
+      btnMobOptions?.classList.remove('btn-toggle-active');
+    });
+    document.getElementById('mobExport')?.addEventListener('click', () => {
+      document.getElementById('btnDownload').click();
+    });
 
     // Sample buttons
     document.getElementById('btnTestIt').addEventListener('click', () => { inputText.value = SAMPLE_IT; updateInputStats(); });

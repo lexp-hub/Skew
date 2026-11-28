@@ -1,5 +1,8 @@
 /**
  * SKEW - Cloudflare Worker Entry Point
+ *
+ * Routes web traffic (/, /app, /privacy) and JSON API endpoints (/api/humanize, /api/detect, /api/models).
+ * See DOCUMENTATION.md §7 (Web Routes) and §9 (HTTP API Reference) for full details.
  */
 
 import { renderDashboardHTML, renderLandingHTML, renderPrivacyHTML } from './ui';

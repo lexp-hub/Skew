@@ -1,249 +1,160 @@
 # SKEW — ARCHITECTURE & TECHNICAL DOCUMENTATION
-# Minimalist, privacy-first AI text humanizer & humanity detector running natively on Cloudflare Workers.
+# Textbook-style guide for anyone reading, maintaining, or extending the SKEW codebase.
 
 ================================================================================
 TABLE OF CONTENTS
 ================================================================================
-1. High-Level Overview
-2. Core Pipeline
-3. Models & Provider Strategy
-4. Wikipedia / Blader 26 Patterns Implementation
-5. SaaS & Tech Brochure Cliché Demolition
-6. Built-in AI Detector & Sentence Heatmap
-7. Precision Offline Heuristic Engine
-8. API Reference
-9. Deployment & Configuration
+1. Why SKEW Exists (The Core Problem)
+2. Module Map (Where Everything Lives)
+3. Why the Heuristic Engine Is Default (vs. LLM Rewriting)
+4. Deep Dive: Heuristic Pipeline (`src/localEngine.ts` & `src/lexicon.ts`)
+5. Deep Dive: LLM Pipeline & Meaning-Retention Guard (`src/humanizer.ts`)
+6. Deep Dive: Hybrid Detector (`src/detector.ts`)
+7. Web Routes & UI Architecture (`src/index.ts` & `src/ui.ts`)
+8. Terminal CLI Architecture (`src/cli.ts`)
+9. HTTP API Reference
 
 ================================================================================
-1. HIGH-LEVEL OVERVIEW
+1. WHY SKEW EXISTS (THE CORE PROBLEM)
 ================================================================================
-Skew is engineered to eliminate synthetic AI fingerprints from text and restore authentic,
-human editorial rhythm without altering technical accuracy or factual claims.
+Modern AI detectors (Copyleaks, GPTZero, ZeroGPT) do not just scan for cliché words like
+"delve" or "moreover". They use neural classifiers trained on:
+  a) Token probability distributions (how predictable each next word is to an LLM).
+  b) Rhetorical symmetry (3-item tricolon lists, "Not X but Y" contrasts, semicolons).
+  c) "AI-Polished" / "AI-Paraphrased" footprints (thesaurus swaps that raise register
+     unnaturally while leaving the exact sentence skeleton unchanged).
 
-Key Architecture Characteristics:
-- Single-worker Cloudflare runtime: zero node/express overhead, zero external dependencies.
-- Private Edge execution: prompts and texts processed directly on edge GPUs.
-- Dual-engine architecture:
-  * LLM-driven humanization with Mistral Small 3.1 24B / Llama 3.3 70B
-  * Offline heuristic NLP transformer running deterministically at 0 ms latency
-- Multi-layer AI detection engine with sentence-by-sentence classification.
-
-================================================================================
-2. CORE PIPELINE
-================================================================================
-When text is submitted to Skew, it passes through four distinct phases:
-
-[Input Text]
-      │
-      ▼
-┌────────────────────────────────────────────────────────┐
-│ Phase 1: Engine Transformation                         │
-│ • Cloudflare Workers AI (Mistral Small 3.1 24B default)│
-│ • System prompt injected with contrastive dictionary   │
-│ • Strict Wikipedia 26-tell and anti-marketing rules    │
-│ • (Or offline deterministic localEngine at 0 ms)       │
-└──────────────────────────┬─────────────────────────────┘
-                           │
-                           ▼
-┌────────────────────────────────────────────────────────┐
-│ Phase 2: Output Sanitizer & Anti-Chatter Stripper      │
-│ • Strips conversational preambles ("Ecco il testo:")   │
-│ • Removes post-rewrite bullet point explanation notes  │
-│ • Deterministic replacement of stubborn cliches        │
-└──────────────────────────┬─────────────────────────────┘
-                           │
-                           ▼
-┌────────────────────────────────────────────────────────┐
-│ Phase 3: Cadence & Style Polish                        │
-│ • Harmonizes sentence variety (22-35 word complex vs   │
-│   7-12 word direct, bans 1-2 word artificial staccato) │
-│ • Preserves technical precision and grammatical gender │
-└──────────────────────────┬─────────────────────────────┘
-                           │
-                           ▼
-┌────────────────────────────────────────────────────────┐
-│ Phase 4: Verification & Metrics Audit                  │
-│ • Evaluates Burstiness (Sentence Length CV)            │
-│ • Evaluates Lexical Diversity (Type-Token Ratio)       │
-│ • Computes AI Detector probability & Sentence Heatmap  │
-└────────────────────────────────────────────────────────┘
+Asking an LLM to "rewrite naturally" often fails against Copyleaks because the LLM still
+samples from an LLM token distribution and defaults to polished essay rhetoric. SKEW solves
+this with a dual architecture:
+  1. A fast, deterministic Heuristic Engine (`src/localEngine.ts`) as the default.
+  2. An optional LLM pipeline (`src/humanizer.ts`) guarded by meaning-retention checks.
 
 ================================================================================
-3. MODELS & PROVIDER STRATEGY
+2. MODULE MAP (WHERE EVERYTHING LIVES)
 ================================================================================
-Default Model:
-- `@cf/mistralai/mistral-small-3.1-24b-instruct`
-  Why: Highest natural fluency for European & Romance languages (Italian, English,
-  French, Spanish). Generates organic cadence without foreign slogans or synthetic
-  staccato fragments.
-
-Alternative Edge Models Available:
-- `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (Meta flagship 70B, strong reasoning)
-- `@cf/meta/llama-4-scout-17b-16e-instruct` (Fast MoE architecture)
-- `@cf/qwen/qwen2.5-coder-32b-instruct` (Specialized in technical & software engineering prose)
-- `@cf/qwen/qwen3.8-27b`
-- `@cf/openai/gpt-oss-120b`
-
-External Providers Supported via Settings [F2]:
-- Groq (`llama-3.3-70b-versatile`)
-- Ollama (`http://localhost:11434`, local offline LLM)
-- OpenRouter, OpenAI (`gpt-4o-mini`), Anthropic (`claude-3-5-haiku`), Gemini (`gemini-2.0-flash`)
+- `src/index.ts`       -> Cloudflare Worker HTTP router (`/`, `/app`, `/privacy`, `/api/*`).
+- `src/localEngine.ts` -> Offline deterministic humanizer (syntax, cadence, grammar, guards).
+- `src/lexicon.ts`     -> Bilingual EN/IT cliché database, audit weights, and grammar metadata.
+- `src/humanizer.ts`   -> LLM prompt builder, multi-provider router, sanitizer, auto-refine loop.
+- `src/detector.ts`    -> Local stylistic pre-check + Hugging Face RoBERTa neural detector.
+- `src/metrics.ts`     -> Lightweight word/character/burstiness/TTR summary metrics.
+- `src/ui.ts`          -> Self-contained HTML/CSS/JS for `/`, `/app`, and `/privacy`.
+- `src/cli.ts`         -> Terminal interface (`skw`) sharing the exact same core engines.
 
 ================================================================================
-4. WIKIPEDIA / BLADER 26 PATTERNS IMPLEMENTATION
+3. WHY THE HEURISTIC ENGINE IS DEFAULT (VS. LLM REWRITING)
 ================================================================================
-Based on Wikipedia's editorial essay "Signs of AI writing" (blader/humanizer):
-
-1. §1 Not X but Y:
-   Formulaic rhetorical opposition ("non solo X, ma anche Y" / "It's not just X, it's Y").
-   Replaced with direct declarative statements.
-
-2. §2, §4 Staged Telegrams & One-Line Closers:
-   Bans artificial chopped fragments ("Code complexity hits hard.", "La chiave? La modularità.").
-   Enforces complete, cohesive thoughts.
-
-3. §15 Shallow -ing Riders:
-   Trailing participles bolted onto facts to fake depth ("..., minimizzando il rischio",
-   "..., laying the groundwork for", "..., ponendo le basi per").
-   Transformed into coordinated clauses or direct consequences.
-
-4. §12, §13, §18 Inflated Significance & Verb Evasions:
-   Replaces periphrastic evasions ("rappresenta una sfida" -> "è una sfida",
-   "stands as a testament" -> "proves that").
-   Bans robotic buzzwords ("inoltre", "in conclusione", "tassello essenziale", "delve").
-
-5. §6 Forced Triads:
-   Prevents grouping concepts or adjectives into artificial groups of three.
+In practice, neural detectors like Copyleaks flag LLM-rewritten text far more often than
+deterministically restructured text. By defaulting to `heuristic` (`precision-nlp-engine`):
+  - Latency is < 30 ms with zero API keys or rate limits.
+  - Original human/author vocabulary is preserved instead of regenerated from LLM softmax
+    probabilities.
+  - Cloud/local LLMs (`cf-ai`, `ollama`, `groq`, `gemini`, `openrouter`) remain one click
+    away in Settings (`[F2]` in Web UI, `/settings` in `skw`).
 
 ================================================================================
-5. SAAS & TECH BROCHURE CLICHÉ DEMOLITION
+4. DEEP DIVE: HEURISTIC PIPELINE (`src/localEngine.ts` & `src/lexicon.ts`)
 ================================================================================
-Dismantles the robotic "Feature → Positive Adjective → Generic Benefit" copywriting trope:
+Every paragraph passes through `runSingleLocalPass()` in `src/localEngine.ts`:
 
-- "fondersi perfettamente nel flusso di lavoro"
-  -> "integrarsi nel lavoro quotidiano" / "lavorare nel proprio ambiente"
-- "architettura snella / reattività istantanea"
-  -> "struttura leggera" / "risposta immediata" (avoids absolute claims like "senza latenza")
-- "interfaccia pulita e intuitiva"
-  -> "I comandi sono subito a portata di mano" / "interfaccia essenziale"
-- "con un semplice clic"
-  -> "rapide" / "subito" / "con un solo comando"
-- "permettendo di monitorare / consentendo di gestire"
-  -> ", così controlli" / "e permettono di organizzare"
-- "assicura uniformità in ogni sessione"
-  -> "mantiene allineato e coerente lo stato dell'applicazione"
-  (replaces vague semantic plausibility with exact engineering precision)
+Step 1 — Syntactic Deconstruction (`rewriteSyntacticPatterns`):
+  - Unwraps rigid structures ("non si tratta solo di X, ma anche di Y", "it is not only
+    about X, but also about Y", trailing gerunds/participles like ", permettendo di...").
+  - Compresses wordy filler ("in order to" -> "to", "is able to" -> "can", "al fine di" ->
+    "per", "è in grado di" -> "può").
+  - Inverts occasional "X because Y." -> "Since Y, X." (guarded so adverbs like "simply",
+    "only", "just", "not" are never stranded at the end of a sentence).
 
-=================================================================================
-6. ENSEMBLE AI DETECTOR & 5-MODEL CONSENSUS BENCHMARKING
-================================================================================
-Located in `src/detector.ts`:
-Evaluates text across 5 distinct detection architectures and computes the global consensus mean:
-1. GPTZero Model:
-   Perplexity (syntactic entropy & word transition unpredictability) and Burstiness (sentence CV).
-2. Copyleaks Model:
-   Lexical repetition, Type-Token Ratio (TTR), and regular n-gram distributions.
-3. Turnitin / Originality Model:
-   Stylistic uniformity, robotic cadence clustering, and passive AI constructions.
-4. Sapling Model:
-   Token probability distributions, Hapax Legomena ratio, and transition entropy.
-5. Zero-Shot / Binoculars & Wikipedia Standards Model:
-   26 structural Wikipedia AI signals (shallow -ing riders, "Not X but Y", generic SaaS brochure tropes).
+Step 2 — Lexicon & Cliché Replacement (`ITALIAN_AI_LEXICON`, `ENGLISH_AI_LEXICON`, rules):
+  - Replaces known AI tropes while preserving gender/number agreement in Italian
+    (e.g., "un mosaico di" -> "una serie di", never plural "diverse" before singular nouns;
+    "approccio olistico" -> masculine "metodo integrato", never feminine "visione").
 
-- Global Consensus Score (Ensemble Mean):
-  `humanScore = round((gptZero + copyleaks + turnitin + sapling + zeroShot) / 5)`
-- Sentence-by-Sentence Heatmap:
-  Each sentence is evaluated independently:
-  * 🟩 Human (<= 35% AI probability)
-  * 🟨 Mixed (36% - 64% AI probability)
-  * 🟥 AI (>= 65% AI probability with explicit reason tooltips)
+Step 3 — Cadence, Burstiness & Anti-Symmetry (`sculptCadenceAndBurstiness`):
+  - Runs on texts with >= 10 words (when aggression != 'light'), including 1-2 sentence texts.
+  - Splits long compound clauses (>= 12 words) and `while + -ing` clauses (>= 22 words).
+  - Merges uniform 6-13 word pairs (when >= 3 sentences exist), preserving ALL-CAPS acronyms.
+  - `asymPass`:
+    * Breaks 3-item tricolons (`A, B, and C` -> `A and B (plus C)`).
+    * Varies repetitive `And ...` / `E ...` sentence starters.
+    * Occasionally injects natural parenthetical asides or editorial quotes (~25% chance,
+      only before safe clause commas, never inside noun lists).
+    * Swaps formal semicolons (`; `) for colons or periods.
 
-================================================================================
-7. AUTOMATED REFINEMENT LOOP (AUTO-REFINE)
-================================================================================
-Located in `src/humanizer.ts` (`autoRefineHumanize`):
-- Automates the loop: Generate -> Benchmark Audit -> Targeted Re-rewrite.
-- If a candidate draft fails the target human score (e.g. 85-90%):
-  1. The detector extracts concrete structural bottlenecks (issues list, flagged sentences).
-  2. Passes the candidate to the engine with explicit instructions to break uniform cadence,
-     expand lexical entropy, and remove residual cliché markers.
-  3. Repeats up to maxPasses (default: 3 passes) or until target score is reached.
-- Returns comprehensive pass-by-pass telemetry (`iterations` array).
+Step 4 — Context-Aware Synonym Diversification (`diversifyRepeatedWords`):
+  - Only diversifies repeated words (2nd+ occurrence) OR runs `applyFallbackHumanVariation`
+    when a short text (>= 4 words) would otherwise come back 100% unchanged.
+  - `isTechnicalOrSpecificContext()` + `DOMAIN_SENSITIVE_TERMS` protect technical/domain
+    nouns (`modello`, `sistema`, `framework`, `performance`, `system`, etc.), quoted text,
+    and mid-sentence proper nouns so technical accuracy is never corrupted.
+
+Step 5 — Grammar & Article Agreement (`fixGrammarAndArticles` in `applyStyleFormulas`):
+  - English: fixes `a` / `an` and `to + gerund` infinitive errors; preserves capitalization on
+    contractions (`They are` -> `They're`, never `they're`).
+  - Italian: fixes `un / uno / una / un'` and `il / lo / l'` around replaced nouns.
+  - Strips em dashes (`—` / `–`) and enforces sentence-start capitalization.
 
 ================================================================================
-8. PRECISION OFFLINE HEURISTIC ENGINE
+5. DEEP DIVE: LLM PIPELINE & MEANING-RETENTION GUARD (`src/humanizer.ts`)
 ================================================================================
-Located in `src/localEngine.ts`:
-- Operates at zero latency and zero token cost.
-- Utilizes Unicode-aware regex transformation rules with grammatical agreement.
-- 5 stylistic modes:
-  * `natural`: balanced, organic human prose
-  * `casual`: conversational, peer-to-peer tone
-  * `academic`: scholarly, analytical, zero rigidity
-  * `editorial`: journalistic, active verbs, punchy
-  * `executive`: concise, pragmatic, zero fluff
-- 3 aggression levels (`light`, `medium`, `aggressive`).
+When an LLM provider is selected (`cf-ai`, `ollama`, `groq`, `gemini`, `openrouter`):
+  - `buildHumanizerSystemPrompt()` puts Meaning Preservation as Rule #1, explicitly bans
+    LLM tricolons, chiasmus, essay rhetoric, and em dashes (`—`).
+  - `sanitizeAndHarmonizeOutput()` strips chatter preambles, hallucinated definitions for
+    short inputs, markdown decorators, em dashes, and runs `diversifyRepeatedWords` on 18+
+    word outputs without re-running mechanical syntax rewrites on good LLM prose.
+  - `autoRefineHumanize()` runs up to 2–3 passes at controlled temperatures (0.75–0.85) and
+    applies `computeMeaningRetentionPenalty()` to reject candidates that truncate or drop
+    key content words just to game the local heuristic score.
 
 ================================================================================
-9. API REFERENCE
+6. DEEP DIVE: HYBRID DETECTOR (`src/detector.ts`)
 ================================================================================
-1. POST /api/humanize
-   Payload:
-   {
-     "text": string,
-     "provider"?: "cf-ai" | "heuristic" | "groq" | "ollama" | "openai" | ...,
-     "model"?: string,
-     "mode"?: "natural" | "casual" | "academic" | "editorial" | "executive",
-     "aggression"?: "light" | "medium" | "aggressive",
-     "temperature"?: number,
-     "autoRefine"?: boolean,
-     "targetScore"?: number
-   }
-   Returns:
-   {
-     "success": true,
-     "humanizedText": string,
-     "originalMetrics": TextMetrics,
-     "humanizedMetrics": TextMetrics,
-     "detection": DetailedDetectorResult,
-     "iterations": AutoRefineIteration[]
-   }
-
-2. POST /api/detect
-   Payload:
-   {
-     "text": string
-   }
-   Returns:
-   {
-     "success": true,
-     "detection": DetailedDetectorResult
-   }
+1. Local Pre-Check (`detectHumanity`):
+   - Measures Burstiness (sentence length CV), Lexical Diversity (TTR + Hapax Legomena),
+     Starter Entropy, Cliché Density, and Uniformity Penalties.
+   - Produces per-sentence risk classification (`human`, `mixed`, `ai`) and actionable issues.
+   - Explicitly labeled as a local stylistic estimate (not a Copyleaks/GPTZero API response).
+2. Free Neural Detector (`detectWithHuggingFace` / `detectHumanityHybrid`):
+   - When `HF_TOKEN` is provided (in `.env` or browser settings), queries Hugging Face's
+     current Serverless Router (`https://router.huggingface.co/hf-inference/models/fakespot-ai/roberta-base-ai-text-detection-v1`).
+   - Gracefully falls back to the local pre-check if no token is present or if rate-limited.
 
 ================================================================================
-10. METHODOLOGY CITATIONS & LEGAL DISCLAIMER
+7. WEB ROUTES & UI ARCHITECTURE (`src/index.ts` & `src/ui.ts`)
 ================================================================================
-Methodology Citations:
-- GPTZero (Edward Tian): Perplexity and Burstiness metrics analysis.
-- Binoculars (Hans et al.): Zero-shot cross-perplexity detection principles.
-- Wikipedia WikiProject AI Cleanup: 26 stylistic markers of LLM generation.
-
-Legal Disclaimer:
-Skew is an independent open-source project and is NOT affiliated with, sponsored by,
-or endorsed by GPTZero, Copyleaks, Turnitin, Sapling, or OpenAI. All brand names
-and trademarks belong to their respective owners and are mentioned exclusively for
-technical explanation and educational comparison.
+- `/`             -> Minimalist 2-column Landing Menu (`renderLandingHTML`) with Quick Try
+                     demo, navigation to `/app`, and the Konami Gravity + SKEW JUMP easter egg.
+- `/app`          -> Full Workspace Dashboard (`renderDashboardHTML`) with Diff, Metrics,
+                     Local Pre-Check + RoBERTa Detector, Copyleaks 300-char minimum warning,
+                     and Engine Configuration modal (`[F2]`).
+- `/privacy`      -> Data Handling & Privacy documentation (`renderPrivacyHTML`).
+- Design Palette  -> Flat 3-color Nord theme (`#2e3440`, `#d8dee9`, `#88c0d0`) with soft
+                     rounded corners (`14px` / `10px` / `8px`).
 
 ================================================================================
-11. DEPLOYMENT & CONFIGURATION
+8. TERMINAL CLI ARCHITECTURE (`src/cli.ts`)
 ================================================================================
-Environment Variables (.dev.vars or Cloudflare Dashboard):
-  CLOUDFLARE_ACCOUNT_ID=5409693716803be3df6614f05165ccdb
-  CLOUDFLARE_API_TOKEN=<your_workers_ai_token>
-  CLOUDFLARE_MODEL=@cf/mistralai/mistral-small-3.1-24b-instruct
+`skw` (bundled via `esbuild` from `src/cli.ts` to `.cli.mjs`) runs the exact same engines
+from any directory:
+  - Raw-mode slash-command autocomplete (`/` hints + underline + `Tab` completion).
+  - Commands: `/help`, `/settings`, `/mode`, `/aggr`, `/sample`, `/audit`, `/diff`,
+    `/repass`, `/copy`, `/file`, `/save`, `/btw` (background concurrent jobs), `/jobs`, `/bye`.
+  - Sets the terminal window/tab title via OSC 0 (`SKEW — <provider> (<model>)`).
 
-Commands:
-  npm install        # Install dev dependencies
-  npm run dev        # Local dev worker with hot-reload
-  npm run deploy     # Deploy directly to Cloudflare edge
+================================================================================
+9. HTTP API REFERENCE
+================================================================================
+POST /api/humanize
+  Body: { text, provider?, model?, apiKey?, hfToken?, ollamaBaseUrl?, mode?, aggression?,
+          temperature?, autoRefine? }
+  Returns: { success, humanizedText, originalMetrics, humanizedMetrics, originalDetection,
+             detection, iterations }
 
+POST /api/detect
+  Body: { text, hfToken? }
+  Returns: { success, detection } (includes `neuralDetector` if `HF_TOKEN` was provided)
+
+GET /api/models
+  Returns available providers and model lists.

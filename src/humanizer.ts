@@ -1,6 +1,9 @@
 /**
  * SKEW - AI Humanizer Engine
- * Supports Cloudflare Workers AI natively, external cloud providers, and offline heuristics.
+ *
+ * Routes rewrite requests across Cloudflare Workers AI, Ollama (local), external cloud APIs,
+ * and the deterministic offline engine (`heuristic`).
+ * See DOCUMENTATION.md §5 (LLM Pipeline & Meaning-Retention Guard) for design rationale.
  */
 
 import { localPrecisionHumanize, SimplePRNG, rewriteSyntacticPatterns, diversifyRepeatedWords } from './localEngine';
@@ -519,6 +522,12 @@ export interface AutoRefineResult {
  * Automated Refinement Loop:
  * Benchmarks text against multi-detector heuristics (GPTZero, Copyleaks, Turnitin),
  * and automatically iterates rewriting until the target human score is achieved.
+ */
+/**
+ * Computes a retention penalty when an LLM draft drops too many words or key content stems,
+ * or bloats excessively compared to the original text.
+ * Why: Without this guard, `autoRefineHumanize` can pick a truncated/hallucinated draft solely
+ * because it scored higher on local stylistic heuristics. (See DOCUMENTATION.md §5)
  */
 function computeMeaningRetentionPenalty(original: string, candidate: string): number {
   const origWords = original.trim().split(/\s+/).filter(Boolean);

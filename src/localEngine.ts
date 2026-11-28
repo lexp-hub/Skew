@@ -1,13 +1,10 @@
 /**
- * SKEW - Local Precision NLP Humanizer Engine
- * 
- * High-precision, zero-model deterministic & statistical linguistic transformer.
- * Engineered to dismantle statistical AI detector fingerprints (Perplexity & Burstiness):
- * 1. Deep Cliché & Formulaic AI Phrase Stripper (Unicode-aware regex for IT & EN)
- * 2. Sentence Length Variance & Cadence Sculptor (Burstiness booster)
- * 3. Robotic Transition & Sentence Opener Breaker
- * 4. Active Voice & De-nominalization Converter
- * 5. Multi-Persona & Aggression Level Styler
+ * SKEW - Precision Offline NLP Humanizer Engine (`heuristic`)
+ *
+ * Why this is SKEW's default engine (see DOCUMENTATION.md §3 & §4):
+ * Neural AI detectors (e.g. Copyleaks) detect the token probability distribution of LLMs.
+ * Deterministic syntactic restructuring + anti-symmetry passes break AI patterns without
+ * regenerating text from an LLM's softmax distribution, while preserving technical accuracy.
  */
 
 import { detectHumanity } from './detector';
@@ -1099,6 +1096,12 @@ const EN_SYNONYMS: Record<string, string[]> = {
   necessarily: ['automatically', 'always']
 };
 
+/**
+ * Protects domain/technical nouns in technical contexts, quoted text, and mid-sentence proper nouns
+ * from synonym swapping (see DOCUMENTATION.md §4 Step 4).
+ * Why: Swapping `modello` -> `schema` or `system` -> `setup` in a technical paragraph corrupts
+ * factual precision, whereas generic modifiers (`important`, `necessarily`) are safe to vary.
+ */
 const DOMAIN_SENSITIVE_TERMS = new Set([
   // Italian technical/domain nouns
   'sistema', 'modello', 'processi', 'tecnologia', 'sviluppo', 'implementazione', 'strategia', 'soluzione', 'soluzioni', 'strumento', 'strumenti',

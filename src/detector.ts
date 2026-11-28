@@ -384,8 +384,10 @@ export function detectHumanity(text: string): DetailedDetectorResult {
 }
 
 /**
- * Queries Hugging Face's free Serverless Inference API using a dedicated RoBERTa AI detector.
- * Falls back gracefully if no HF_TOKEN is provided or the model is cold/rate-limited.
+ * Queries Hugging Face's free Serverless Router (`router.huggingface.co/hf-inference`) using
+ * a dedicated RoBERTa AI detector. Note: `api-inference.huggingface.co` is deprecated (410 Gone).
+ * Falls back gracefully to the local pre-check if no `HF_TOKEN` is set or the API is rate-limited.
+ * See DOCUMENTATION.md §6 (Hybrid Detector).
  */
 export async function detectWithHuggingFace(
   text: string,

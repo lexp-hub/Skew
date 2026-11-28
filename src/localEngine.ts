@@ -821,35 +821,38 @@ function sculptCadenceAndBurstiness(
   }
 
   // Merge pass: combine pairs of uniform medium/short sentences (6-13 words) to boost burstiness variance
-  if (splitPass.length < 3 || aggression === 'light') {
-    return splitPass;
-  }
-
-  const merged: string[] = [];
-  let i = 0;
-  while (i < splitPass.length) {
-    const curr = splitPass[i];
-    const next = splitPass[i + 1];
-    if (next) {
-      const w1 = curr.split(/\s+/).filter(Boolean).length;
-      const w2 = next.split(/\s+/).filter(Boolean).length;
-      if (w1 >= 6 && w1 <= 13 && w2 >= 6 && w2 <= 13 && !curr.endsWith('?') && !curr.endsWith('!') && prng.next() > 0.45) {
-        const clean1 = curr.replace(/[.]+$/, '').trim();
-        const isAcronym = /^[A-Z]{2,}\b/.test(next);
-        const lower2 = isAcronym ? next : next.charAt(0).toLowerCase() + next.slice(1);
-        const joiner = lang === 'it'
-          ? prng.pick(['; ', ', e '])
-          : prng.pick(['; ', ', and ']);
-        merged.push(`${clean1}${joiner}${lower2}`);
-        i += 2;
-        continue;
+  let merged: string[] = splitPass;
+  if (splitPass.length >= 3 && aggression !== 'light') {
+    merged = [];
+    let i = 0;
+    while (i < splitPass.length) {
+      const curr = splitPass[i];
+      const next = splitPass[i + 1];
+      if (next) {
+        const w1 = curr.split(/\s+/).filter(Boolean).length;
+        const w2 = next.split(/\s+/).filter(Boolean).length;
+        if (w1 >= 6 && w1 <= 13 && w2 >= 6 && w2 <= 13 && !curr.endsWith('?') && !curr.endsWith('!') && prng.next() > 0.45) {
+          const clean1 = curr.replace(/[.]+$/, '').trim();
+          const isAcronym = /^[A-Z]{2,}\b/.test(next);
+          const lower2 = isAcronym ? next : next.charAt(0).toLowerCase() + next.slice(1);
+          const joiner = lang === 'it'
+            ? prng.pick(['; ', ', e '])
+            : prng.pick(['; ', ', and ']);
+          merged.push(`${clean1}${joiner}${lower2}`);
+          i += 2;
+          continue;
+        }
       }
+      merged.push(curr);
+      i++;
     }
-    merged.push(curr);
-    i++;
   }
 
-  // Asymmetric humanization pass: break 3-item tricolon symmetry, vary starters, add human parentheses & quotes
+  if (aggression === 'light') {
+    return merged;
+  }
+
+  // Asymmetric humanization pass: runs even on 1-2 sentence short texts to break robotic symmetry!
   let usedQuotesInPara = false;
   let usedParensInPara = false;
 
@@ -866,15 +869,15 @@ function sculptCadenceAndBurstiness(
     }
 
     // 2. Break rigid 3-item tricolon lists ("A, B, and C" -> "A and B (plus C)")
-    if (prng.next() > 0.45) {
+    if (prng.next() > 0.35) {
       if (lang === 'en') {
         s = s.replace(
-          /\b([a-z]{3,16}),\s+([a-z]{3,16}),\s+and\s+([a-z]{3,16})\b/i,
+          /\b([a-z]{3,18}),\s+([a-z]{3,18}),\s+and\s+([a-z]{3,18})\b/i,
           (_, a, b, c) => prng.pick([`${a} and ${b} (plus ${c})`, `${a}, ${b}, and even ${c}`])
         );
       } else {
         s = s.replace(
-          /\b([a-zàèéìòù]{3,16}),\s+([a-zàèéìòù]{3,16})\s+e\s+([a-zàèéìòù]{3,16})\b/i,
+          /\b([a-zàèéìòù]{3,18}),\s+([a-zàèéìòù]{3,18})\s+e\s+([a-zàèéìòù]{3,18})\b/i,
           (_, a, b, c) => prng.pick([`${a} e ${b} (oltre a ${c})`, `${a}, ${b} e persino ${c}`])
         );
       }
@@ -1392,12 +1395,12 @@ function runSingleLocalPass(
     });
   }
 
-  // Step 3: Sentence Segmentation & Cadence Sculpting (skip on short texts to preserve meaning)
+  // Step 3: Sentence Segmentation & Cadence Sculpting (works on 10+ word texts to break symmetry)
   const sentences = splitIntoSentences(transformed);
   if (sentences.length === 0) return transformed;
 
   const wordCount = transformed.split(/\s+/).filter(Boolean).length;
-  const burstySentences = wordCount >= 18
+  const burstySentences = (wordCount >= 10 && aggression !== 'light')
     ? sculptCadenceAndBurstiness(sentences, lang, mode, aggression, prng)
     : sentences;
 

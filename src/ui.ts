@@ -1185,7 +1185,7 @@ export function renderDashboardHTML(): string {
   </main>
 
   <footer style="border-top:1px solid var(--border); background:var(--surface); padding:8px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11px; color:var(--muted);">
-    <span style="letter-spacing:2px; opacity:0.55;" title="Try the arrows">↑ ↑ ↓ ↓ → ← → ←</span>
+    ${getArrowHintHTML()}
     <a href="/privacy" style="color:var(--accent); text-decoration:none; font-weight:600;">Data Handling &amp; Privacy →</a>
   </footer>
 
@@ -2015,6 +2015,16 @@ export function renderPrivacyHTML(): string {
 </html>`;
 }
 
+function getArrowHintHTML(): string {
+  const arrow = (d: string) =>
+    `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const up = arrow('M12 19V5M5 12l7-7 7 7');
+  const down = arrow('M12 5v14M5 12l7 7 7-7');
+  const right = arrow('M5 12h14M12 5l7 7-7 7');
+  const left = arrow('M19 12H5M12 5l-7 7 7 7');
+  return `<span style="display:inline-flex;align-items:center;gap:5px;opacity:0.6;" title="Try the arrows">${up}${up}${down}${down}${right}${left}${right}${left}</span>`;
+}
+
 function getGravityEasterEggScript(selector: string): string {
   return `<script>
     (function() {
@@ -2523,7 +2533,7 @@ export function renderLandingHTML(): string {
   </main>
 
   <footer>
-    <span style="letter-spacing:2px; opacity:0.65;" title="Try the arrows">↑ ↑ ↓ ↓ → ← → ←</span>
+    ${getArrowHintHTML()}
     <div style="display:flex; gap:16px;">
       <a href="/app">Open Dashboard</a>
       <a href="/privacy">Data Handling &amp; Privacy</a>

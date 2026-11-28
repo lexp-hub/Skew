@@ -2041,20 +2041,27 @@ function getGravityEasterEggScript(selector: string): string {
       function startGravity() {
         active = true;
 
-        // Second Easter egg: pin .eg-stay words in mid-air before detaching parent blocks
-        const stayWords = Array.from(document.querySelectorAll('.eg-stay')).map((span) => {
-          const r = span.getBoundingClientRect();
-          const clone = document.createElement('span');
-          clone.innerText = span.textContent || '';
-          clone.style.cssText =
-            'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;z-index:1500;' +
-            'color:#88c0d0;font-weight:800;font-size:' + getComputedStyle(span).fontSize + ';' +
-            'font-family:inherit;pointer-events:none;text-shadow:0 0 14px rgba(136,192,208,0.45);' +
-            'transition:color 0.4s ease;';
-          span.style.visibility = 'hidden';
-          return clone;
-        });
-        stayWords.forEach((c) => document.body.appendChild(c));
+        // Second Easter egg: assemble .eg-stay words into a large, centered floating sentence
+        const stayEls = Array.from(document.querySelectorAll('.eg-stay'));
+        if (stayEls.length > 0) {
+          const secretText = stayEls.map((s) => (s.textContent || '').trim()).join(' ');
+          stayEls.forEach((s) => { s.style.visibility = 'hidden'; });
+
+          const banner = document.createElement('div');
+          banner.innerText = secretText;
+          banner.style.cssText =
+            'position:fixed;left:50%;top:28%;transform:translate(-50%,-50%) scale(0.92);z-index:1500;' +
+            'max-width:88vw;text-align:center;color:#88c0d0;font-weight:800;' +
+            'font-size:clamp(22px, 3.2vw, 34px);line-height:1.35;letter-spacing:-0.4px;' +
+            'font-family:inherit;pointer-events:none;opacity:0;' +
+            'text-shadow:0 0 24px rgba(136,192,208,0.45);' +
+            'transition:opacity 0.55s ease, transform 0.55s ease;';
+          document.body.appendChild(banner);
+          requestAnimationFrame(() => {
+            banner.style.opacity = '1';
+            banner.style.transform = 'translate(-50%,-50%) scale(1)';
+          });
+        }
 
         const els = Array.from(document.querySelectorAll(${JSON.stringify(selector)}));
         const bodies = els.map((el) => {
@@ -2464,7 +2471,7 @@ export function renderLandingHTML(): string {
       </div>
     </section>
 
-    <div style="margin: -12px 0 28px; opacity: 0.45; overflow: hidden; line-height: 0;">
+    <div class="wave-divider" style="margin: -12px 0 28px; opacity: 0.45; overflow: hidden; line-height: 0;">
       <svg viewBox="0 0 1200 44" preserveAspectRatio="none" style="width:100%; height:26px;">
         <path d="M0,22 C220,44 380,0 600,22 C820,44 980,0 1200,22" fill="none" stroke="#88c0d0" stroke-width="1.5"/>
       </svg>
@@ -2570,7 +2577,7 @@ export function renderLandingHTML(): string {
       }
     });
   </script>
-  ${getGravityEasterEggScript('header, .hero-left, .demo-card, .card, .cli-box, footer')}
+  ${getGravityEasterEggScript('header, .hero-left, .demo-card, .wave-divider, .section-heading, .card, .cli-box, footer')}
 </body>
 </html>`;
 }

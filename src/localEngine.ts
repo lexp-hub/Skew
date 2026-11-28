@@ -1182,6 +1182,75 @@ function applyStyleFormulas(text: string, lang: 'it' | 'en', mode: HumanizeMode)
 // 7. MASTER LOCAL PRECISION ENGINE
 // ---------------------------------------------------------------------------
 
+function applyFallbackHumanVariation(
+  text: string,
+  lang: 'it' | 'en',
+  prng: SimplePRNG
+): string {
+  let out = text;
+
+  const swaps: Array<[RegExp, string[]]> = lang === 'it'
+    ? [
+        [/\bmolto\b/giu, ['davvero', 'parecchio', 'assai']],
+        [/\bperché\b/giu, ['dato che', 'siccome']],
+        [/\bquindi\b/giu, ['perciò', 'di conseguenza']],
+        [/\btuttavia\b/giu, ['però', 'eppure']],
+        [/\bspesso\b/giu, ['di frequente', 'molte volte']],
+        [/\bsolo\b/giu, ['soltanto', 'unicamente']],
+        [/\boggi\b/giu, ['attualmente', 'al giorno d\'oggi']],
+        [/\busare\b/giu, ['adoperare', 'impiegare']],
+        [/\bimportante\b/giu, ['rilevante', 'centrale']],
+        [/\bsemplice\b/giu, ['diretto', 'immediato']],
+        [/\bmodo\b/giu, ['sistema', 'maniera']],
+        [/\bpiccoli\b/giu, ['ridotti', 'brevi']],
+        [/\bpiccolo\b/giu, ['ridotto', 'contenuto']],
+      ]
+    : [
+        [/\bvery\b/gi, ['quite', 'pretty', 'remarkably']],
+        [/\bbecause\b/gi, ['since', 'as']],
+        [/\btherefore\b/gi, ['so', 'as a result']],
+        [/\bhowever\b/gi, ['though', 'still']],
+        [/\boften\b/gi, ['frequently', 'usually']],
+        [/\bonly\b/gi, ['just', 'merely']],
+        [/\bcurrently\b/gi, ['right now', 'at the moment']],
+        [/\bimportant\b/gi, ['key', 'notable']],
+        [/\bsimple\b/gi, ['straightforward', 'direct']],
+        [/\bquickly\b/gi, ['fast', 'rapidly']],
+        [/\bmany\b/gi, ['several', 'plenty of']],
+        [/\bhelps\b/gi, ['lets', 'allows']],
+      ];
+
+  let changes = 0;
+  for (const [pat, alts] of swaps) {
+    if (pat.test(out)) {
+      out = out.replace(pat, (m) => {
+        changes++;
+        const rep = prng.pick(alts);
+        return /^[A-Z\xC0-\xDF]/u.test(m) ? rep.charAt(0).toUpperCase() + rep.slice(1) : rep;
+      });
+      if (changes >= 3) break;
+    }
+  }
+
+  // If still unchanged, allow 1st occurrence synonym swap from IT_SYNONYMS / EN_SYNONYMS
+  if (out.trim() === text.trim()) {
+    const dict = lang === 'it' ? IT_SYNONYMS : EN_SYNONYMS;
+    let swapped = false;
+    out = out.replace(/\b(\p{L}{5,})\b/gu, (word) => {
+      if (swapped) return word;
+      const key = word.toLowerCase();
+      if (dict[key]) {
+        swapped = true;
+        const rep = prng.pick(dict[key]);
+        return /^[A-Z\xC0-\xDF]/u.test(word) ? rep.charAt(0).toUpperCase() + rep.slice(1) : rep;
+      }
+      return word;
+    });
+  }
+
+  return out;
+}
+
 function runSingleLocalPass(
   paragraph: string,
   lang: 'it' | 'en',
@@ -1225,6 +1294,9 @@ function runSingleLocalPass(
   let assembled = burstySentences.join(' ');
   if (wordCount >= 18) {
     assembled = diversifyRepeatedWords(assembled, lang, prng);
+  }
+  if (assembled.trim() === paragraph.trim() && wordCount >= 4) {
+    assembled = applyFallbackHumanVariation(assembled, lang, prng);
   }
   assembled = applyStyleFormulas(assembled, lang, mode);
 

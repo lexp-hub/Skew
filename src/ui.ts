@@ -852,7 +852,7 @@ export function renderDashboardHTML(): string {
         font-size: 10px;
       }
       .editor-container, textarea {
-        min-height: 210px;
+        min-height: 145px;
       }
       .metric-grid, .detector-scorecard {
         grid-template-columns: 1fr;
@@ -864,40 +864,47 @@ export function renderDashboardHTML(): string {
         grid-template-columns: 1fr 1fr !important;
       }
       .action-bar {
-        padding: 10px 12px;
+        position: sticky;
+        bottom: 8px;
+        z-index: 40;
+        padding: 8px 10px;
         flex-direction: column;
         align-items: stretch;
-        gap: 8px;
+        gap: 6px;
+        background: var(--card);
+        border-color: var(--border-hover);
       }
       .shortcut-hint { display: none; }
       .action-left {
         width: 100%;
-        justify-content: space-between;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
       }
-      .action-left > button {
+      .action-left > button, #btnVerifyScan {
         width: 100%;
         justify-content: center;
-        padding: 8px 10px;
+        padding: 7px 8px;
+        font-size: 10px;
       }
       .action-right {
         width: 100%;
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        gap: 6px;
       }
       #btnVerifyScan {
-        grid-column: span 2;
-        justify-content: center;
+        grid-column: span 1;
       }
       #btnRepass {
-        grid-column: span 2;
+        grid-column: span 1;
         justify-content: center;
       }
       .btn-humanize {
         grid-column: span 2;
         width: 100%;
-        padding: 13px 16px;
-        font-size: 13px;
+        padding: 11px 14px;
+        font-size: 12px;
       }
       .modal-overlay {
         padding: 8px;

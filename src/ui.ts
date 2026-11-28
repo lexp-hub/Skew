@@ -2257,9 +2257,9 @@ function getGravityEasterEggScript(selector: string): string {
           ctx.stroke();
 
           if (!gameOver) {
-            if (keys.left) player.vx = -6.4;
-            else if (keys.right) player.vx = 6.4;
-            else player.vx *= 0.80;
+            if (keys.left) player.vx = Math.max(-3.8, player.vx - 0.65);
+            else if (keys.right) player.vx = Math.min(3.8, player.vx + 0.65);
+            else player.vx *= 0.72;
 
             player.x += player.vx;
             if (player.x + player.w < lane.left) player.x = lane.right;

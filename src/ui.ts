@@ -323,14 +323,14 @@ export function renderDashboardHTML(): string {
       font-family: inherit;
       font-size: 15px;
       line-height: 1.65;
-      padding: 8px 4px;
+      padding: 8px 0;
       resize: none;
     }
     textarea::placeholder { color: var(--muted); opacity: 0.7; }
     .panel-footer {
       background: transparent;
       border-top: none;
-      padding: 8px 4px;
+      padding: 8px 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -791,11 +791,10 @@ export function renderDashboardHTML(): string {
       position: fixed;
       inset: 0;
       z-index: 120;
-      background: rgba(12, 13, 18, 0.56);
-      backdrop-filter: blur(4px);
+      background: rgba(0, 0, 0, 0.45);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.2s ease;
     }
     .side-drawer-overlay.open {
       opacity: 1;
@@ -808,13 +807,12 @@ export function renderDashboardHTML(): string {
       bottom: 0;
       z-index: 130;
       width: min(320px, 88vw);
-      background: var(--panel);
+      background: var(--bg);
       border-left: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       transform: translateX(100%);
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.35);
     }
     .side-drawer.open {
       transform: translateX(0);
@@ -881,11 +879,12 @@ export function renderDashboardHTML(): string {
       transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
     .drawer-item:hover {
-      border-color: var(--border-hi);
+      background: var(--card-hover);
+      border-color: var(--border-hover);
       color: var(--accent);
     }
     .drawer-item.btn-toggle-active {
-      background: var(--accent-soft);
+      background: var(--accent-dim);
       border-color: var(--accent);
       color: var(--accent);
     }
@@ -1033,7 +1032,7 @@ export function renderDashboardHTML(): string {
         flex: 1;
       }
       textarea {
-        padding: 10px 4px;
+        padding: 10px 16px;
         font-size: 15px;
         line-height: 1.65;
         min-height: clamp(200px, 48dvh, 460px);

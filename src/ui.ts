@@ -116,6 +116,7 @@ export function renderDashboardHTML(): string {
     .provider-pill {
       background: var(--bg);
       border: 1px solid var(--border);
+      border-radius: 9999px;
       color: var(--text-silver);
       font-size: 11px;
       font-weight: 600;
@@ -135,6 +136,7 @@ export function renderDashboardHTML(): string {
     .provider-dot {
       width: 6px;
       height: 6px;
+      border-radius: 50%;
       background: var(--accent);
       display: inline-block;
       flex-shrink: 0;
@@ -148,7 +150,9 @@ export function renderDashboardHTML(): string {
     .btn-group {
       display: flex;
       border: 1px solid var(--border);
+      border-radius: var(--radius-md);
       background: var(--bg);
+      overflow: hidden;
     }
     .btn-group button {
       background: transparent;
@@ -223,6 +227,7 @@ export function renderDashboardHTML(): string {
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -529,6 +534,7 @@ export function renderDashboardHTML(): string {
     .action-bar {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
       padding: 10px 14px;
       display: flex;
       align-items: center;
@@ -558,6 +564,7 @@ export function renderDashboardHTML(): string {
     .shortcut-hint code {
       background: var(--card);
       border: 1px solid var(--border);
+      border-radius: 6px;
       padding: 2px 6px;
       color: var(--text);
       font-size: 10px;
@@ -566,6 +573,7 @@ export function renderDashboardHTML(): string {
       background: var(--accent);
       color: var(--accent-text);
       border: none;
+      border-radius: var(--radius-md);
       font-family: inherit;
       font-weight: 800;
       font-size: 12px;
@@ -608,6 +616,7 @@ export function renderDashboardHTML(): string {
     .modal-card {
       background: var(--surface);
       border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
       max-width: 580px;
       width: 100%;
       max-height: 90dvh;
@@ -674,6 +683,7 @@ export function renderDashboardHTML(): string {
     .provider-btn {
       background: var(--card);
       border: 1px solid var(--border);
+      border-radius: var(--radius-md);
       color: var(--text);
       font-family: inherit;
       font-size: 11px;
@@ -709,6 +719,7 @@ export function renderDashboardHTML(): string {
       right: 20px;
       background: var(--card);
       border: 1px solid var(--accent);
+      border-radius: var(--radius-md);
       color: var(--text);
       padding: 9px 14px;
       font-size: 11px;
@@ -735,6 +746,7 @@ export function renderDashboardHTML(): string {
     .ext-tool-btn {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: var(--radius-md);
       color: var(--text);
       font-family: inherit;
       font-size: 11px;

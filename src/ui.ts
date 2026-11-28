@@ -40,9 +40,9 @@ export function renderDashboardHTML(): string {
       --danger-bg: rgba(191, 97, 106, 0.16);
       --warning: #ebcb8b;
       --info: #81a1c1;
-      --radius-lg: 0px;
-      --radius-md: 0px;
-      --radius-sm: 0px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
     html.light {
@@ -1904,12 +1904,14 @@ export function renderPrivacyHTML(): string {
     .btn-back {
       background: var(--card);
       border: 1px solid var(--border);
+      border-radius: 10px;
       color: var(--text);
       padding: 7px 14px;
       font-family: var(--mono);
       font-size: 11px;
       font-weight: 700;
       text-decoration: none;
+      transition: border-color 0.18s ease, color 0.18s ease;
     }
     .btn-back:hover { border-color: var(--accent); color: var(--accent); }
     main {
@@ -1924,6 +1926,7 @@ export function renderPrivacyHTML(): string {
     .section {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 14px;
       padding: 18px 20px;
       margin-bottom: 16px;
     }
@@ -2027,7 +2030,10 @@ export function renderLandingHTML(): string {
     }
     html { scroll-behavior: smooth; }
     body {
-      background: var(--bg);
+      background:
+        radial-gradient(ellipse 80% 40% at 15% 0%, rgba(136, 192, 208, 0.08), transparent 60%),
+        radial-gradient(ellipse 60% 35% at 85% 15%, rgba(129, 161, 193, 0.07), transparent 60%),
+        var(--bg);
       color: var(--text);
       font-family: var(--mono);
       min-height: 100vh;
@@ -2060,21 +2066,23 @@ export function renderLandingHTML(): string {
     .nav-link:hover { color: var(--text); }
     .btn-primary {
       background: var(--accent);
-      color: #000000;
+      color: #242933;
       padding: 10px 18px;
       font-family: var(--mono);
       font-size: 12px;
       font-weight: 800;
       text-decoration: none;
       border: 1px solid var(--accent);
+      border-radius: 10px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 8px;
       letter-spacing: 0.3px;
+      transition: background 0.18s ease, transform 0.15s ease;
     }
-    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; transform: none; }
     .btn-secondary {
       background: var(--card);
       color: var(--text);
@@ -2084,12 +2092,14 @@ export function renderLandingHTML(): string {
       font-weight: 700;
       text-decoration: none;
       border: 1px solid var(--border);
+      border-radius: 10px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      transition: border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
     }
-    .btn-secondary:hover { border-color: var(--border-hover); color: var(--accent); }
+    .btn-secondary:hover { border-color: var(--border-hover); color: var(--accent); transform: translateY(-1px); }
     main {
       max-width: 1140px;
       width: 100%;
@@ -2119,7 +2129,8 @@ export function renderLandingHTML(): string {
       color: var(--accent);
       border: 1px solid rgba(136, 192, 208, 0.35);
       background: rgba(136, 192, 208, 0.10);
-      padding: 4px 10px;
+      border-radius: 999px;
+      padding: 4px 12px;
       font-size: 10.5px;
       font-weight: 700;
       margin-bottom: 16px;
@@ -2151,8 +2162,11 @@ export function renderLandingHTML(): string {
     .demo-card {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
     }
     .demo-head {
       background: var(--card);
@@ -2170,6 +2184,7 @@ export function renderLandingHTML(): string {
       min-height: 140px;
       background: var(--bg);
       border: 1px solid var(--border);
+      border-radius: 10px;
       color: var(--text);
       font-family: var(--mono);
       font-size: 12px;
@@ -2190,6 +2205,7 @@ export function renderLandingHTML(): string {
       display: none;
       background: var(--bg);
       border: 1px solid var(--accent);
+      border-radius: 10px;
       padding: 12px;
       font-size: 12px;
       color: var(--text);
@@ -2216,14 +2232,18 @@ export function renderLandingHTML(): string {
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 14px;
       padding: 20px;
+      transition: border-color 0.18s ease, transform 0.15s ease;
     }
+    .card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
     .card-tag { color: var(--accent); font-size: 10.5px; font-weight: 700; margin-bottom: 8px; }
     .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
     .card p { font-size: 12px; color: var(--muted); line-height: 1.65; }
     .cli-box {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 14px;
       padding: 20px 24px;
       display: flex;
       justify-content: space-between;
@@ -2234,6 +2254,7 @@ export function renderLandingHTML(): string {
     code {
       background: var(--card);
       border: 1px solid var(--border);
+      border-radius: 8px;
       color: var(--accent);
       padding: 6px 12px;
       font-size: 12px;
@@ -2306,6 +2327,12 @@ export function renderLandingHTML(): string {
         </div>
       </div>
     </section>
+
+    <div style="margin: -12px 0 28px; opacity: 0.45; overflow: hidden; line-height: 0;">
+      <svg viewBox="0 0 1200 44" preserveAspectRatio="none" style="width:100%; height:26px;">
+        <path d="M0,22 C220,44 380,0 600,22 C820,44 980,0 1200,22" fill="none" stroke="#88c0d0" stroke-width="1.5"/>
+      </svg>
+    </div>
 
     <section id="how-it-works">
       <div class="section-title">// WORKFLOW</div>

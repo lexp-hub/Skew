@@ -28,40 +28,31 @@ Both interfaces execute the same transformation and detection functions.
 
 ## 3. Heuristic Engine (`src/localEngine.ts`)
 
-The default `heuristic` provider executes `localPrecisionHumanize(text, options)` paragraph by paragraph. Each paragraph is processed independently via `runSingleLocalPass(paragraph, lang, mode, aggression, prng)` in five stages:
+The default `heuristic` provider executes `localPrecisionHumanize(text, options)` across the entire document using a shared `DocumentContext` (global word counts, rule-choice rotation, sentence-length distribution, and aside spacing). After normalizing curly apostrophes/quotes, `parseDocumentBlocks` separates prose paragraphs, lists (processed per item while preserving line breaks and markers), and verbatim blocks (fenced code blocks and headings). Each prose unit is processed via `runSingleLocalPass` in four stages:
 
-### Stage 1: `rewriteSyntacticPatterns(text, lang, mode, prng)`
+### Stage 1: `rewriteSyntacticPatterns(text, lang, mode, prng, ctx, aggression)`
 - Unwraps paired rhetorical contrasts (`non si tratta solo di X, ma anche di Y`, `it is not only about X, but also about Y`).
-- Converts trailing participial clauses (`, permettendo di ...`, `, allowing ...`) into finite clauses.
-- Compresses verbose phrases (`in order to` -> `to`, `is able to` -> `can`, `al fine di` -> `per`, `è in grado di` -> `può`).
+- Converts trailing participial clauses (`, permettendo di ...`, `, allowing ...`) into finite clauses with singular/plural agreement and inflected coordinated verbs.
+- Deconstructs resultative trailing gerunds / `-ing` participles (`, causando ...`, `, causing ...`) into finite follow-up clauses on longer sentences (`medium`/`aggressive`).
+- Compresses verbose phrases (`in order to` -> `to`, `is able to` -> `can`, `al fine di` -> `per`, `è in grado di` -> `può`) and varies sentence-initial mechanical transitions (`Tuttavia,`, `Inoltre,`, `Pertanto,`, `However,`) without dropping contrastive meaning.
 - Inverts selected `X because Y.` / `X perché Y.` sentences into `Since Y, X.` / `Dato che Y, X.`, skipping sentences where `because` / `perché` is preceded by an adverbial modifier (`simply`, `only`, `just`, `not`, `solo`, `proprio`, `semplicemente`) to avoid stranding the modifier at the end of the clause.
 
 ### Stage 2: Pattern & Lexicon Substitution
-Applies `ITALIAN_AI_LEXICON` / `ENGLISH_AI_LEXICON` (from `src/lexicon.ts`) followed by `ITALIAN_RULES` / `ENGLISH_RULES`. Replacements are selected pseudo-randomly via `SimplePRNG` according to the active `mode` (`natural`, `casual`, `academic`, `editorial`, `executive`), preserving sentence-initial capitalization.
+Applies `ITALIAN_AI_LEXICON` / `ENGLISH_AI_LEXICON` (from `src/lexicon.ts`) combined with `ITALIAN_RULES` / `ENGLISH_RULES`, sorted longest-first by pattern specificity. Replacements use Unicode word boundaries (`\p{L}`), preserve sentence-initial capitalization, and rotate via `pickFresh` across the document.
 
-### Stage 3: `sculptCadenceAndBurstiness(sentences, lang, mode, aggression, prng)`
+### Stage 3: `sculptCadenceAndBurstiness(sentences, lang, mode, aggression, prng, ctx, paraIdx)`
 Runs when `wordCount >= 10` and `aggression !== 'light'`:
-1. **Splitting**: splits compound sentences (`>= 12` words) on coordinating/causal conjunctions (`, e`, `, ma`, `, because`, `, but`, `; `) and splits long `while + -ing` clauses (`>= 22` words) when both resulting clauses meet minimum word thresholds.
-2. **Merging**: when at least 3 sentences exist, occasionally joins adjacent short sentences (6–13 words) with `; `, `, and `, or `, e `, preserving all-caps acronyms.
-3. **Asymmetry Pass (`asymPass`)**:
-   - Occasionally drops repetitive `And ` / `E ` sentence openers.
-   - Rewrites 3-item lists (`A, B, and C` / `A, B e C`) into asymmetric forms (`A and B (plus C)` / `A e B (oltre a C)`).
-   - Injects at most one parenthetical aside per paragraph on `>= 16`-word sentences before subordinate/prepositional commas (never inside noun lists).
-   - Occasionally adds quotation marks around one abstract term per paragraph and replaces `; ` with `: ` or `. `.
+1. **Context-aware splitting**: splits compound sentences on valid independent clauses (`canSafelySplitClause` protects Oxford/list commas, correlatives, bare prepositions, and subjectless English verb lists), while intentionally preserving selected `>= 24`-word sentences when needed for document-level length variance.
+2. **Merging**: occasionally joins adjacent short sentences (5–14 words) with `; `, `, and `, or `, e `, preserving all-caps acronyms.
+3. **Subtle rhythm polish**: injects at most one parenthetical aside every 3 paragraphs on `>= 18`-word sentences and varies `; ` into `: ` or `. `.
 
-### Stage 4: `diversifyRepeatedWords` & `applyFallbackHumanVariation`
-- `diversifyRepeatedWords(text, lang, prng)` replaces the 2nd+ occurrence of generic repeated words from `IT_SYNONYMS` / `EN_SYNONYMS`.
+### Stage 4: `diversifyRepeatedWords`, `applyFallbackHumanVariation` & `applyStyleFormulas`
+- `diversifyRepeatedWords(text, lang, prng, ctx, aggression)` tracks frequencies document-wide and swaps repeated generic words using gender-, number-, and POS-aligned `IT_SYNONYMS` / `EN_SYNONYMS` with adjacent-duplicate protection.
 - `isTechnicalOrSpecificContext(text)` detects acronyms, numbers, backticks, or technical keywords; when active, words in `DOMAIN_SENSITIVE_TERMS` (`modello`, `sistema`, `framework`, `performance`, etc.) are skipped. Quoted words and mid-sentence proper nouns are also skipped.
-- If a paragraph (`>= 4` words) remains identical to its input after Stages 1–4, `applyFallbackHumanVariation` applies conservative adverb/connector substitutions so short inputs are still processed.
+- If a paragraph remains unchanged or below the minimum diff threshold, `applyFallbackHumanVariation` applies conservative adverb/connector substitutions.
+- `applyStyleFormulas` & `fixGrammarAndArticles` apply contractions, Italian preposition contractions (`a il` -> `al`, etc.), euphonic `e` -> `ed`, and `a`/`an`, `un/uno/una/un'`, `il/lo/l'` agreement, then normalize punctuation and capitalization.
 
-### Stage 5: `applyStyleFormulas` & `fixGrammarAndArticles`
-- Applies English contractions (`do not` -> `don't`, `they are` -> `they're`) while preserving initial capitalization (`They are` -> `They're`).
-- `fixGrammarAndArticles(text, lang)`:
-  - English: corrects `to + gerund` after infinitive triggers (`essential to dealing` -> `essential to deal`) and `a` / `an` before vowels or silent `h`.
-  - Italian: adjusts `un / uno / una / un'` and `il / lo / l'` according to the gender and initial letters of known nouns.
-- Strips em/en dashes (`—`, `–`), normalizes whitespace/punctuation, and capitalizes sentence starts.
-
-When `aggression !== 'light'` and a paragraph has `>= 18` words, `localPrecisionHumanize` evaluates two independent seeds against the **original** paragraph (never chaining pass 2 onto pass 1's output) and keeps the higher-scoring result.
+When `aggression !== 'light'` and `wordCount >= 18`, `localPrecisionHumanize` evaluates 3–4 independent document-level seeds and picks the highest-scoring candidate via `scoreDocumentCandidate` (balancing `detectHumanity`, grammar sanity, length retention, and rhythmic contrast).
 
 ---
 
@@ -79,11 +70,11 @@ When `aggression !== 'light'` and a paragraph has `>= 18` words, `localPrecision
 ## 5. Detection Engine (`src/detector.ts`)
 
 ### `detectHumanity(text)`
-Synchronous local pre-check computing:
+Synchronous local pre-check using abbreviation-protected sentence splitting (`splitProtectedSentences`) and curly-apostrophe normalization:
 - `burstinessScore`: scaled coefficient of variation (`stdDev / avgSentenceLength`) of sentence word counts.
-- `lexicalDiversity`: Type-Token Ratio (`uniqueWords / wordCount`).
-- `perplexityScore`: weighted combination of Hapax Legomena ratio, sentence-starter entropy, and TTR.
-- `clichesDetected` & `uniformityPenalty`: matches against `ALL_AUDIT_CLICHES` and flags uniform sentence cadence (`stdDev < 2.8`) or telegraphic fragments (`<= 3` words).
+- `lexicalDiversity`: Moving-Average Type-Token Ratio (`computeMATTR`, 100-word sliding window) so scores stay length-independent on long texts.
+- `perplexityScore`: weighted combination of windowed Hapax Legomena ratio, windowed sentence-starter entropy, and MATTR.
+- `clichesDetected` & `uniformityPenalty`: matches against `ALL_AUDIT_CLICHES` (gently scaled by `sqrt(wordCount / 250)` above 250 words) and flags uniform sentence cadence (`stdDev < 2.8`) or telegraphic fragments (`<= 3` words).
 - Per-sentence classification (`human`, `mixed`, `ai`) with reason strings.
 
 ### `detectWithHuggingFace(text, hfToken)` & `detectHumanityHybrid(text, hfToken)`
@@ -94,9 +85,8 @@ When `hfToken` is provided, sends up to 1,800 characters to `https://router.hugg
 ## 6. Web Routes & CLI (`src/index.ts`, `src/ui.ts`, `src/cli.ts`)
 
 ### Web Routes
-- `GET /` -> `renderLandingHTML()` (menu, Quick Try box, navigation to `/app` and `/privacy`, arrow sequence `↑ ↑ ↓ ↓ → ← → ←` triggers gravity + `SKEW JUMP` canvas game).
-- `GET /app`, `GET /dashboard` -> `renderDashboardHTML()` (dual-pane editor, Diff, Metrics, Local Pre-Check + optional RoBERTa, Copyleaks 300-character minimum warning, Settings modal `[F2]`).
-- `GET /privacy` -> `renderPrivacyHTML()` (data handling and retention policy).
+- `GET /`, `GET /app`, `GET /dashboard` -> `renderLandingHTML()` / `renderDashboardHTML()` (opens directly into the dual-pane workspace: Original editor, Result / Diff / Check tabs, inline Strength & Tone controls, Local Pre-Check + optional RoBERTa, Copyleaks 300-character note, Engine Configuration modal `[F2]`, and arrow sequence `↑ ↑ ↓ ↓ → ← → ←` `SKEW JUMP` Easter egg).
+- `GET /privacy` -> `renderPrivacyHTML()` (data handling and retention policy, synced with saved light/dark theme).
 
 ### API Endpoints
 - `POST /api/humanize`: `{ text, provider?, model?, apiKey?, hfToken?, ollamaBaseUrl?, mode?, aggression?, temperature?, autoRefine? }` -> `{ success, humanizedText, originalMetrics, humanizedMetrics, originalDetection, detection, iterations }`.

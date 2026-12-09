@@ -17,6 +17,68 @@ export interface TextMetrics {
   readingTimeMinutes: number;
 }
 
+/**
+ * Moving-Average Type-Token Ratio (MATTR) for length-independent lexical diversity.
+ * Prevents monotonic TTR collapse on long texts (> 200 words).
+ */
+export function computeMATTR(words: string[], windowSize: number = 100): number {
+  const n = words.length;
+  if (n === 0) return 0;
+  if (n <= windowSize) {
+    return new Set(words).size / n;
+  }
+
+  const counts = new Map<string, number>();
+  let unique = 0;
+  for (let i = 0; i < windowSize; i++) {
+    const w = words[i];
+    const c = (counts.get(w) || 0) + 1;
+    counts.set(w, c);
+    if (c === 1) unique++;
+  }
+
+  let sumTtr = unique / windowSize;
+  const windows = n - windowSize + 1;
+  for (let i = windowSize; i < n; i++) {
+    const outgoing = words[i - windowSize];
+    const outCount = (counts.get(outgoing) || 1) - 1;
+    if (outCount <= 0) {
+      counts.delete(outgoing);
+      unique--;
+    } else {
+      counts.set(outgoing, outCount);
+    }
+
+    const incoming = words[i];
+    const inCount = (counts.get(incoming) || 0) + 1;
+    counts.set(incoming, inCount);
+    if (inCount === 1) unique++;
+
+    sumTtr += unique / windowSize;
+  }
+
+  return sumTtr / windows;
+}
+
+/**
+ * Splits text into sentences while protecting common abbreviations and decimal numbers.
+ */
+export function splitProtectedSentences(text: string): string[] {
+  const clean = (text || '').replace(/\r\n/g, '\n').trim();
+  if (!clean) return [];
+
+  const protectedText = clean
+    .replace(/\b(e\.g\.|i\.e\.|etc\.|dott\.|dott\.ssa|prof\.|ing\.|avv\.|sig\.|sig\.ra|vs\.|vol\.|p\.es\.|n\.d\.r\.)/gi, (m) =>
+      m.replace(/\./g, '__DOT__')
+    )
+    .replace(/(\d+)\.(\d+)/g, '$1__DOT__$2');
+
+  return protectedText
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map(s => s.replace(/__DOT__/g, '.').trim())
+    .filter(s => s.length > 0);
+}
+
 export function analyzeTextMetrics(text: string): TextMetrics {
   const clean = (text || '').trim();
   if (!clean) {
@@ -33,7 +95,8 @@ export function analyzeTextMetrics(text: string): TextMetrics {
     };
   }
 
-  const words = clean
+  const normalized = clean.replace(/[\u2018\u2019]/g, "'");
+  const words = normalized
     .toLowerCase()
     .replace(/[^\w\s\u00C0-\u017F'-]/gi, ' ')
     .split(/\s+/)
@@ -42,7 +105,7 @@ export function analyzeTextMetrics(text: string): TextMetrics {
   const wordCount = words.length;
   const charCount = clean.length;
 
-  const rawSentences = clean.split(/[.!?]+/).map(s => s.trim()).filter(s => s.length > 0);
+  const rawSentences = splitProtectedSentences(normalized);
   const sentenceCount = Math.max(1, rawSentences.length);
 
   const sentenceLengths = rawSentences.map(sentence => {
@@ -59,22 +122,19 @@ export function analyzeTextMetrics(text: string): TextMetrics {
   }
   const stdDev = Math.sqrt(variance);
   const cv = avgSentenceLength > 0 ? (stdDev / avgSentenceLength) : 0;
-  // Scaled burstiness score
   const burstinessScore = Math.min(100, Math.max(10, Math.round(cv * 120)));
 
-  // Lexical Diversity (Type-Token Ratio)
-  const uniqueWords = new Set(words);
-  const ttr = wordCount > 0 ? (uniqueWords.size / wordCount) : 0;
+  // Length-independent Lexical Diversity (MATTR)
+  const ttr = computeMATTR(words, 100);
   const lexicalDiversity = Math.min(100, Math.round(ttr * 100));
 
-  // Deep Cliché & AI Signature phrase detection from massive lexicon
-  const lowerText = clean.toLowerCase();
+  // Deep Cliché & AI Signature phrase detection from lexicon
+  const lowerText = normalized.toLowerCase();
   const clichesFound: string[] = [];
   let totalClichePenalty = 0;
 
   for (const item of ALL_AUDIT_CLICHES) {
     if (lowerText.includes(item.phrase)) {
-      // Avoid duplicate sub-phrases (e.g. "è fondamentale" if already matched "è fondamentale sottolineare")
       const alreadyCovered = clichesFound.some(existing => existing.includes(item.phrase));
       if (!alreadyCovered) {
         clichesFound.push(item.phrase);
@@ -83,9 +143,12 @@ export function analyzeTextMetrics(text: string): TextMetrics {
     }
   }
 
+  const lengthScale = wordCount > 250 ? Math.sqrt(wordCount / 250) : 1;
+  const normalizedClichePenalty = totalClichePenalty / lengthScale;
+
   // Composite Human Probability Score
   let score = (burstinessScore * 0.40) + (lexicalDiversity * 0.35);
-  score -= Math.min(60, totalClichePenalty);
+  score -= Math.min(60, normalizedClichePenalty);
 
   // Penalty if all sentences have nearly identical lengths (robotic pacing)
   if (sentenceCount >= 3 && stdDev < 3.0) {

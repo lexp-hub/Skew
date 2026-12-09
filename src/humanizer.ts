@@ -214,12 +214,13 @@ export function sanitizeAndHarmonizeOutput(
 export function heuristicHumanize(
   text: string,
   mode: HumanizeMode = 'natural',
-  aggression: AggressionLevel = 'medium'
+  aggression: AggressionLevel = 'medium',
+  seed: number = Date.now()
 ): string {
   return localPrecisionHumanize(text, {
     mode,
     aggression,
-    seed: Date.now()
+    seed
   });
 }
 
@@ -268,6 +269,7 @@ export interface HumanizeRequestPayload {
   targetScore?: number;
   maxPasses?: number;
   refinementIssues?: string[];
+  seed?: number;
 }
 
 export async function processHumanizeRequest(
@@ -284,7 +286,8 @@ export async function processHumanizeRequest(
     mode = 'natural',
     aggression = 'medium',
     temperature = 0.65,
-    refinementIssues
+    refinementIssues,
+    seed
   } = payload;
 
   const cleanInput = (text || '').trim();
@@ -493,7 +496,7 @@ export async function processHumanizeRequest(
     rawOutput = data?.message?.content || '';
   } else if (provider === 'heuristic' || provider === 'local') {
     // 8. Precision Local Engine (Offline / zero-model)
-    return heuristicHumanize(text, mode, aggression);
+    return heuristicHumanize(text, mode, aggression, seed ?? Date.now());
   } else {
     throw new Error(`Unknown provider: ${provider}`);
   }
@@ -567,13 +570,17 @@ export async function autoRefineHumanize(
   let bestEffectiveScore = -1;
   let refinementIssues: string[] = [];
 
+  const baseSeed = payload.seed ?? Date.now();
+
   for (let pass = 1; pass <= maxPasses; pass++) {
     const baseTemp = Number(payload.temperature) || 0.75;
+    const isHeuristic = payload.provider === 'heuristic' || payload.provider === 'local';
     const currentPayload: HumanizeRequestPayload = {
       ...payload,
       text: payload.text,
       refinementIssues: pass > 1 ? refinementIssues : undefined,
-      temperature: pass === 1 ? Math.min(0.82, baseTemp) : pass === 2 ? 0.80 : 0.85
+      temperature: pass === 1 ? Math.min(0.82, baseTemp) : pass === 2 ? 0.80 : 0.85,
+      seed: isHeuristic ? baseSeed + pass * 7919 : payload.seed
     };
 
     if (currentPayload.aggression === 'light' && pass > 1) currentPayload.aggression = 'medium';

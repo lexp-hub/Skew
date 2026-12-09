@@ -1,100 +1,122 @@
 /**
- * SKEW - Minimalist Monospace Dashboard
+ * SKEW - Minimalist Editorial Workspace UI
  * Embedded directly in the Cloudflare Worker with zero external runtime dependencies.
  */
 
 import { ALL_AUDIT_CLICHES } from './lexicon';
 
+const BRAND_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 36" width="76" height="24" aria-label="SKEW">
+  <rect width="118" height="36" fill="var(--accent)" rx="7"/>
+  <text x="59" y="24" fill="var(--accent-text)" font-family="'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="18" font-weight="800" letter-spacing="2.4" text-anchor="middle">SKEW</text>
+</svg>`;
+
 export function renderDashboardHTML(): string {
   const clientClichesJson = JSON.stringify(ALL_AUDIT_CLICHES.map(c => c.phrase));
   return `<!DOCTYPE html>
-
 <html lang="en" class="dark" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#2e3440" id="metaThemeColor">
+  <meta name="theme-color" content="#1e222a" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>SKEW // AI Text Humanizer</title>
+  <title>SKEW — Text Humanizer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
     :root {
-      --bg: #2e3440;
-      --surface: #2e3440;
-      --card: #3b4252;
-      --card-hover: #434c5e;
-      --border: #434c5e;
-      --border-hover: #88c0d0;
+      --bg: #1e222a;
+      --surface: #252a34;
+      --surface-2: #2e3440;
+      --surface-hover: #363d4b;
+      --border: rgba(216, 222, 233, 0.09);
+      --border-strong: rgba(216, 222, 233, 0.16);
+      --text: #e5e9f0;
+      --text-secondary: #b8c2d1;
+      --muted: #7f8b9f;
       --accent: #88c0d0;
-      --accent-hover: #88c0d0;
-      --accent-dim: rgba(136, 192, 208, 0.12);
-      --accent-text: #2e3440;
-      --text: #d8dee9;
-      --text-silver: #d8dee9;
-      --muted: rgba(216, 222, 233, 0.6);
-      --danger: #d8dee9;
-      --danger-bg: rgba(216, 222, 233, 0.08);
-      --warning: #d8dee9;
-      --info: #88c0d0;
-      --radius-lg: 14px;
-      --radius-md: 10px;
-      --radius-sm: 8px;
-      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-    html.light {
-      --bg: #eceff4;
-      --surface: #e5e9f0;
-      --card: #d8dee9;
-      --card-hover: #cfd6e3;
-      --border: #b8c2d1;
-      --border-hover: #8d99ae;
-      --accent: #5e81ac;
-      --accent-hover: #4c6b94;
-      --accent-dim: rgba(94, 129, 172, 0.12);
-      --accent-text: #eceff4;
-      --text: #2e3440;
-      --text-silver: #3b4252;
-      --muted: #4c566a;
+      --accent-hover: #9bcdd9;
+      --accent-soft: rgba(136, 192, 208, 0.12);
+      --accent-text: #1a1e26;
+      --ok: #a3be8c;
+      --ok-soft: rgba(163, 190, 140, 0.14);
+      --warn: #ebcb8b;
+      --warn-soft: rgba(235, 203, 139, 0.14);
       --danger: #bf616a;
-      --danger-bg: rgba(191, 97, 106, 0.12);
-      --warning: #d08770;
-      --info: #5e81ac;
+      --danger-soft: rgba(191, 97, 106, 0.16);
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.18);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.42);
     }
+
+    html.light {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #e9edf3;
+      --surface-hover: #dfe5ee;
+      --border: rgba(30, 34, 42, 0.09);
+      --border-strong: rgba(30, 34, 42, 0.16);
+      --text: #1f2430;
+      --text-secondary: #434c5e;
+      --muted: #6c778a;
+      --accent: #4c7499;
+      --accent-hover: #3f6385;
+      --accent-soft: rgba(76, 116, 153, 0.11);
+      --accent-text: #ffffff;
+      --ok: #4d7c4f;
+      --ok-soft: rgba(77, 124, 79, 0.12);
+      --warn: #b4742a;
+      --warn-soft: rgba(180, 116, 42, 0.12);
+      --danger: #b84a54;
+      --danger-soft: rgba(184, 74, 84, 0.12);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.14);
+    }
+
     body {
       background: var(--bg);
       color: var(--text);
-      font-family: var(--mono);
+      font-family: var(--sans);
       min-height: 100vh;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
-    ::selection { background: var(--accent); color: #000; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: var(--border); }
-    ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
 
-    /* Topbar (Squared Monospace) */
+    ::selection { background: var(--accent); color: var(--accent-text); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    /* Top Bar */
     header {
       background: var(--bg);
-      border-bottom: 1px solid rgba(216, 222, 233, 0.08);
-      padding: 12px clamp(24px, 3vw, 48px);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      user-select: none;
+      border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 40;
+      user-select: none;
+    }
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      height: 54px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
     .brand {
       display: flex;
@@ -103,212 +125,275 @@ export function renderDashboardHTML(): string {
       min-width: 0;
     }
     .brand-logo {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       text-decoration: none;
       flex-shrink: 0;
     }
-    .brand-logo svg {
-      height: 26px;
-      width: auto;
-      display: block;
-    }
-    .provider-pill {
-      background: var(--card);
-      border: none;
-      border-radius: 9999px;
-      color: var(--text-silver);
+    .brand-logo svg { display: block; }
+
+    .engine-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-secondary);
+      font-family: var(--mono);
       font-size: 11px;
       font-weight: 600;
-      padding: 5px 12px;
+      padding: 4px 10px;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-family: inherit;
-      max-width: 240px;
+      max-width: 220px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
       touch-action: manipulation;
     }
-    .provider-pill:hover { color: var(--accent); }
-    .provider-dot {
+    .engine-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-2);
+    }
+    .engine-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: var(--accent);
-      display: inline-block;
       flex-shrink: 0;
     }
-    .nav-controls {
+
+    .toolbar {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
       gap: 8px;
     }
-    .btn-group {
-      display: flex;
-      border: none;
-      border-radius: 9999px;
-      background: var(--card);
-      padding: 3px;
+
+    /* Segmented control */
+    .seg-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 2px;
       gap: 2px;
-      overflow: hidden;
     }
-    .btn-group button {
+    .seg-group button {
       background: transparent;
       border: none;
-      border-radius: 9999px;
+      border-radius: var(--radius-sm);
       color: var(--muted);
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 5px 12px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
       cursor: pointer;
       white-space: nowrap;
       transition: background 0.12s, color 0.12s;
       touch-action: manipulation;
     }
-    .btn-group button:hover {
+    .seg-group button:hover { color: var(--text); }
+    .seg-group button.active {
+      background: var(--surface-2);
       color: var(--text);
-      background: var(--card);
-    }
-    .btn-group button.active {
-      background: var(--text);
-      color: var(--bg);
-      font-weight: 700;
-    }
-    .btn-group.aggression button.active {
-      background: var(--accent);
-      color: var(--accent-text);
-      font-weight: 700;
-    }
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-icon {
-      background: var(--card);
-      border: none;
-      border-radius: 9999px;
-      color: var(--text-silver);
-      font-family: inherit;
-      font-size: 11px;
       font-weight: 600;
-      padding: 6px 12px;
+    }
+    .seg-group.strength button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tone-select {
+      appearance: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 26px 6px 10px;
       cursor: pointer;
+      outline: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237f8b9f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .tone-select:hover, .tone-select:focus {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      width: 32px;
+      height: 32px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      transition: all 0.15s ease;
-      white-space: nowrap;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
       touch-action: manipulation;
     }
-    .btn-icon:hover { background: var(--card-hover); color: var(--text); }
-    .btn-icon.icon-only { padding: 7px 9px; }
+    .icon-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
 
-    /* Workspace */
+    /* Main Workspace */
     main {
       flex: 1;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 24px 16px;
       display: flex;
       flex-direction: column;
-      padding: 12px clamp(24px, 3vw, 48px) 16px;
       gap: 12px;
-      width: 100%;
     }
+
+    /* Error & subtle progress */
+    .error-banner {
+      display: none;
+      background: var(--danger-soft);
+      border: 1px solid rgba(191, 97, 106, 0.35);
+      border-radius: var(--radius-md);
+      color: var(--danger);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .progress-strip {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .progress-strip.visible { display: flex; }
+    .progress-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .progress-track {
+      flex: 1;
+      height: 3px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
     .workspace {
       flex: 1;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      min-height: 520px;
+      gap: 16px;
+      min-height: clamp(420px, 62dvh, 720px);
     }
+
     .panel {
-      background: transparent;
-      border: none;
-      border-radius: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .panel-output {
-      border-left: 1px solid rgba(216, 222, 233, 0.08);
-      padding-left: 24px;
+    .panel-input:focus-within {
+      border-color: rgba(136, 192, 208, 0.45);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
+
     .panel-header {
-      background: transparent;
-      border-bottom: none;
-      padding: 8px 0 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 11px;
+      min-height: 44px;
       user-select: none;
-      flex-wrap: wrap;
     }
     .panel-title {
-      font-weight: 700;
-      letter-spacing: 0.6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
       display: flex;
       align-items: center;
       gap: 8px;
-      color: var(--text);
     }
     .panel-tools {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       flex-wrap: wrap;
     }
-    .tabs-scroll {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-      max-width: 100%;
-    }
-    .tabs-scroll::-webkit-scrollbar { display: none; }
 
-    .tag-sm {
-      background: var(--card);
-      border: none;
-      border-radius: 9999px;
-      color: var(--text-silver);
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 5px 12px;
+    .ghost-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 8px;
       cursor: pointer;
-      font-family: inherit;
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      transition: all 0.15s ease;
       white-space: nowrap;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
       touch-action: manipulation;
     }
-    .tag-sm:hover { color: var(--text); background: var(--card-hover); }
-    .tag-cliche {
-      background: var(--danger-bg);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      border-radius: 9999px;
-      color: #fca5a5;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 8px;
+    .ghost-btn:hover {
+      background: var(--surface-2);
+      color: var(--text);
     }
-    html.light .tag-cliche { color: #dc2626; }
+    .ghost-btn.subtle-accent { color: var(--accent); }
+    .ghost-btn.subtle-accent:hover { background: var(--accent-soft); }
+
+    .badge-cliche {
+      display: none;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
 
     .editor-container {
       flex: 1;
-      position: relative;
       display: flex;
       flex-direction: column;
-      min-height: clamp(220px, 46dvh, 620px);
+      min-height: 0;
+      position: relative;
     }
     textarea {
       width: 100%;
@@ -318,237 +403,275 @@ export function renderDashboardHTML(): string {
       border: none;
       outline: none;
       color: var(--text);
-      font-family: inherit;
+      font-family: var(--sans);
       font-size: 15px;
-      line-height: 1.65;
-      padding: 8px 0;
+      line-height: 1.7;
+      padding: 16px 18px;
       resize: none;
     }
-    textarea::placeholder { color: var(--muted); opacity: 0.7; }
+    textarea::placeholder { color: var(--muted); opacity: 0.72; }
+
     .panel-footer {
-      background: transparent;
-      border-top: none;
-      padding: 8px 0;
+      padding: 8px 16px;
+      border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 10.5px;
+      font-family: var(--mono);
+      font-size: 11px;
       color: var(--muted);
-      opacity: 0.75;
       flex-wrap: wrap;
     }
+    .stat-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stat-sep { opacity: 0.4; }
 
     /* Output Tabs */
+    .tab-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--bg);
+      padding: 2px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
     .tab-btn {
       background: transparent;
-      border: 1px solid transparent;
+      border: none;
       border-radius: var(--radius-sm);
       color: var(--muted);
-      font-family: inherit;
-      font-size: 10.5px;
-      padding: 5px 10px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
       cursor: pointer;
-      font-weight: 700;
       white-space: nowrap;
-      transition: all 0.15s ease;
+      transition: background 0.12s, color 0.12s;
       touch-action: manipulation;
     }
-    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    .tab-btn:hover { color: var(--text); }
     .tab-btn.active {
-      background: var(--accent-dim);
-      border-color: rgba(16, 185, 129, 0.35);
-      color: var(--accent);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
     }
 
     /* Diff View */
     .diff-container {
-      padding: 16px;
+      padding: 16px 18px;
       overflow-y: auto;
-      font-size: 13.5px;
+      font-family: var(--sans);
+      font-size: 14.5px;
       line-height: 1.75;
       white-space: pre-wrap;
       flex: 1;
+      color: var(--text);
     }
     .diff-ins {
-      background: rgba(16, 185, 129, 0.18);
-      color: #34d399;
-      border-bottom: 2px solid var(--accent);
-      border-radius: 3px;
-      padding: 1px 4px;
-      margin: 0 1px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-radius: 4px;
+      padding: 1px 3px;
     }
-    html.light .diff-ins { color: #047857; }
     .diff-del {
-      background: rgba(239, 68, 68, 0.15);
-      color: #fca5a5;
+      background: var(--danger-soft);
+      color: var(--danger);
       text-decoration: line-through;
-      border-bottom: 2px solid #ef4444;
-      border-radius: 3px;
-      padding: 1px 4px;
-      margin: 0 1px;
+      border-radius: 4px;
+      padding: 1px 3px;
       opacity: 0.85;
     }
-    html.light .diff-del { color: #dc2626; }
 
-    /* Metrics Audit & Detector */
-    .metrics-container, .detector-container {
-      padding: 16px;
+    /* Unified Check View */
+    .check-container {
+      padding: 16px 18px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      font-size: 12px;
+      gap: 12px;
       flex: 1;
+      font-size: 13px;
     }
-    .metric-grid, .detector-scorecard {
+    .check-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    .metric-box {
-      background: var(--card);
+    .check-card {
+      background: var(--bg);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 12px 14px;
     }
-    .metric-box.after { border-color: rgba(16, 185, 129, 0.5); background: var(--accent-dim); }
-    .metric-val {
+    .check-card-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .score-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 2px 0 6px;
+    }
+    .score-big {
+      font-family: var(--mono);
       font-size: 26px;
-      font-weight: 800;
-      margin: 4px 0;
+      font-weight: 700;
+      color: var(--accent);
     }
-    .metric-progress {
-      width: 100%;
-      height: 7px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 9999px;
-      overflow: hidden;
-      margin-top: 8px;
+    .score-before {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
     }
-    .metric-fill {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 9999px;
-      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .verdict-badge {
+    .verdict-pill {
       display: inline-block;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      font-weight: 800;
-      font-size: 10px;
-      letter-spacing: 0.6px;
-      border: 1px solid currentColor;
-      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
     }
-    .heat-text {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px;
-      line-height: 1.85;
-      font-size: 13px;
-    }
-    .heat-sent {
-      padding: 2px 5px;
-      border-radius: 4px;
-      margin: 0 1px;
-      transition: background 0.2s;
-      cursor: help;
-    }
-    .heat-sent.ai { background: rgba(239, 68, 68, 0.22); border-bottom: 2px solid #ef4444; }
-    .heat-sent.mixed { background: rgba(234, 179, 8, 0.20); border-bottom: 2px solid #eab308; }
-    .heat-sent.human { background: rgba(16, 185, 129, 0.18); border-bottom: 2px solid #10b981; }
-
-    /* Progress Bar */
-    .progress-bar-container {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 18px;
-      display: none;
-    }
-    .progress-bar-header {
+    .signal-item { margin-top: 6px; }
+    .signal-item:first-of-type { margin-top: 2px; }
+    .signal-head {
       display: flex;
       justify-content: space-between;
-      font-size: 11px;
-      color: var(--accent);
-      margin-bottom: 6px;
-      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
     }
-    .progress-bar-track {
-      width: 100%;
-      height: 6px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 9999px;
+    .signal-head span:last-child { font-family: var(--mono); font-size: 11px; color: var(--text); }
+    .bar-track {
+      height: 5px;
+      background: var(--surface-2);
+      border-radius: 999px;
       overflow: hidden;
     }
-    .progress-bar-fill {
+    .bar-fill {
       height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #10b981, #06b6d4, #10b981);
-      background-size: 200% 100%;
-      border-radius: 9999px;
-      animation: shimmer 1.5s infinite linear;
+      background: var(--accent);
+      border-radius: 999px;
       transition: width 0.35s ease;
     }
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
+
+    .findings-list {
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      line-height: 1.55;
     }
-    .btn-toggle-active {
-      background: var(--accent-dim) !important;
-      border-color: rgba(16, 185, 129, 0.45) !important;
-      color: var(--accent) !important;
-      font-weight: 700;
+    .findings-list ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
-    .citation-box {
-      background: var(--card);
+    .cliche-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .cliche-chip {
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      text-decoration: line-through;
+      opacity: 0.85;
+    }
+
+    .heat-legend {
+      display: flex;
+      gap: 12px;
       font-size: 11px;
       color: var(--muted);
-      line-height: 1.6;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
     }
-    .benchmark-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 8px;
-      margin-top: 6px;
+    .heat-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
     }
-    .benchmark-card {
+    .heat-text {
+      line-height: 1.8;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+    .heat-sent {
+      padding: 1px 4px;
+      border-radius: 4px;
+      cursor: help;
+    }
+    .heat-sent.human { background: var(--ok-soft); border-bottom: 1.5px solid var(--ok); }
+    .heat-sent.mixed { background: var(--warn-soft); border-bottom: 1.5px solid var(--warn); }
+    .heat-sent.ai { background: var(--danger-soft); border-bottom: 1.5px solid var(--danger); }
+
+    .ext-note {
+      display: none;
+      margin-bottom: 8px;
+      padding: 7px 10px;
+      background: var(--warn-soft);
+      border-radius: var(--radius-sm);
+      color: var(--warn);
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .ext-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ext-pill {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 10px 8px;
-      text-align: center;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color 0.14s, color 0.14s, background 0.14s;
+      touch-action: manipulation;
     }
-    .benchmark-val {
-      font-size: 18px;
-      font-weight: 800;
-      margin: 2px 0;
+    .ext-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
     }
 
     /* Action Bar */
     .action-bar {
-      background: transparent;
-      border: none;
-      border-top: 1px solid rgba(216, 222, 233, 0.08);
-      border-radius: 0;
-      padding: 12px 0 4px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
+      padding: 2px 0;
     }
     .action-left {
-      color: var(--muted);
-      font-size: 11px;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -560,56 +683,127 @@ export function renderDashboardHTML(): string {
       gap: 8px;
       flex-wrap: wrap;
     }
-    .shortcut-hint {
+    .kbd-hint {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-    .shortcut-hint code {
-      background: var(--card);
+    .kbd-hint kbd {
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 5px;
       padding: 2px 6px;
-      color: var(--text);
-      font-size: 10px;
+      font-family: inherit;
+      font-size: 10.5px;
+      color: var(--text-secondary);
     }
-    .btn-humanize {
+
+    .toggle-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+      touch-action: manipulation;
+    }
+    .toggle-pill:hover { border-color: var(--border-strong); color: var(--text); }
+    .toggle-pill.active {
+      background: var(--accent-soft);
+      border-color: rgba(136, 192, 208, 0.35);
+      color: var(--accent);
+    }
+    .toggle-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.85;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+      touch-action: manipulation;
+    }
+    .btn-secondary:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn-primary {
       background: var(--accent);
       color: var(--accent-text);
       border: none;
-      border-radius: 9999px;
-      font-family: inherit;
-      font-weight: 800;
-      font-size: 12px;
-      letter-spacing: 0.8px;
-      padding: 11px 24px;
+      border-radius: var(--radius-md);
+      font-family: var(--sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px 22px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      transition: background 0.12s ease;
+      gap: 7px;
+      transition: background 0.14s ease, transform 0.12s ease, opacity 0.14s ease;
       touch-action: manipulation;
     }
-    .btn-humanize:hover { background: var(--accent-hover); }
-    .btn-humanize:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-scan {
-      padding: 9px 14px;
-      background: var(--card);
-      color: var(--info);
-      border: none;
-    }
-    .btn-scan:hover {
-      background: var(--card-hover);
-      border-color: var(--info);
-      color: var(--info);
-    }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-0.5px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
-    /* Modal */
+    /* Minimal Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 10px 24px;
+    }
+    .footer-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.14s;
+    }
+    footer a:hover { color: var(--text); }
+
+    /* Settings Modal */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(15, 18, 24, 0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       z-index: 100;
       display: none;
       align-items: center;
@@ -619,9 +813,10 @@ export function renderDashboardHTML(): string {
     .modal-overlay.open { display: flex; }
     .modal-card {
       background: var(--surface);
-      border: 2px solid var(--border);
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
-      max-width: 580px;
+      box-shadow: var(--shadow-lg);
+      max-width: 540px;
       width: 100%;
       max-height: 90dvh;
       display: flex;
@@ -629,14 +824,13 @@ export function renderDashboardHTML(): string {
       overflow: hidden;
     }
     .modal-head {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
       padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 14px;
+      font-weight: 600;
     }
     .modal-body {
       padding: 18px;
@@ -644,12 +838,11 @@ export function renderDashboardHTML(): string {
       display: flex;
       flex-direction: column;
       gap: 16px;
-      font-size: 12px;
+      font-size: 13px;
     }
     .modal-foot {
-      background: var(--card);
-      border-top: 1px solid var(--border);
       padding: 12px 18px;
+      border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -657,311 +850,100 @@ export function renderDashboardHTML(): string {
     }
     .form-group label {
       display: block;
-      color: var(--muted);
-      font-size: 10.5px;
-      font-weight: 700;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
       margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
     }
-    .form-group input, .form-group select {
+    .form-group label span { color: var(--muted); font-weight: 400; }
+    .form-group input[type="text"],
+    .form-group input[type="password"],
+    .form-group select {
       width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.14s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+    .form-group input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .provider-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .provider-btn {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       color: var(--text);
-      font-family: inherit;
-      font-size: 13px;
-      padding: 9px 12px;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    .form-group input:focus, .form-group select:focus {
-      border-color: var(--accent);
-    }
-    .provider-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .provider-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 11px;
+      font-family: var(--sans);
+      font-size: 12px;
       padding: 10px;
       cursor: pointer;
       text-align: left;
-      transition: border-color 0.12s, background 0.12s;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: border-color 0.14s, background 0.14s;
       touch-action: manipulation;
     }
-    .provider-btn:hover { border-color: var(--border-hover); background: var(--card-hover); }
-    .provider-btn small { color: var(--muted); font-size: 9.5px; }
+    .provider-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    .provider-btn b { font-weight: 600; font-size: 12px; }
+    .provider-btn small { color: var(--muted); font-size: 11px; }
     .provider-btn.selected {
       border-color: var(--accent);
-      background: var(--accent-dim);
-      color: var(--accent);
+      background: var(--accent-soft);
     }
-    .provider-btn.selected small { color: var(--text-silver); }
-    .error-banner {
-      background: var(--danger-bg);
-      border-bottom: 1px solid var(--danger);
-      color: #fca5a5;
-      padding: 10px 16px;
-      font-size: 11.5px;
-      font-weight: 600;
-      display: none;
-    }
-    html.light .error-banner { color: #dc2626; }
+    .provider-btn.selected b { color: var(--accent); }
 
-    /* Toast Notification */
+    /* Toast */
     .toast {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: var(--card);
-      border: 1px solid var(--accent);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
       color: var(--text);
       padding: 9px 14px;
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 12.5px;
+      font-weight: 500;
       z-index: 200;
-      display: flex;
-      align-items: center;
-      gap: 8px;
       opacity: 0;
+      transform: translateY(6px);
       pointer-events: none;
-      transition: opacity 0.15s ease;
+      transition: opacity 0.16s ease, transform 0.16s ease;
     }
-    .toast.show {
-      opacity: 1;
-    }
+    .toast.show { opacity: 1; transform: translateY(0); }
 
-    /* External Real AI Detectors */
-    .ext-tools-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .ext-tool-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 10px 12px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      text-align: left;
-      transition: border-color 0.12s, background 0.12s;
-      touch-action: manipulation;
-    }
-    .ext-tool-btn:hover {
-      border-color: var(--accent);
-      background: var(--card-hover);
-    }
-    .ext-tool-btn.primary {
-      border-color: var(--accent);
-      background: var(--accent-dim);
-      color: var(--accent);
-    }
-    .ext-tool-tag {
-      font-size: 9px;
-      padding: 1px 5px;
-      background: var(--accent);
-      color: var(--accent-text);
-      font-weight: 800;
-    }
+    .mobile-only { display: none; }
+    .mobile-pane-switch { display: none; }
 
-    .mobile-only-btn { display: none; }
-
-    /* Global Right-Side Slide-Out Drawer (Desktop & Mobile) */
-    .side-drawer-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 120;
-      background: rgba(0, 0, 0, 0.45);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-    .side-drawer-overlay.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .side-drawer {
-      position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 130;
-      width: min(320px, 88vw);
-      background: var(--bg);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      transform: translateX(100%);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .side-drawer.open {
-      transform: translateX(0);
-    }
-    .side-drawer-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px 18px;
-      border-bottom: 1px solid var(--border);
-    }
-    .side-drawer-title {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-      color: var(--muted);
-    }
-    .side-drawer-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-    .drawer-section {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .drawer-section-label {
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.7px;
-      color: var(--muted);
-      padding-left: 2px;
-    }
-    .drawer-agg-group {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      width: 100%;
-    }
-    .drawer-agg-group button {
-      text-align: center;
-      padding: 8px 6px;
-      font-size: 10.5px;
-    }
-    .drawer-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid transparent;
-      border-radius: var(--radius-md);
-      padding: 10px 12px;
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-    }
-    .drawer-item:hover {
-      background: var(--card-hover);
-      border-color: var(--border-hover);
-      color: var(--accent);
-    }
-    .drawer-item.btn-toggle-active {
-      background: var(--accent-dim);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-    .drawer-item-left {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-    }
-    .drawer-item-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .drawer-pill-btn {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid transparent;
-      border-radius: 9999px;
-      padding: 7px 13px;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .drawer-pill-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .mobile-pane-switch {
-      display: none;
-    }
-
-    /* Responsive Single-Pane Layout for Narrow Windows & Mobile (<= 860px) */
+    /* Responsive Mobile & Narrow Windows (<= 860px) */
     @media (max-width: 860px) {
-      body {
-        background: var(--bg);
-      }
-      header {
-        padding: 10px 16px;
-        background: var(--bg);
-        border-bottom: 1px solid rgba(216, 222, 233, 0.08);
-        justify-content: space-between;
-        flex-wrap: nowrap;
-      }
-      .brand {
-        width: auto;
-        gap: 10px;
-      }
-      .provider-pill {
-        max-width: 115px;
-        font-size: 10px;
-        padding: 4px 10px;
-        background: var(--card);
-        border: none;
-      }
-      .nav-controls {
-        width: auto;
-        gap: 6px;
-      }
-      .drawer-pill-btn .btn-label { display: none; }
-      .drawer-pill-btn { padding: 8px 10px; }
+      .header-inner { padding: 0 14px; height: 50px; }
+      .desktop-only { display: none !important; }
+      .engine-pill { max-width: 130px; font-size: 10.5px; }
 
       main {
-        padding: 0;
-        gap: 0;
-        flex: 1;
+        padding: 10px 14px 0;
+        gap: 10px;
         min-height: 0;
       }
 
       .mobile-pane-switch {
         display: none;
-        margin: 10px 16px 4px;
-        background: var(--card);
-        border-radius: 9999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
         padding: 3px;
         gap: 3px;
       }
@@ -972,17 +954,18 @@ export function renderDashboardHTML(): string {
       .mobile-pane-btn {
         background: transparent;
         border: none;
-        border-radius: 9999px;
+        border-radius: var(--radius-sm);
         color: var(--muted);
-        font-family: inherit;
-        font-size: 11px;
-        font-weight: 700;
-        padding: 7px 8px;
+        font-family: var(--sans);
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 6px 8px;
         cursor: pointer;
       }
       .mobile-pane-btn.active {
-        background: var(--accent);
-        color: var(--accent-text);
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 600;
       }
 
       .workspace {
@@ -994,547 +977,365 @@ export function renderDashboardHTML(): string {
       .workspace[data-mobile-pane="input"] .panel-output { display: none; }
       .workspace[data-mobile-pane="output"] .panel-input { display: none; }
 
-      .panel-output {
-        border-left: none;
-        padding-left: 0;
-      }
-      .panel {
-        background: transparent;
-        border: none;
-        border-radius: 0;
-        flex: 1;
-      }
-      .panel-header {
-        background: transparent;
-        border-bottom: none;
-        padding: 12px 16px 4px;
-      }
-      .panel-title span:first-child {
-        font-size: 11px;
-        color: var(--muted);
-        font-weight: 600;
-      }
-      .panel-output .tabs-scroll {
-        display: none;
-      }
-      .panel-footer {
-        background: transparent;
-        border-top: none;
-        padding: 6px 16px;
-        font-size: 10px;
-        opacity: 0.7;
-      }
+      .panel-output .tab-bar { display: none; }
+      #btnTestIt, #btnTestEn, #btnDownload { display: none; }
 
-      .editor-container {
-        min-height: clamp(200px, 48dvh, 460px);
-        flex: 1;
-      }
       textarea {
-        padding: 10px 16px;
-        font-size: 15px;
-        line-height: 1.65;
-        min-height: clamp(200px, 48dvh, 460px);
-      }
-      .tag-sm {
-        background: var(--card);
-        border: none;
-        border-radius: 9999px;
-        padding: 6px 12px;
-        font-size: 10.5px;
-      }
-      #btnTestIt, #btnTestEn, #btnDownload {
-        display: none;
+        min-height: clamp(240px, 50dvh, 480px);
+        padding: 14px 16px;
       }
 
       .action-bar {
         position: sticky;
         bottom: 0;
-        z-index: 40;
+        z-index: 35;
         background: var(--bg);
-        border: none;
-        border-top: 1px solid rgba(216, 222, 233, 0.08);
-        border-radius: 0;
-        padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--border);
+        margin: 0 -14px;
+        padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
         display: grid;
         grid-template-columns: auto 1fr;
         gap: 10px;
         align-items: center;
       }
-      .shortcut-hint, .action-left, #btnVerifyScan, #btnMobileOptions, #btnRepass {
-        display: none;
-      }
-      .action-right {
-        display: contents;
-      }
+      .action-left, #btnVerifyScan, #btnRepass { display: none !important; }
+      .action-right { display: contents; }
       #btnMobAggCycle {
         display: inline-flex;
-        background: var(--card);
-        color: var(--text);
-        border: none;
-        border-radius: 9999px;
-        padding: 12px 14px;
-        font-family: inherit;
-        font-size: 11px;
-        font-weight: 700;
+        align-items: center;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        color: var(--text-secondary);
+        font-family: var(--sans);
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 10px 12px;
         cursor: pointer;
       }
-      .btn-humanize {
+      .btn-primary {
         width: 100%;
-        border-radius: 9999px;
-        padding: 13px 18px;
-        font-size: 13px;
-        letter-spacing: 0.4px;
+        padding: 11px 16px;
+        font-size: 14px;
       }
 
-      footer {
-        display: none !important;
-      }
-      .modal-overlay {
-        padding: 0;
-        align-items: flex-end;
-      }
+      footer { display: none; }
+
+      .modal-overlay { padding: 0; align-items: flex-end; }
       .modal-card {
-        border: none;
-        border-top: 1px solid var(--border);
-        border-radius: 20px 20px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        border-radius: 16px 16px 0 0;
         max-height: 88dvh;
       }
-      .provider-grid {
-        grid-template-columns: 1fr 1fr !important;
-      }
-      .metric-grid, .detector-scorecard {
-        grid-template-columns: 1fr;
-      }
-    }
-        right: 16px;
-        left: 16px;
-        justify-content: center;
-      }
+      .provider-grid { grid-template-columns: 1fr 1fr; }
+      .check-grid { grid-template-columns: 1fr; }
+      .toast { right: 14px; left: 14px; text-align: center; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Top Bar -->
   <header>
-    <div class="brand">
-      <a href="/" class="brand-logo" title="SKEW Home" style="text-decoration:none;">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
-          <rect width="160" height="52" fill="#88c0d0" rx="4"/>
-          <text x="80" y="34" fill="#242933" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
-        </svg>
-      </a>
-      <button class="provider-pill" id="pillConfig" title="Configure AI Engine">
-        <span class="provider-dot"></span>
-        <span id="pillProviderLabel">CF-AI (MISTRAL SMALL 3.1)</span>
-      </button>
-    </div>
+    <div class="header-inner">
+      <div class="brand">
+        <a href="/" class="brand-logo" title="SKEW">${BRAND_SVG}</a>
+        <button class="engine-pill" id="pillConfig" title="Configure engine [F2]">
+          <span class="engine-dot"></span>
+          <span id="pillProviderLabel">Offline · Heuristic</span>
+        </button>
+      </div>
 
-    <div class="nav-controls">
-      <button class="drawer-pill-btn" id="btnOpenDrawer" title="Preferences &amp; Settings">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
-        <span class="btn-label">MENU</span>
-      </button>
+      <div class="toolbar">
+        <div class="seg-group strength desktop-only" id="aggressionGroup" role="group" aria-label="Rewrite strength">
+          <button data-agg="light">Light</button>
+          <button class="active" data-agg="medium">Balanced</button>
+          <button data-agg="aggressive">Deep</button>
+        </div>
+
+        <select id="modeSelect" class="tone-select desktop-only" aria-label="Tone">
+          <option value="natural">Natural</option>
+          <option value="casual">Casual</option>
+          <option value="academic">Academic</option>
+          <option value="editorial">Editorial</option>
+          <option value="executive">Executive</option>
+        </select>
+
+        <button class="icon-btn" id="btnToggleTheme" title="Toggle theme" aria-label="Toggle theme">
+          <svg id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+
+        <button class="icon-btn" id="btnOpenSettings" title="Engine settings [F2]" aria-label="Engine settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- Error banner -->
-  <div id="errorBanner" class="error-banner"></div>
-
-  <!-- Progress Bar & Multi-detector status -->
-  <div id="progressWrapper" class="progress-bar-container">
-    <div class="progress-bar-header">
-      <span id="progressStepTitle">// AUTO-REFINING TEXT...</span>
-      <span id="progressPercent">0%</span>
-    </div>
-    <div class="progress-bar-track">
-      <div class="progress-bar-fill" id="progressBar"></div>
-    </div>
-  </div>
-
-  <!-- Workspace -->
   <main>
+    <div id="errorBanner" class="error-banner"></div>
+
+    <div id="progressWrapper" class="progress-strip">
+      <span id="progressStepTitle" class="progress-label">Processing...</span>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+      <span id="progressPercent" class="progress-label">0%</span>
+    </div>
+
     <div class="mobile-pane-switch" id="mobilePaneSwitch">
-      <button class="mobile-pane-btn active" data-pane="input">SOURCE</button>
-      <button class="mobile-pane-btn" data-pane="output">RESULT</button>
-      <button class="mobile-pane-btn" data-pane="audit">CHECK</button>
+      <button class="mobile-pane-btn active" data-pane="input">Original</button>
+      <button class="mobile-pane-btn" data-pane="output">Result</button>
+      <button class="mobile-pane-btn" data-pane="audit">Check</button>
     </div>
 
     <div class="workspace" id="workspaceGrid" data-mobile-pane="input">
-      <!-- Left Panel: Input -->
-      <div class="panel panel-input">
+      <!-- Original Input Panel -->
+      <section class="panel panel-input">
         <div class="panel-header">
           <div class="panel-title">
-            <span>// 01. SOURCE TEXT</span>
-            <span id="inputClicheBadge" style="display:none;" class="tag-cliche">0 CLICHÉS</span>
+            <span>Original</span>
+            <span id="inputClicheBadge" class="badge-cliche">0 clichés</span>
           </div>
           <div class="panel-tools">
-            <button class="tag-sm" id="btnTestIt">TEST IT</button>
-            <button class="tag-sm" id="btnTestEn">TEST EN</button>
-            <button class="tag-sm" id="btnPaste">PASTE</button>
-            <button class="tag-sm" id="btnClear">CLEAR</button>
+            <button class="ghost-btn" id="btnTestIt">Sample IT</button>
+            <button class="ghost-btn" id="btnTestEn">Sample EN</button>
+            <button class="ghost-btn" id="btnPaste">Paste</button>
+            <button class="ghost-btn" id="btnClear">Clear</button>
           </div>
         </div>
         <div class="editor-container">
-          <textarea id="inputText" placeholder="Paste synthetic AI text here...&#10;&#10;Use TEST EN or TEST IT buttons to load sample text, then press [CTRL + ENTER]."></textarea>
+          <textarea id="inputText" placeholder="Paste text to humanize..."></textarea>
         </div>
         <div class="panel-footer">
-          <div>
-            WORDS: <span id="inWords">0</span> | CHARS: <span id="inChars">0</span>
-          </div>
-          <div>
-            BURSTINESS: <span id="inBurst">0%</span> | SCORE: <span id="inScore" style="color:var(--accent);">50%</span>
-          </div>
+          <span class="stat-group">
+            <span><span id="inWords">0</span> words</span>
+            <span class="stat-sep">·</span>
+            <span><span id="inChars">0</span> chars</span>
+          </span>
+          <span class="stat-group">
+            <span>Rhythm <span id="inBurst">0%</span></span>
+            <span class="stat-sep">·</span>
+            <span>Score <span id="inScore">--%</span></span>
+          </span>
         </div>
-      </div>
+      </section>
 
-      <!-- Right Panel: Output -->
-      <div class="panel panel-output">
+      <!-- Result Output Panel -->
+      <section class="panel panel-output">
         <div class="panel-header">
-          <div class="tabs-scroll">
-            <button class="tab-btn active" data-tab="text">01. HUMANIZED</button>
-            <button class="tab-btn" data-tab="diff">02. DIFF</button>
-            <button class="tab-btn" data-tab="metrics">03. METRICS</button>
-            <button class="tab-btn" data-tab="detector">04. DETECTOR</button>
+          <div class="tab-bar" role="tablist">
+            <button class="tab-btn active" data-tab="text" role="tab">Result</button>
+            <button class="tab-btn" data-tab="diff" role="tab">Diff</button>
+            <button class="tab-btn" data-tab="check" role="tab">Check</button>
           </div>
           <div class="panel-tools">
-            <button class="tag-sm" id="btnCopy">COPY</button>
-            <button class="tag-sm" id="btnDownload">EXPORT</button>
+            <button class="ghost-btn subtle-accent" id="btnCopy">Copy</button>
+            <button class="ghost-btn" id="btnDownload" title="Export Markdown">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
           </div>
         </div>
 
         <div class="editor-container">
-          <!-- Text View -->
-          <textarea id="outputText" placeholder="Humanized text will appear here..." readonly></textarea>
-
-          <!-- Diff View -->
+          <textarea id="outputText" placeholder="Humanized text appears here..." readonly></textarea>
           <div id="diffView" class="diff-container" style="display:none;"></div>
 
-          <!-- Metrics View -->
-          <div id="metricsView" class="metrics-container" style="display:none;">
-            <div class="metric-grid">
-              <div class="metric-box">
-                <div style="color:var(--muted); font-size:10px;">BEFORE (ORIGINAL)</div>
-                <div class="metric-val" id="auditScoreBefore" style="color:var(--warning);">--%</div>
-                <div style="color:var(--muted); font-size:10px;">HUMAN PROBABILITY</div>
+          <div id="checkView" class="check-container" style="display:none;">
+            <div class="check-grid">
+              <div class="check-card">
+                <div class="check-card-label">Human Style Estimate</div>
+                <div class="score-row">
+                  <span class="score-big" id="detHumanScore">--%</span>
+                  <span class="score-before" id="auditScoreBeforeWrap" style="display:none;">from <span id="auditScoreBefore">--%</span></span>
+                </div>
+                <span id="detVerdictBadge" class="verdict-pill">Ready</span>
               </div>
-              <div class="metric-box after">
-                <div style="color:var(--accent); font-size:10px;">AFTER (SKEW)</div>
-                <div class="metric-val" id="auditScoreAfter" style="color:var(--accent);">--%</div>
-                <div style="color:var(--accent); font-size:10px;">HUMAN PROBABILITY</div>
+
+              <div class="check-card">
+                <div class="check-card-label">Key Signals</div>
+                <div class="signal-item">
+                  <div class="signal-head">
+                    <span>Sentence rhythm</span>
+                    <span id="auditBurstDiff">--</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" id="auditBurstBar" style="width:0%;"></div></div>
+                </div>
+                <div class="signal-item">
+                  <div class="signal-head">
+                    <span>Lexical variety</span>
+                    <span id="auditLexDiff">--</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" id="auditLexBar" style="width:0%;"></div></div>
+                </div>
               </div>
             </div>
 
-            <div class="metric-box">
-              <div style="display:flex; justify-content:space-between;">
-                <b>BURSTINESS INDEX</b>
-                <span id="auditBurstDiff">0% → 0%</span>
-              </div>
-              <div class="metric-progress">
-                <div class="metric-fill" id="auditBurstBar" style="width:0%;"></div>
-              </div>
-            </div>
-
-            <div class="metric-box">
-              <div style="display:flex; justify-content:space-between;">
-                <b>LEXICAL DIVERSITY (TTR)</b>
-                <span id="auditLexDiff">0% → 0%</span>
-              </div>
-              <div class="metric-progress">
-                <div class="metric-fill" id="auditLexBar" style="width:0%; background:#06b6d4;"></div>
-              </div>
-            </div>
-
-            <div class="metric-box">
-              <b style="display:block; margin-bottom:6px;">AI CLICHÉS STRIPPED:</b>
-              <div id="auditClichesList" style="color:var(--muted); font-size:11px;">No clichés detected.</div>
-            </div>
-          </div>
-
-          <!-- AI Detector View -->
-          <div id="detectorView" class="detector-container" style="display:none;">
-            <!-- Real Online Detectors -->
-            <div class="metric-box" style="border-left: 3px solid var(--accent);">
+            <div id="neuralDetectorBox" class="check-card" style="display:none;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                <b>VERIFY ON EXTERNAL AI DETECTORS</b>
-                <span style="color:var(--accent); font-size:10px; font-weight:700;">1-CLICK COPY + OPEN</span>
+                <span class="check-card-label" style="margin:0;">Neural Detector (RoBERTa)</span>
+                <span id="neuralDetBadge" style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--accent);">--</span>
               </div>
-              <div style="color:var(--muted); font-size:11px; margin-top:4px; line-height:1.5;">
-                Click a service below to copy your text to the clipboard and open the official external detector for live scanning.
-              </div>
-              <div id="extCharWarning" style="display:none; margin-top:8px; padding:7px 10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); color:var(--warning); font-size:11px; line-height:1.4;"></div>
-              <div class="ext-tools-grid">
-                <button class="ext-tool-btn primary" data-detector-url="https://copyleaks.com/ai-content-detector" data-detector-name="Copyleaks">
-                  <span>Copyleaks <span class="ext-tool-tag">MIN 300 CHARS</span></span>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
-                </button>
-                <button class="ext-tool-btn" data-detector-url="https://gptzero.me/" data-detector-name="GPTZero">
-                  <span>GPTZero</span>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
-                </button>
-                <button class="ext-tool-btn" data-detector-url="https://www.zerogpt.com/" data-detector-name="ZeroGPT">
-                  <span>ZeroGPT</span>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
-                </button>
-                <button class="ext-tool-btn" data-detector-url="https://quillbot.com/ai-content-detector" data-detector-name="QuillBot">
-                  <span>QuillBot</span>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
-                </button>
-                <button class="ext-tool-btn" data-detector-url="https://sapling.ai/ai-content-detector" data-detector-name="Sapling">
-                  <span>Sapling</span>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
-                </button>
+              <div id="neuralDetSub" style="color:var(--muted); font-size:12px; margin-top:4px;"></div>
+            </div>
+
+            <div class="check-card">
+              <div class="check-card-label">Local Pre-Check Findings</div>
+              <div id="detIssuesList" class="findings-list">Run Humanize or Check to inspect pacing, lexical variety, and AI phrasing.</div>
+              <div id="auditClichesList" class="cliche-tags" style="display:none;"></div>
+              <div id="iterationHistoryBox" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+                <div class="check-card-label" style="margin-bottom:4px;">Auto-Refine Passes</div>
+                <div id="iterationHistoryList" style="font-size:12px; color:var(--text-secondary);"></div>
               </div>
             </div>
 
-            <!-- Intuitive Local Stylistic Pre-Check -->
-            <div class="detector-scorecard">
-              <div class="metric-box" style="border-left: 3px solid var(--accent);">
-                <div style="color:var(--muted); font-size:10px;">ESTIMATED HUMAN STYLE</div>
-                <div class="metric-val" id="detHumanScore" style="color:var(--accent);">--%</div>
-                <div id="detVerdictBadge" class="verdict-badge" style="color:var(--accent);">READY</div>
-                <div style="color:var(--muted); font-size:10px; margin-top:4px;">Local heuristic only (not Copyleaks API)</div>
+            <div class="check-card">
+              <div class="check-card-label">Sentence Heatmap</div>
+              <div class="heat-legend">
+                <span><span class="heat-dot" style="background:var(--ok);"></span>Natural</span>
+                <span><span class="heat-dot" style="background:var(--warn);"></span>Mixed</span>
+                <span><span class="heat-dot" style="background:var(--danger);"></span>Likely AI</span>
               </div>
-              <div class="metric-box" style="border-left: 3px solid var(--info);">
-                <div style="color:var(--muted); font-size:10px;">KEY SIGNALS</div>
-                <div style="color:var(--text); font-size:12px; font-weight:700; margin-top:8px;">
-                  Sentence Rhythm: <span id="detBurst" style="color:var(--accent);">--</span>
-                </div>
-                <div style="color:var(--text); font-size:12px; font-weight:700; margin-top:4px;">
-                  Lexical Variety: <span id="detPerp" style="color:var(--info);">--</span>
-                </div>
-                <div style="color:var(--muted); font-size:10px; margin-top:6px;">
-                  AI Risk Estimate: <b id="detAiScore" style="color:var(--text);">--%</b>
-                </div>
-              </div>
+              <div id="detHeatmapContainer" class="heat-text" style="color:var(--muted);">Hover any sentence after running a check for details.</div>
             </div>
 
-            <!-- Real Neural Detector (Hugging Face RoBERTa) -->
-            <div id="neuralDetectorBox" class="metric-box" style="display:none; border-left: 3px solid var(--accent);">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                <b>NEURAL AI DETECTOR (HUGGING FACE ROBERTA)</b>
-                <span id="neuralDetBadge" style="color:var(--accent); font-size:11px; font-weight:700;">--</span>
+            <div class="check-card">
+              <div class="check-card-label">Verify Externally (Copy + Open)</div>
+              <div id="extCharWarning" class="ext-note"></div>
+              <div class="ext-row">
+                <button class="ext-pill" data-detector-url="https://copyleaks.com/ai-content-detector" data-detector-name="Copyleaks">Copyleaks ↗</button>
+                <button class="ext-pill" data-detector-url="https://gptzero.me/" data-detector-name="GPTZero">GPTZero ↗</button>
+                <button class="ext-pill" data-detector-url="https://www.zerogpt.com/" data-detector-name="ZeroGPT">ZeroGPT ↗</button>
+                <button class="ext-pill" data-detector-url="https://quillbot.com/ai-content-detector" data-detector-name="QuillBot">QuillBot ↗</button>
+                <button class="ext-pill" data-detector-url="https://sapling.ai/ai-content-detector" data-detector-name="Sapling">Sapling ↗</button>
               </div>
-              <div id="neuralDetSub" style="color:var(--muted); font-size:11px; margin-top:4px;"></div>
-            </div>
-
-            <!-- Plain-Language Issues Summary -->
-            <div class="metric-box">
-              <b style="display:block; margin-bottom:6px;">LOCAL PRE-CHECK FINDINGS:</b>
-              <div id="detIssuesList" style="color:var(--muted); font-size:11px; line-height:1.6;">
-                Click "DETECTOR AUDIT" or humanize text to inspect robotic phrasing and sentence rhythm.
-              </div>
-            </div>
-
-            <!-- Auto-Refine Iterations Box -->
-            <div id="iterationHistoryBox" class="metric-box" style="display:none;">
-              <b style="display:block; margin-bottom:6px; color:var(--accent);">AUTO-REFINE PASSES:</b>
-              <div id="iterationHistoryList" style="font-size:11px;"></div>
-            </div>
-
-            <!-- Heatmap -->
-            <div class="metric-box">
-              <b style="display:block; margin-bottom:6px;">SENTENCE HEATMAP (HOVER FOR DETAILS):</b>
-              <div style="color:var(--muted); font-size:10px; margin-bottom:10px;">
-                <span style="color:#10b981;">Green: Natural</span> &nbsp;|&nbsp;
-                <span style="color:#eab308;">Yellow: Mixed</span> &nbsp;|&nbsp;
-                <span style="color:#ef4444;">Red: Likely AI</span>
-              </div>
-              <div id="detHeatmapContainer" class="heat-text">Click "DETECTOR AUDIT" or humanize text to analyze individual sentences.</div>
             </div>
           </div>
         </div>
 
         <div class="panel-footer">
-          <div>
-            WORDS: <span id="outWords">0</span> | CHARS: <span id="outChars">0</span>
-          </div>
-          <div>
-            BURSTINESS: <span id="outBurst">0%</span> | <span id="latencyTag">READY</span>
-          </div>
+          <span class="stat-group">
+            <span><span id="outWords">0</span> words</span>
+            <span class="stat-sep">·</span>
+            <span><span id="outChars">0</span> chars</span>
+          </span>
+          <span class="stat-group">
+            <span>Rhythm <span id="outBurst">0%</span></span>
+            <span class="stat-sep">·</span>
+            <span id="latencyTag">Ready</span>
+          </span>
         </div>
-      </div>
+      </section>
     </div>
-
-    <!-- Global Right-Side Slide-Out Drawer (Desktop & Mobile) -->
-    <div class="side-drawer-overlay" id="sideDrawerOverlay"></div>
-    <aside class="side-drawer" id="sideDrawer" aria-hidden="true">
-      <div class="side-drawer-header">
-        <span class="side-drawer-title">// PREFERENCES &amp; TOOLS</span>
-        <button class="btn-icon icon-only" id="btnCloseDrawer" title="Close Menu [Esc]">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="side-drawer-body">
-        <div class="drawer-section">
-          <span class="drawer-section-label">REWRITE STRENGTH</span>
-          <div class="btn-group aggression drawer-agg-group" id="aggressionGroup">
-            <button data-agg="light">LIGHT</button>
-            <button class="active" data-agg="medium">BALANCED</button>
-            <button data-agg="aggressive">DEEP</button>
-          </div>
-          <button class="drawer-item btn-toggle-active" id="btnToggleAutoRefine" title="Auto-refines until human probability meets target">
-            <span class="drawer-item-left">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              <span id="autoRefineLabel">AUTO-REFINE: ON</span>
-            </span>
-          </button>
-          <button class="drawer-item" id="drawerDetectorAudit">
-            <span class="drawer-item-left">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <span>Detector Audit</span>
-            </span>
-          </button>
-        </div>
-
-        <div class="drawer-section">
-          <span class="drawer-section-label">AI ENGINE</span>
-          <button class="drawer-item" id="btnOpenSettings" title="Engine Configuration [F2]">
-            <span class="drawer-item-left">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-              <span>Engine Config</span>
-            </span>
-            <span style="color:var(--muted); font-size:10px;">[F2]</span>
-          </button>
-        </div>
-
-        <div class="drawer-section">
-          <span class="drawer-section-label">SAMPLES &amp; EXPORT</span>
-          <div class="drawer-item-grid">
-            <button class="drawer-item" id="drawerSampleIt"><span>Sample IT</span></button>
-            <button class="drawer-item" id="drawerSampleEn"><span>Sample EN</span></button>
-          </div>
-          <button class="drawer-item" id="drawerExport">
-            <span class="drawer-item-left">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span>Export .md</span>
-            </span>
-          </button>
-        </div>
-
-        <div class="drawer-section">
-          <span class="drawer-section-label">APP &amp; PRIVACY</span>
-          <button class="drawer-item" id="btnToggleTheme" title="Toggle Dark / Light Theme">
-            <span class="drawer-item-left">
-              <svg id="themeIconSun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-              <svg id="themeIconMoon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-              <span>Appearance</span>
-            </span>
-            <span style="color:var(--muted); font-size:10px;">THEME</span>
-          </button>
-          <a href="/" id="btnGoHome" class="drawer-item">
-            <span class="drawer-item-left">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-              <span>Home</span>
-            </span>
-          </a>
-          <a href="/privacy" id="btnGoPrivacy" class="drawer-item">
-            <span class="drawer-item-left">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              <span>Data &amp; Privacy</span>
-            </span>
-          </a>
-        </div>
-      </div>
-    </aside>
 
     <!-- Action Bar -->
     <div class="action-bar">
       <div class="action-left">
-        <span class="shortcut-hint">SHORTCUT: <code>CTRL + ENTER</code></span>
+        <span class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+        <button class="toggle-pill active" id="btnToggleAutoRefine" title="Run multiple passes until quality target is met">
+          <span class="toggle-dot"></span>
+          <span id="autoRefineLabel">Auto-Refine: On</span>
+        </button>
       </div>
       <div class="action-right">
-        <button class="mobile-only-btn" id="btnMobAggCycle" title="Switch strength">BALANCED ▾</button>
-        <button class="tag-sm" id="btnRepass" style="display:none; padding:9px 14px;">RE-PASS</button>
-        <button class="tag-sm btn-scan" id="btnVerifyScan">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <span id="verifyScanLabel">DETECTOR AUDIT</span>
-        </button>
-        <button class="btn-humanize" id="btnRun">
-          <span>HUMANIZE TEXT</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
+        <button class="mobile-only" id="btnMobAggCycle" title="Switch strength">Balanced ▾</button>
+        <button class="btn-secondary" id="btnRepass" style="display:none;">Re-pass</button>
+        <button class="btn-secondary" id="btnVerifyScan"><span id="verifyScanLabel">Check</span></button>
+        <button class="btn-primary" id="btnRun">
+          <span>Humanize</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
         </button>
       </div>
     </div>
   </main>
 
-  <footer style="border-top:1px solid var(--border); background:var(--surface); padding:8px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11px; color:var(--muted);">
-    ${getArrowHintHTML()}
-    <a href="/privacy" style="color:var(--accent); text-decoration:none; font-weight:600;">Data Handling &amp; Privacy →</a>
+  <footer>
+    <div class="footer-inner">
+      ${getArrowHintHTML()}
+      <a href="/privacy">Privacy</a>
+    </div>
   </footer>
 
   <div id="toast" class="toast"></div>
 
-  <!-- Settings Modal -->
+  <!-- Engine Settings Modal -->
   <div class="modal-overlay" id="settingsModal">
     <div class="modal-card">
       <div class="modal-head">
-        <span>ENGINE CONFIGURATION</span>
-        <button id="btnCloseSettings" style="background:none; border:none; color:var(--muted); cursor:pointer; display:flex; align-items:center;" aria-label="Close">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        <span>Engine Configuration</span>
+        <button class="icon-btn" id="btnCloseSettings" aria-label="Close" style="width:28px; height:28px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label>SELECT ENGINE <span style="color:var(--muted); font-weight:400;">— Choose where text rewriting runs</span></label>
-          <div class="provider-grid" style="grid-template-columns: repeat(3, 1fr);">
-            <button class="provider-btn selected" data-prov="heuristic"><b>OFFLINE ENGINE</b><br><small>Recommended / Copyleaks-Safe</small></button>
-            <button class="provider-btn" data-prov="cf-ai"><b>CLOUDFLARE AI</b><br><small>Cloud Edge GPU</small></button>
-            <button class="provider-btn" data-prov="ollama"><b>OLLAMA LOCAL</b><br><small>Runs on 127.0.0.1</small></button>
-            <button class="provider-btn" data-prov="groq"><b>GROQ CLOUD</b><br><small>Llama 3.3 70B Fast</small></button>
-            <button class="provider-btn" data-prov="gemini"><b>GEMINI API</b><br><small>Google Gemini Flash</small></button>
-            <button class="provider-btn" data-prov="openrouter"><b>OPENROUTER</b><br><small>Multi-Model API</small></button>
+          <label>Engine <span>— where rewriting runs</span></label>
+          <div class="provider-grid">
+            <button class="provider-btn selected" data-prov="heuristic"><b>Offline</b><small>Heuristic NLP</small></button>
+            <button class="provider-btn" data-prov="cf-ai"><b>Cloudflare AI</b><small>Workers GPU</small></button>
+            <button class="provider-btn" data-prov="ollama"><b>Ollama</b><small>Local 127.0.0.1</small></button>
+            <button class="provider-btn" data-prov="groq"><b>Groq</b><small>Llama 3.3 70B</small></button>
+            <button class="provider-btn" data-prov="gemini"><b>Gemini</b><small>Google API</small></button>
+            <button class="provider-btn" data-prov="openrouter"><b>OpenRouter</b><small>Multi-model</small></button>
           </div>
         </div>
 
         <div class="form-group" id="cfgModelGroup">
-          <label>MODEL <span style="color:var(--muted); font-weight:400;">— Specific LLM identifier used by the selected engine</span></label>
+          <label>Model <span>— model identifier</span></label>
           <input type="text" id="cfgModel" list="modelSuggestions" value="@cf/mistralai/mistral-small-3.1-24b-instruct" placeholder="Model name...">
           <datalist id="modelSuggestions">
-            <option value="@cf/mistralai/mistral-small-3.1-24b-instruct">CF: Mistral Small 3.1 24B (Balanced prose &amp; multilingual)</option>
-            <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">CF: Llama 3.3 70B Fast (Large flagship model)</option>
-            <option value="@cf/openai/gpt-oss-120b">CF: GPT-OSS 120B (Highest capacity on Cloudflare)</option>
+            <option value="@cf/mistralai/mistral-small-3.1-24b-instruct">CF: Mistral Small 3.1 24B</option>
+            <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">CF: Llama 3.3 70B Fast</option>
+            <option value="@cf/openai/gpt-oss-120b">CF: GPT-OSS 120B</option>
             <option value="@cf/meta/llama-4-scout-17b-16e-instruct">CF: Llama 4 Scout 17B</option>
-            <option value="gemma2:9b">Ollama: Gemma 2 9B (Recommended for 14GB+ RAM)</option>
-            <option value="qwen2.5:7b">Ollama: Qwen 2.5 7B (Fast &amp; instruction-accurate)</option>
-            <option value="gemma3:12b">Ollama: Gemma 3 12B (High quality, ~8GB RAM)</option>
-            <option value="mistral-nemo:12b">Ollama: Mistral Nemo 12B</option>
-            <option value="llama-3.3-70b-versatile">Groq: Llama 3.3 70B Versatile</option>
-            <option value="gemini-2.0-flash">Gemini: Gemini 2.0 Flash</option>
+            <option value="gemma2:9b">Ollama: Gemma 2 9B</option>
+            <option value="qwen2.5:7b">Ollama: Qwen 2.5 7B</option>
+            <option value="gemma3:12b">Ollama: Gemma 3 12B</option>
+            <option value="llama-3.3-70b-versatile">Groq: Llama 3.3 70B</option>
+            <option value="gemini-2.0-flash">Gemini: 2.0 Flash</option>
           </datalist>
         </div>
 
         <div class="form-group" id="cfgOllamaGroup" style="display:none;">
-          <label>OLLAMA BASE URL <span style="color:var(--muted); font-weight:400;">— Local Ollama server address</span></label>
+          <label>Ollama URL</label>
           <input type="text" id="cfgOllamaUrl" value="http://localhost:11434" placeholder="http://localhost:11434">
         </div>
 
         <div class="form-group" id="cfgApiKeyGroup" style="display:none;">
-          <label>API KEY <span style="color:var(--muted); font-weight:400;">— Stored only in your browser (optional if set in .env)</span></label>
-          <input type="password" id="cfgApiKey" value="" placeholder="Paste your provider API key...">
+          <label>API Key <span>— stored only in your browser</span></label>
+          <input type="password" id="cfgApiKey" value="" placeholder="Paste provider API key...">
+        </div>
+
+        <div class="form-group" id="cfgTempGroup">
+          <label>Temperature (<span id="tempVal">0.8</span>) <span>— LLM variation</span></label>
+          <input type="range" id="cfgTemp" min="0.2" max="1.2" step="0.05" value="0.8">
         </div>
 
         <div class="form-group">
-          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-            <label style="margin:0;">TEMPERATURE / VARIANCE (<span id="tempVal">0.8</span>) <span style="color:var(--muted); font-weight:400;">— Higher = more varied phrasing</span></label>
-          </div>
-          <input type="range" id="cfgTemp" min="0.2" max="1.2" step="0.05" value="0.8" style="accent-color:var(--accent);">
-        </div>
-
-        <div class="form-group">
-          <label>HUGGING FACE TOKEN <span style="color:var(--muted); font-weight:400;">— Optional free token for real RoBERTa neural AI detection</span></label>
-          <input type="password" id="cfgHfToken" value="" placeholder="hf_... (optional, free at huggingface.co/settings/tokens)">
+          <label>Hugging Face Token <span>— optional for RoBERTa check</span></label>
+          <input type="password" id="cfgHfToken" value="" placeholder="hf_... (optional)">
         </div>
       </div>
       <div class="modal-foot">
-        <a href="/privacy" style="color:var(--muted); font-size:10px; text-decoration:none;">DATA &amp; PRIVACY</a>
-        <button class="btn-humanize" id="btnSaveConfig" style="padding:6px 16px;">SAVE CONFIGURATION</button>
+        <a href="/privacy" style="color:var(--muted); font-size:12px; text-decoration:none;">Data &amp; Privacy</a>
+        <button class="btn-primary" id="btnSaveConfig" style="padding:7px 16px; font-size:12.5px;">Save</button>
       </div>
     </div>
   </div>
 
   <script>
-    // Theme Management (Relay & Sentry Studio)
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Theme management
     const htmlRoot = document.getElementById('htmlRoot');
     const metaTheme = document.getElementById('metaThemeColor');
     const iconSun = document.getElementById('themeIconSun');
@@ -1544,13 +1345,13 @@ export function renderDashboardHTML(): string {
       if (theme === 'light') {
         htmlRoot.classList.remove('dark');
         htmlRoot.classList.add('light');
-        if (metaTheme) metaTheme.content = '#f4f6fa';
+        if (metaTheme) metaTheme.content = '#f3f5f8';
         if (iconSun) iconSun.style.display = 'block';
         if (iconMoon) iconMoon.style.display = 'none';
       } else {
         htmlRoot.classList.remove('light');
         htmlRoot.classList.add('dark');
-        if (metaTheme) metaTheme.content = '#0c0d12';
+        if (metaTheme) metaTheme.content = '#1e222a';
         if (iconSun) iconSun.style.display = 'none';
         if (iconMoon) iconMoon.style.display = 'block';
       }
@@ -1558,14 +1359,13 @@ export function renderDashboardHTML(): string {
     }
 
     try {
-      const savedTheme = localStorage.getItem('skew_theme') || 'dark';
-      applyTheme(savedTheme);
+      applyTheme(localStorage.getItem('skew_theme') || 'dark');
     } catch {}
 
     document.getElementById('btnToggleTheme').addEventListener('click', () => {
       const isLight = htmlRoot.classList.contains('light');
       applyTheme(isLight ? 'dark' : 'light');
-      showToast(isLight ? 'Dark theme enabled' : 'Light theme enabled');
+      showToast(isLight ? 'Dark theme' : 'Light theme');
     });
 
     let toastTimer = null;
@@ -1578,7 +1378,7 @@ export function renderDashboardHTML(): string {
       toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
     }
 
-    // State
+    // Application state
     const state = {
       mode: 'natural',
       aggression: 'medium',
@@ -1589,41 +1389,81 @@ export function renderDashboardHTML(): string {
       hfToken: '',
       ollamaUrl: 'http://localhost:11434',
       temperature: 0.8,
-      autoRefine: true,
-      originalMetrics: null,
-      humanizedMetrics: null
+      autoRefine: true
     };
 
-    const SAMPLE_IT = \`È fondamentale sottolineare che, nel panorama in continua evoluzione della tecnologia moderna, l'intelligenza artificiale svolge un ruolo cruciale. Inoltre, è un mosaico di innovazione senza precedenti che testimonia il progresso umano. In conclusione, vale la pena notare che dobbiamo navigare le complessità di questo viaggio trasformativo con un approccio olistico e armonioso.\`;
-    const SAMPLE_EN = \`In today's ever-evolving digital landscape, it is important to remember that artificial intelligence plays a pivotal role in shaping modern society. Furthermore, delving into this technological revolution reveals a rich tapestry of innovations. Ultimately, this serves as a testament to human ingenuity. In conclusion, we must navigate the complexities of this transformative journey.\`;
+    const SAMPLE_IT = \`È fondamentale sottolineare che, nel panorama in continua evoluzione della tecnologia moderna, l'intelligenza artificiale svolge un ruolo cruciale. Inoltre, quando le organizzazioni crescono di scala, diventa cruciale mantenere processi coerenti e trasparenti, permettendo ai team di collaborare in modo efficace e garantendo risultati affidabili nel tempo. In conclusione, vale la pena notare che dobbiamo navigare le complessità di questo viaggio trasformativo con un approccio olistico e armonioso.\`;
+    const SAMPLE_EN = \`In today's ever-evolving digital landscape, it is important to remember that artificial intelligence plays a pivotal role in reshaping modern workflows. Furthermore, as companies scale their operations, maintaining reliable data pipelines becomes essential, allowing teams to generate accurate insights and ensuring consistent performance. In conclusion, it is worth noting that a holistic approach is needed to navigate the complexities of this transformative journey.\`;
 
-    // Elements
     const inputText = document.getElementById('inputText');
     const outputText = document.getElementById('outputText');
     const diffView = document.getElementById('diffView');
-    const metricsView = document.getElementById('metricsView');
+    const checkView = document.getElementById('checkView');
     const btnRun = document.getElementById('btnRun');
     const errorBanner = document.getElementById('errorBanner');
     const settingsModal = document.getElementById('settingsModal');
+    const modeSelect = document.getElementById('modeSelect');
 
-    // Load config from localStorage
-    const ALLOWED_PROVIDERS = ['cf-ai', 'ollama', 'heuristic', 'groq', 'gemini', 'openrouter'];
+    const ALLOWED_PROVIDERS = ['heuristic', 'cf-ai', 'ollama', 'groq', 'gemini', 'openrouter'];
+    const ALLOWED_MODES = ['natural', 'casual', 'academic', 'editorial', 'executive'];
+    const ALLOWED_AGG = ['light', 'medium', 'aggressive'];
+
+    function persistConfig() {
+      try {
+        localStorage.setItem('desynt_cf_cfg', JSON.stringify({
+          mode: state.mode,
+          aggression: state.aggression,
+          provider: state.provider,
+          model: state.model,
+          apiKey: state.apiKey,
+          hfToken: state.hfToken,
+          ollamaUrl: state.ollamaUrl,
+          temperature: state.temperature,
+          autoRefine: state.autoRefine
+        }));
+      } catch {}
+    }
+
     try {
       const saved = localStorage.getItem('desynt_cf_cfg');
       if (saved) Object.assign(state, JSON.parse(saved));
       if (!ALLOWED_PROVIDERS.includes(state.provider)) {
-        state.provider = 'cf-ai';
-        state.model = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+        state.provider = 'heuristic';
+        state.model = 'precision-nlp-engine';
       }
+      if (!ALLOWED_MODES.includes(state.mode)) state.mode = 'natural';
+      if (!ALLOWED_AGG.includes(state.aggression)) state.aggression = 'medium';
     } catch {}
 
     function updatePill() {
-      const lbl = state.provider === 'heuristic' ? 'HEURISTIC' : (state.provider + ' (' + state.model + ')').toUpperCase();
-      document.getElementById('pillProviderLabel').innerText = lbl;
+      const el = document.getElementById('pillProviderLabel');
+      if (!el) return;
+      if (state.provider === 'heuristic') {
+        el.innerText = 'Offline · Heuristic';
+        return;
+      }
+      const shortModel = (state.model || '').split('/').pop() || state.model;
+      const names = { 'cf-ai': 'CF-AI', ollama: 'Ollama', groq: 'Groq', gemini: 'Gemini', openrouter: 'OpenRouter' };
+      el.innerText = (names[state.provider] || state.provider) + ' · ' + shortModel;
     }
-    updatePill();
 
-    // Word Diff Algorithm
+    function syncToolbarState() {
+      updatePill();
+      if (modeSelect) modeSelect.value = state.mode;
+      document.querySelectorAll('#aggressionGroup button').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-agg') === state.aggression);
+      });
+      const mobAggBtn = document.getElementById('btnMobAggCycle');
+      const labels = { light: 'Light ▾', medium: 'Balanced ▾', aggressive: 'Deep ▾' };
+      if (mobAggBtn) mobAggBtn.innerText = labels[state.aggression] || 'Balanced ▾';
+      const autoBtn = document.getElementById('btnToggleAutoRefine');
+      const autoLbl = document.getElementById('autoRefineLabel');
+      if (autoBtn) autoBtn.classList.toggle('active', !!state.autoRefine);
+      if (autoLbl) autoLbl.innerText = state.autoRefine ? 'Auto-Refine: On' : 'Auto-Refine: Off';
+    }
+    syncToolbarState();
+
+    // Escaped word diff
     function computeWordDiff(orig, hum) {
       const origWords = (orig || '').split(/(\\s+)/);
       const humWords = (hum || '').split(/(\\s+)/);
@@ -1632,13 +1472,13 @@ export function renderDashboardHTML(): string {
 
       while (i < origWords.length || j < humWords.length) {
         if (i < origWords.length && j < humWords.length && origWords[i] === humWords[j]) {
-          html += origWords[i];
+          html += escapeHtml(origWords[i]);
           i++; j++;
         } else if (j < humWords.length && (i >= origWords.length || !origWords.includes(humWords[j]))) {
-          html += '<span class="diff-ins">' + humWords[j] + '</span>';
+          html += '<span class="diff-ins">' + escapeHtml(humWords[j]) + '</span>';
           j++;
         } else if (i < origWords.length) {
-          html += '<span class="diff-del">' + origWords[i] + '</span>';
+          html += '<span class="diff-del">' + escapeHtml(origWords[i]) + '</span>';
           i++;
         } else {
           break;
@@ -1647,7 +1487,6 @@ export function renderDashboardHTML(): string {
       return html;
     }
 
-    // Input & Output word/char counting helpers
     function countWords(str) {
       if (!str || !str.trim()) return 0;
       const tokens = str.trim().split(/\\s+/).filter(Boolean);
@@ -1663,25 +1502,22 @@ export function renderDashboardHTML(): string {
       if (cEl) cEl.innerText = val.length;
     }
 
-    // Input stats & Cliches from massive database
     const CLICHES = ${clientClichesJson};
     function updateInputStats() {
       const val = inputText.value || '';
-      const words = countWords(val);
-      document.getElementById('inWords').innerText = words;
+      document.getElementById('inWords').innerText = countWords(val);
       document.getElementById('inChars').innerText = val.length;
 
-      const lower = val.toLowerCase();
+      const lower = val.toLowerCase().replace(/[\\u2018\\u2019]/g, "'");
       const found = CLICHES.filter(c => lower.includes(c));
       const badge = document.getElementById('inputClicheBadge');
       if (found.length > 0) {
         badge.style.display = 'inline-block';
-        badge.innerText = found.length + ' AI CLICHÉS';
+        badge.innerText = found.length + (found.length === 1 ? ' cliché' : ' clichés');
       } else {
         badge.style.display = 'none';
       }
 
-      // Live rhythm & score estimate
       const sentences = val.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
       let burst = 0;
       if (sentences.length > 1) {
@@ -1702,7 +1538,7 @@ export function renderDashboardHTML(): string {
         } else {
           const est = Math.max(5, Math.min(95, 65 + Math.round(burst * 0.25) - found.length * 14));
           inScoreEl.innerText = est + '%';
-          inScoreEl.style.color = est >= 70 ? 'var(--accent)' : (est >= 40 ? 'var(--warning)' : 'var(--danger)');
+          inScoreEl.style.color = est >= 70 ? 'var(--ok)' : (est >= 40 ? 'var(--warn)' : 'var(--danger)');
         }
       }
     }
@@ -1710,184 +1546,60 @@ export function renderDashboardHTML(): string {
     inputText.addEventListener('paste', () => setTimeout(updateInputStats, 10));
     updateInputStats();
 
-    // Aggression selection (Mode is always 'natural')
-    state.mode = 'natural';
+    // Strength & Tone controls
     document.querySelectorAll('#aggressionGroup button').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('#aggressionGroup button').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
         state.aggression = btn.getAttribute('data-agg');
+        syncToolbarState();
+        persistConfig();
       });
     });
 
-    // Output Tabs
+    if (modeSelect) {
+      modeSelect.addEventListener('change', () => {
+        state.mode = modeSelect.value;
+        persistConfig();
+      });
+    }
+
+    const mobAggCycleBtn = document.getElementById('btnMobAggCycle');
+    if (mobAggCycleBtn) {
+      mobAggCycleBtn.addEventListener('click', () => {
+        const nextIdx = (ALLOWED_AGG.indexOf(state.aggression) + 1) % ALLOWED_AGG.length;
+        state.aggression = ALLOWED_AGG[nextIdx];
+        syncToolbarState();
+        persistConfig();
+        showToast('Strength: ' + state.aggression);
+      });
+    }
+
+    // Tabs (Result | Diff | Check)
+    function switchOutputTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
+      outputText.style.display = tab === 'text' ? 'block' : 'none';
+      diffView.style.display = tab === 'diff' ? 'block' : 'none';
+      checkView.style.display = tab === 'check' ? 'flex' : 'none';
+
+      if (tab === 'diff') {
+        diffView.innerHTML = outputText.value
+          ? computeWordDiff(inputText.value, outputText.value)
+          : '<span style="color:var(--muted);">Run Humanize to compare changes.</span>';
+      }
+      if (tab === 'check' && !outputText.value.trim() && inputText.value.trim()) {
+        runDetectorScan();
+      }
+    }
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
         const tab = btn.getAttribute('data-tab');
-        state.activeTab = tab;
-        outputText.style.display = tab === 'text' ? 'block' : 'none';
-        diffView.style.display = tab === 'diff' ? 'block' : 'none';
-        metricsView.style.display = tab === 'metrics' ? 'flex' : 'none';
-        detectorView.style.display = tab === 'detector' ? 'flex' : 'none';
-
-        if (tab === 'diff') {
-          diffView.innerHTML = computeWordDiff(inputText.value, outputText.value);
-        }
-        if (tab === 'detector') {
-          runDetectorScan();
-        }
+        switchOutputTab(tab);
+        if (tab === 'check') runDetectorScan();
       });
     });
 
-    // External Real AI Detectors (1-click Copy + Open)
-    document.querySelectorAll('.ext-tool-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const textToCheck = outputText.value.trim() || inputText.value.trim();
-        if (!textToCheck) {
-          showToast('Inserisci o genera prima un testo da verificare');
-          return;
-        }
-        const url = btn.getAttribute('data-detector-url');
-        const name = btn.getAttribute('data-detector-name') || 'Detector';
-        try {
-          await navigator.clipboard.writeText(textToCheck);
-          showToast('Testo copiato! Incollalo su ' + name);
-        } catch {
-          showToast('Apertura di ' + name + '...');
-        }
-        if (url) window.open(url, '_blank', 'noopener');
-      });
-    });
-
-    function renderDetectorUI(det) {
-      if (!det) return;
-      document.getElementById('detHumanScore').innerText = det.humanScore + '%';
-      document.getElementById('detAiScore').innerText = det.aiScore + '%';
-
-      const bEl = document.getElementById('detBurst');
-      if (bEl) {
-        const bLabel = det.burstinessScore >= 35 ? 'Buono' : (det.burstinessScore >= 18 ? 'Medio' : 'Uniforme');
-        bEl.innerText = det.burstinessScore + '% (' + bLabel + ')';
-      }
-      const pEl = document.getElementById('detPerp');
-      if (pEl) {
-        pEl.innerText = (det.lexicalDiversity ?? det.perplexityScore ?? 50) + '%';
-      }
-
-      const badge = document.getElementById('detVerdictBadge');
-      if (det.humanScore >= 75) {
-        badge.innerText = 'TESTO NATURALE';
-        badge.style.color = 'var(--accent)';
-        badge.style.borderColor = 'var(--accent)';
-      } else if (det.humanScore >= 45) {
-        badge.innerText = 'MISTO / DA RIVEDERE';
-        badge.style.color = '#eab308';
-        badge.style.borderColor = '#eab308';
-      } else {
-        badge.innerText = 'STILE MOLTO ROBOTICO';
-        badge.style.color = '#ef4444';
-        badge.style.borderColor = '#ef4444';
-      }
-
-      const issuesEl = document.getElementById('detIssuesList');
-      if (issuesEl) {
-        if (Array.isArray(det.issues) && det.issues.length > 0) {
-          issuesEl.innerHTML = '<ul style="padding-left:16px; margin:0; display:flex; flex-direction:column; gap:4px;">' +
-            det.issues.map(iss => '<li>' + iss + '</li>').join('') +
-            '</ul>';
-        } else {
-          issuesEl.innerHTML = '<span style="color:var(--accent); font-weight:700;">No obvious robotic signals flagged by the local pre-check.</span>';
-        }
-      }
-
-      const heatContainer = document.getElementById('detHeatmapContainer');
-      if (det.sentences && det.sentences.length > 0) {
-        heatContainer.innerHTML = det.sentences.map((s) => {
-          const reasonsText = s.reasons.length > 0 ? ' [ ' + s.reasons.join(', ') + ' ]' : '';
-          return '<span class="heat-sent ' + s.classification + '" title="AI Risk: ' + s.aiProbability + '%' + reasonsText + '">' + s.text + '</span> ';
-        }).join('');
-      } else {
-        heatContainer.innerText = 'No sentences detected.';
-      }
-
-      const neuralBox = document.getElementById('neuralDetectorBox');
-      const neuralBadge = document.getElementById('neuralDetBadge');
-      const neuralSub = document.getElementById('neuralDetSub');
-      if (neuralBox && neuralBadge && neuralSub) {
-        if (det.neuralDetector && det.neuralDetector.available) {
-          neuralBox.style.display = 'block';
-          const ns = det.neuralDetector.humanScore;
-          neuralBadge.innerText = ns + '% HUMAN (' + det.neuralDetector.verdict + ')';
-          neuralBadge.style.color = ns >= 75 ? 'var(--accent)' : ns >= 45 ? '#eab308' : '#ef4444';
-          neuralSub.innerText = 'Model: ' + det.neuralDetector.model + ' · AI Probability: ' + det.neuralDetector.aiScore + '%';
-        } else {
-          neuralBox.style.display = 'none';
-        }
-      }
-    }
-
-    // AI Detector Runner
-    function updateExternalCharWarning(text) {
-      const warnEl = document.getElementById('extCharWarning');
-      if (!warnEl) return;
-      const len = (text || '').trim().length;
-      if (len > 0 && len < 300) {
-        warnEl.style.display = 'block';
-        warnEl.innerHTML = '<b>Short text (' + len + '/300 chars):</b> Copyleaks requires at least <b>300 characters</b> to scan, and external detectors are unreliable on very short snippets.';
-      } else {
-        warnEl.style.display = 'none';
-      }
-    }
-
-    async function runDetectorScan() {
-      const textToScan = outputText.value.trim() || inputText.value.trim();
-      updateExternalCharWarning(textToScan);
-      if (!textToScan) return;
-
-      const scanLabel = document.getElementById('verifyScanLabel');
-      if (scanLabel) scanLabel.innerText = 'SCANNING...';
-
-      try {
-        const res = await fetch('/api/detect', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: textToScan, hfToken: state.hfToken })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Scan error');
-        renderDetectorUI(data.detection);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        if (scanLabel) scanLabel.innerText = 'DETECTOR AUDIT';
-      }
-    }
-
-    document.getElementById('btnVerifyScan').addEventListener('click', () => {
-      // Switch to detector tab and run scan
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === 'detector'));
-      state.activeTab = 'detector';
-      outputText.style.display = 'none';
-      diffView.style.display = 'none';
-      metricsView.style.display = 'none';
-      detectorView.style.display = 'flex';
-      setMobilePane('output', true);
-      runDetectorScan();
-    });
-
-    // Auto-Refine Toggle
-    const btnToggleAutoRefine = document.getElementById('btnToggleAutoRefine');
-    if (btnToggleAutoRefine) {
-      btnToggleAutoRefine.addEventListener('click', () => {
-        state.autoRefine = !state.autoRefine;
-        btnToggleAutoRefine.classList.toggle('btn-toggle-active', state.autoRefine);
-        const lbl = document.getElementById('autoRefineLabel');
-        if (lbl) lbl.innerText = state.autoRefine ? 'AUTO-REFINE: ON' : 'AUTO-REFINE: OFF';
-      });
-    }
-
+    // Mobile pane switcher
     const workspaceGrid = document.getElementById('workspaceGrid');
     const mobilePaneSwitch = document.getElementById('mobilePaneSwitch');
 
@@ -1899,117 +1611,223 @@ export function renderDashboardHTML(): string {
         b.classList.toggle('active', b.getAttribute('data-pane') === pane);
       });
       if (pane === 'output') {
-        document.querySelector('.tab-btn[data-tab="text"]')?.click();
+        switchOutputTab('text');
       } else if (pane === 'audit') {
-        document.querySelector('.tab-btn[data-tab="detector"]')?.click();
+        switchOutputTab('check');
         runDetectorScan();
       }
-    }
-
-    const mobAggCycleBtn = document.getElementById('btnMobAggCycle');
-    const AGG_CYCLE = ['light', 'medium', 'aggressive'];
-    const AGG_LABELS = { light: 'LIGHT ▾', medium: 'BALANCED ▾', aggressive: 'DEEP ▾' };
-    if (mobAggCycleBtn) {
-      mobAggCycleBtn.addEventListener('click', () => {
-        const nextIdx = (AGG_CYCLE.indexOf(state.aggression) + 1) % AGG_CYCLE.length;
-        state.aggression = AGG_CYCLE[nextIdx];
-        mobAggCycleBtn.innerText = AGG_LABELS[state.aggression];
-        document.querySelectorAll('#aggressionGroup button').forEach(b => b.classList.toggle('active', b.getAttribute('data-agg') === state.aggression));
-        showToast('Strength: ' + state.aggression.toUpperCase());
-      });
     }
 
     document.querySelectorAll('.mobile-pane-btn').forEach(b => {
       b.addEventListener('click', () => setMobilePane(b.getAttribute('data-pane'), true));
     });
 
-    // Keep layout synced when resizing between desktop (> 860px) and narrow/mobile (<= 860px)
     window.addEventListener('resize', () => {
       if (window.innerWidth > 860 && workspaceGrid) {
         workspaceGrid.setAttribute('data-mobile-pane', 'input');
       }
     });
 
-    // Global Right-Side Slide-Out Drawer bindings (Desktop & Mobile)
-    const sideDrawer = document.getElementById('sideDrawer');
-    const sideDrawerOverlay = document.getElementById('sideDrawerOverlay');
-    const btnOpenDrawer = document.getElementById('btnOpenDrawer');
-    const btnCloseDrawer = document.getElementById('btnCloseDrawer');
-
-    function setSideDrawerOpen(open) {
-      if (!sideDrawer || !sideDrawerOverlay) return;
-      sideDrawer.classList.toggle('open', open);
-      sideDrawerOverlay.classList.toggle('open', open);
-      sideDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
-    }
-
-    btnOpenDrawer?.addEventListener('click', () => {
-      const isOpen = sideDrawer?.classList.contains('open');
-      setSideDrawerOpen(!isOpen);
-    });
-    btnCloseDrawer?.addEventListener('click', () => setSideDrawerOpen(false));
-    sideDrawerOverlay?.addEventListener('click', () => setSideDrawerOpen(false));
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && sideDrawer?.classList.contains('open')) {
-        setSideDrawerOpen(false);
-      }
-    });
-
-    // Keep mobile aggression pill synced when changed inside drawer
-    document.querySelectorAll('#aggressionGroup button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const agg = btn.getAttribute('data-agg');
-        if (mobAggCycleBtn && AGG_LABELS[agg]) {
-          mobAggCycleBtn.innerText = AGG_LABELS[agg];
+    // External detectors (Copy + Open)
+    document.querySelectorAll('.ext-pill').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const textToCheck = outputText.value.trim() || inputText.value.trim();
+        if (!textToCheck) {
+          showToast('Add or generate text first');
+          return;
         }
+        const url = btn.getAttribute('data-detector-url');
+        const name = btn.getAttribute('data-detector-name') || 'detector';
+        try {
+          await navigator.clipboard.writeText(textToCheck);
+          showToast('Copied text — paste it into ' + name);
+        } catch {
+          showToast('Opening ' + name + '...');
+        }
+        if (url) window.open(url, '_blank', 'noopener');
       });
     });
 
-    document.getElementById('btnOpenSettings')?.addEventListener('click', () => setSideDrawerOpen(false));
-    document.getElementById('drawerDetectorAudit')?.addEventListener('click', () => {
-      setSideDrawerOpen(false);
-      document.getElementById('btnVerifyScan')?.click();
-    });
-    document.getElementById('drawerSampleIt')?.addEventListener('click', () => {
-      document.getElementById('btnTestIt')?.click();
-      setSideDrawerOpen(false);
-    });
-    document.getElementById('drawerSampleEn')?.addEventListener('click', () => {
-      document.getElementById('btnTestEn')?.click();
-      setSideDrawerOpen(false);
-    });
-    document.getElementById('drawerExport')?.addEventListener('click', () => {
-      document.getElementById('btnDownload')?.click();
-      setSideDrawerOpen(false);
+    function updateExternalCharWarning(text) {
+      const warnEl = document.getElementById('extCharWarning');
+      if (!warnEl) return;
+      const len = (text || '').trim().length;
+      if (len > 0 && len < 300) {
+        warnEl.style.display = 'block';
+        warnEl.innerText = 'Short text (' + len + '/300 chars): Copyleaks requires at least 300 characters to scan.';
+      } else {
+        warnEl.style.display = 'none';
+      }
+    }
+
+    function renderDetectorUI(det, origMetrics, humMetrics, origDet) {
+      if (!det) return;
+      const scoreEl = document.getElementById('detHumanScore');
+      scoreEl.innerText = det.humanScore + '%';
+
+      const beforeWrap = document.getElementById('auditScoreBeforeWrap');
+      const beforeEl = document.getElementById('auditScoreBefore');
+      if (beforeWrap && beforeEl) {
+        if (origDet || origMetrics) {
+          beforeWrap.style.display = 'inline';
+          beforeEl.innerText = (origDet?.humanScore ?? origMetrics?.humanScore ?? '--') + '%';
+        } else {
+          beforeWrap.style.display = 'none';
+        }
+      }
+
+      const badge = document.getElementById('detVerdictBadge');
+      if (det.humanScore >= 75) {
+        badge.innerText = 'Natural';
+        badge.style.color = 'var(--ok)';
+        badge.style.background = 'var(--ok-soft)';
+        scoreEl.style.color = 'var(--ok)';
+      } else if (det.humanScore >= 45) {
+        badge.innerText = 'Mixed';
+        badge.style.color = 'var(--warn)';
+        badge.style.background = 'var(--warn-soft)';
+        scoreEl.style.color = 'var(--warn)';
+      } else {
+        badge.innerText = 'Likely AI';
+        badge.style.color = 'var(--danger)';
+        badge.style.background = 'var(--danger-soft)';
+        scoreEl.style.color = 'var(--danger)';
+      }
+
+      const bDiff = document.getElementById('auditBurstDiff');
+      const bBar = document.getElementById('auditBurstBar');
+      const lDiff = document.getElementById('auditLexDiff');
+      const lBar = document.getElementById('auditLexBar');
+
+      if (origMetrics && humMetrics) {
+        bDiff.innerText = origMetrics.burstinessScore + '% → ' + det.burstinessScore + '%';
+        lDiff.innerText = origMetrics.lexicalDiversity + '% → ' + det.lexicalDiversity + '%';
+      } else {
+        bDiff.innerText = det.burstinessScore + '%';
+        lDiff.innerText = det.lexicalDiversity + '%';
+      }
+      bBar.style.width = det.burstinessScore + '%';
+      lBar.style.width = det.lexicalDiversity + '%';
+
+      const issuesEl = document.getElementById('detIssuesList');
+      if (Array.isArray(det.issues) && det.issues.length > 0) {
+        issuesEl.innerHTML = '<ul>' + det.issues.map(iss => '<li>' + escapeHtml(iss) + '</li>').join('') + '</ul>';
+      } else {
+        issuesEl.innerHTML = '<span style="color:var(--ok); font-weight:500;">No obvious AI markers flagged by the local pre-check.</span>';
+      }
+
+      const clichesEl = document.getElementById('auditClichesList');
+      if (origMetrics && humMetrics) {
+        const stripped = origMetrics.clichesFound.filter(c => !humMetrics.clichesFound.includes(c));
+        if (stripped.length > 0) {
+          clichesEl.style.display = 'flex';
+          clichesEl.innerHTML = stripped.map(c => '<span class="cliche-chip">' + escapeHtml(c) + '</span>').join('');
+        } else {
+          clichesEl.style.display = 'none';
+        }
+      }
+
+      const heatContainer = document.getElementById('detHeatmapContainer');
+      if (det.sentences && det.sentences.length > 0) {
+        heatContainer.style.color = 'var(--text)';
+        heatContainer.innerHTML = det.sentences.map(s => {
+          const reasonsText = s.reasons && s.reasons.length > 0 ? ' — ' + s.reasons.join(', ') : '';
+          const title = escapeHtml('AI risk: ' + s.aiProbability + '%' + reasonsText);
+          const cls = ['human', 'mixed', 'ai'].includes(s.classification) ? s.classification : 'mixed';
+          return '<span class="heat-sent ' + cls + '" title="' + title + '">' + escapeHtml(s.text) + '</span> ';
+        }).join('');
+      } else {
+        heatContainer.innerText = 'No sentences detected.';
+      }
+
+      const neuralBox = document.getElementById('neuralDetectorBox');
+      const neuralBadge = document.getElementById('neuralDetBadge');
+      const neuralSub = document.getElementById('neuralDetSub');
+      if (det.neuralDetector && det.neuralDetector.available) {
+        neuralBox.style.display = 'block';
+        const ns = det.neuralDetector.humanScore;
+        neuralBadge.innerText = ns + '% human (' + det.neuralDetector.verdict + ')';
+        neuralBadge.style.color = ns >= 75 ? 'var(--ok)' : ns >= 45 ? 'var(--warn)' : 'var(--danger)';
+        neuralSub.innerText = det.neuralDetector.model + ' · AI probability: ' + det.neuralDetector.aiScore + '%';
+      } else {
+        neuralBox.style.display = 'none';
+      }
+    }
+
+    async function runDetectorScan() {
+      const textToScan = outputText.value.trim() || inputText.value.trim();
+      updateExternalCharWarning(textToScan);
+      if (!textToScan) return;
+
+      const scanLabel = document.getElementById('verifyScanLabel');
+      if (scanLabel) scanLabel.innerText = 'Checking...';
+
+      try {
+        const res = await fetch('/api/detect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: textToScan, hfToken: state.hfToken })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Check failed');
+        renderDetectorUI(data.detection);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (scanLabel) scanLabel.innerText = 'Check';
+      }
+    }
+
+    document.getElementById('btnVerifyScan').addEventListener('click', () => {
+      switchOutputTab('check');
+      setMobilePane('audit', true);
+      runDetectorScan();
     });
 
-    // Sample buttons
+    // Auto-Refine toggle
+    document.getElementById('btnToggleAutoRefine').addEventListener('click', () => {
+      state.autoRefine = !state.autoRefine;
+      syncToolbarState();
+      persistConfig();
+    });
+
+    // Quick input actions
     document.getElementById('btnTestIt').addEventListener('click', () => { inputText.value = SAMPLE_IT; updateInputStats(); });
     document.getElementById('btnTestEn').addEventListener('click', () => { inputText.value = SAMPLE_EN; updateInputStats(); });
     document.getElementById('btnClear').addEventListener('click', () => { inputText.value = ''; updateInputStats(); });
     document.getElementById('btnPaste').addEventListener('click', async () => {
-      try { const t = await navigator.clipboard.readText(); if (t) { inputText.value = t; updateInputStats(); } } catch {}
+      try {
+        const t = await navigator.clipboard.readText();
+        if (t) { inputText.value = t; updateInputStats(); }
+      } catch {
+        showToast('Clipboard access unavailable');
+      }
     });
 
     // Copy & Export
-    document.getElementById('btnCopy').addEventListener('click', () => {
+    document.getElementById('btnCopy').addEventListener('click', async () => {
       if (!outputText.value) return;
-      navigator.clipboard.writeText(outputText.value);
-      const b = document.getElementById('btnCopy');
-      b.innerText = 'COPIED!';
-      showToast('Copied humanized text to clipboard');
-      setTimeout(() => b.innerText = 'COPY', 1500);
+      try {
+        await navigator.clipboard.writeText(outputText.value);
+        const b = document.getElementById('btnCopy');
+        b.innerText = 'Copied';
+        showToast('Copied to clipboard');
+        setTimeout(() => { b.innerText = 'Copy'; }, 1500);
+      } catch {
+        showToast('Copy failed');
+      }
     });
+
     document.getElementById('btnDownload').addEventListener('click', () => {
       if (!outputText.value) return;
-      const blob = new Blob([outputText.value], {type:'text/markdown'});
+      const blob = new Blob([outputText.value], { type: 'text/markdown' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'skew-humanized.md';
       a.click();
     });
 
-    // Re-pass button
+    // Re-pass
     document.getElementById('btnRepass').addEventListener('click', () => {
       if (!outputText.value) return;
       inputText.value = outputText.value;
@@ -2018,6 +1836,8 @@ export function renderDashboardHTML(): string {
       updateOutputStats('');
       document.getElementById('outBurst').innerText = '0%';
       document.getElementById('btnRepass').style.display = 'none';
+      switchOutputTab('text');
+      showToast('Moved output back to input');
     });
 
     // Run Humanizer
@@ -2026,37 +1846,28 @@ export function renderDashboardHTML(): string {
       if (!text) return;
 
       btnRun.disabled = true;
-      btnRun.innerText = 'PROCESSING...';
+      btnRun.innerText = 'Working...';
       errorBanner.style.display = 'none';
       const t0 = performance.now();
 
-      // Progress bar animation
       const progressWrapper = document.getElementById('progressWrapper');
       const progressBar = document.getElementById('progressBar');
       const progressStepTitle = document.getElementById('progressStepTitle');
       const progressPercent = document.getElementById('progressPercent');
 
-      progressWrapper.style.display = 'block';
-      progressBar.style.width = '25%';
-      progressPercent.innerText = '25%';
-      progressStepTitle.innerText = state.autoRefine 
-        ? '// PASS 1: REWRITING SYNTHETIC AI MARKERS...'
-        : '// GENERATING HUMANIZED REWRITE...';
+      progressWrapper.classList.add('visible');
+      progressBar.style.width = '30%';
+      progressPercent.innerText = '30%';
+      progressStepTitle.innerText = state.autoRefine ? 'Refining text...' : 'Rewriting text...';
 
-      let pVal = 25;
+      let pVal = 30;
       const progressTimer = setInterval(() => {
         if (pVal < 85) {
           pVal += 15;
           progressBar.style.width = pVal + '%';
           progressPercent.innerText = pVal + '%';
-          if (pVal >= 45 && state.autoRefine) {
-            progressStepTitle.innerText = '// LOCAL PRE-CHECK: ANALYZING RHYTHM & CLICHÉ DENSITY...';
-          }
-          if (pVal >= 75 && state.autoRefine) {
-            progressStepTitle.innerText = '// PASS 2/3: RESTRUCTURING CADENCE & SYNTACTIC VARIATION...';
-          }
         }
-      }, 700);
+      }, 650);
 
       try {
         const res = await fetch('/api/humanize', {
@@ -2080,58 +1891,38 @@ export function renderDashboardHTML(): string {
         const latency = Math.round(performance.now() - t0);
         document.getElementById('latencyTag').innerText = latency + 'ms';
 
-        if (!res.ok) {
-          throw new Error(data.error || 'Transformation error');
-        }
+        if (!res.ok) throw new Error(data.error || 'Processing error');
 
         clearInterval(progressTimer);
         progressBar.style.width = '100%';
         progressPercent.innerText = '100%';
-        const finalScore = data.detection?.humanScore || data.humanizedMetrics?.humanScore || 90;
-        progressStepTitle.innerText = '// TARGET REACHED: ' + finalScore + '% HUMAN PROBABILITY (' + latency + 'ms)';
-        setTimeout(() => { progressWrapper.style.display = 'none'; }, 2200);
+        const finalScore = data.detection?.humanScore || data.humanizedMetrics?.humanScore || 85;
+        progressStepTitle.innerText = 'Done · ' + finalScore + '% natural (' + latency + 'ms)';
+        setTimeout(() => progressWrapper.classList.remove('visible'), 1600);
 
         outputText.value = data.humanizedText;
         updateOutputStats(data.humanizedText);
-        setMobilePane('output', true);
+        if (window.innerWidth <= 860) {
+          setMobilePane('output', true);
+        }
         if (data.detection) {
           document.getElementById('outBurst').innerText = data.detection.burstinessScore + '%';
         }
-        document.getElementById('btnRepass').style.display = 'inline-block';
+        document.getElementById('btnRepass').style.display = 'inline-flex';
 
-        // Audit stats (unified score scale with Detector)
-        if (data.originalMetrics && data.humanizedMetrics) {
-          const beforeScore = data.originalDetection?.humanScore ?? data.originalMetrics.humanScore;
-          const afterScore = data.detection?.humanScore ?? data.humanizedMetrics.humanScore;
-          document.getElementById('auditScoreBefore').innerText = beforeScore + '%';
-          document.getElementById('auditScoreAfter').innerText = afterScore + '%';
-          document.getElementById('auditBurstDiff').innerText = data.originalMetrics.burstinessScore + '% -> ' + data.humanizedMetrics.burstinessScore + '%';
-          document.getElementById('auditBurstBar').style.width = data.humanizedMetrics.burstinessScore + '%';
-          document.getElementById('auditLexDiff').innerText = data.originalMetrics.lexicalDiversity + '% -> ' + data.humanizedMetrics.lexicalDiversity + '%';
-          document.getElementById('auditLexBar').style.width = data.humanizedMetrics.lexicalDiversity + '%';
-
-          const stripped = data.originalMetrics.clichesFound.filter(c => !data.humanizedMetrics.clichesFound.includes(c));
-          if (stripped.length > 0) {
-            document.getElementById('auditClichesList').innerHTML = stripped.map(c => '<span class="tag-cliche" style="margin-right:4px;">' + c + '</span>').join('');
-          } else {
-            document.getElementById('auditClichesList').innerText = 'No clichés found or all neutralized.';
-          }
-        }
-
-        // Update AI Detector tab with clean pre-check & iterations
         updateExternalCharWarning(data.humanizedText);
         if (data.detection) {
-          renderDetectorUI(data.detection);
+          renderDetectorUI(data.detection, data.originalMetrics, data.humanizedMetrics, data.originalDetection);
 
           const iterBox = document.getElementById('iterationHistoryBox');
           const iterList = document.getElementById('iterationHistoryList');
-          if (data.iterations && data.iterations.length > 0) {
+          if (data.iterations && data.iterations.length > 1) {
             iterBox.style.display = 'block';
             iterList.innerHTML = data.iterations.map(it => {
-              const color = it.humanScore >= 75 ? 'var(--accent)' : it.humanScore >= 45 ? '#eab308' : '#ef4444';
-              return '<div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding:4px 0;">' +
-                '<span><b>Pass ' + it.pass + '</b></span>' +
-                '<span style="color:' + color + ';"><b>' + it.humanScore + '% Natural</b> (Burstiness: ' + it.burstinessScore + '%)</span>' +
+              const color = it.humanScore >= 75 ? 'var(--ok)' : it.humanScore >= 45 ? 'var(--warn)' : 'var(--danger)';
+              return '<div style="display:flex; justify-content:space-between; padding:3px 0;">' +
+                '<span>Pass ' + Number(it.pass) + '</span>' +
+                '<span style="font-family:var(--mono); color:' + color + ';">' + Number(it.humanScore) + '% natural · rhythm ' + Number(it.burstinessScore) + '%</span>' +
               '</div>';
             }).join('');
           } else {
@@ -2144,17 +1935,17 @@ export function renderDashboardHTML(): string {
         }
       } catch (err) {
         clearInterval(progressTimer);
-        document.getElementById('progressWrapper').style.display = 'none';
-        errorBanner.innerText = err.message;
+        progressWrapper.classList.remove('visible');
+        errorBanner.innerText = err.message || 'Something went wrong';
         errorBanner.style.display = 'block';
       } finally {
         btnRun.disabled = false;
-        btnRun.innerHTML = '<span>HUMANIZE TEXT</span>';
+        btnRun.innerHTML = '<span>Humanize</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>';
       }
     }
     btnRun.addEventListener('click', runHumanize);
 
-    // Keyboard Shortcuts
+    // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
@@ -2170,11 +1961,19 @@ export function renderDashboardHTML(): string {
     });
 
     // Settings Modal
+    function toggleModelGroup(prov) {
+      const isHeuristic = prov === 'heuristic';
+      const grp = document.getElementById('cfgModelGroup');
+      const tempGrp = document.getElementById('cfgTempGroup');
+      const ollamaGrp = document.getElementById('cfgOllamaGroup');
+      const keyGrp = document.getElementById('cfgApiKeyGroup');
+      if (grp) grp.style.display = isHeuristic ? 'none' : 'block';
+      if (tempGrp) tempGrp.style.display = isHeuristic ? 'none' : 'block';
+      if (ollamaGrp) ollamaGrp.style.display = prov === 'ollama' ? 'block' : 'none';
+      if (keyGrp) keyGrp.style.display = ['groq', 'gemini', 'openrouter'].includes(prov) ? 'block' : 'none';
+    }
+
     function openModal() {
-      if (!ALLOWED_PROVIDERS.includes(state.provider)) {
-        state.provider = 'cf-ai';
-        state.model = '@cf/mistralai/mistral-small-3.1-24b-instruct';
-      }
       settingsModal.classList.add('open');
       document.querySelectorAll('.provider-btn').forEach(b => {
         b.classList.toggle('selected', b.getAttribute('data-prov') === state.provider);
@@ -2187,18 +1986,13 @@ export function renderDashboardHTML(): string {
       document.getElementById('tempVal').innerText = state.temperature;
       toggleModelGroup(state.provider);
     }
-    function toggleModelGroup(prov) {
-      const grp = document.getElementById('cfgModelGroup');
-      const ollamaGrp = document.getElementById('cfgOllamaGroup');
-      const keyGrp = document.getElementById('cfgApiKeyGroup');
-      if (grp) grp.style.display = prov === 'heuristic' ? 'none' : 'block';
-      if (ollamaGrp) ollamaGrp.style.display = prov === 'ollama' ? 'block' : 'none';
-      if (keyGrp) keyGrp.style.display = ['groq', 'gemini', 'openrouter'].includes(prov) ? 'block' : 'none';
-    }
 
     document.getElementById('pillConfig').addEventListener('click', openModal);
     document.getElementById('btnOpenSettings').addEventListener('click', openModal);
     document.getElementById('btnCloseSettings').addEventListener('click', () => settingsModal.classList.remove('open'));
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) settingsModal.classList.remove('open');
+    });
 
     document.querySelectorAll('.provider-btn').forEach(b => {
       b.addEventListener('click', () => {
@@ -2207,12 +2001,12 @@ export function renderDashboardHTML(): string {
         const p = b.getAttribute('data-prov');
         toggleModelGroup(p);
         const defaults = {
+          heuristic: 'precision-nlp-engine',
           'cf-ai': '@cf/mistralai/mistral-small-3.1-24b-instruct',
-          'ollama': 'gemma2:9b',
-          'groq': 'llama-3.3-70b-versatile',
-          'gemini': 'gemini-2.0-flash',
-          'openrouter': 'meta-llama/llama-3.3-70b-instruct',
-          'heuristic': 'precision-nlp-engine'
+          ollama: 'gemma2:9b',
+          groq: 'llama-3.3-70b-versatile',
+          gemini: 'gemini-2.0-flash',
+          openrouter: 'meta-llama/llama-3.3-70b-instruct'
         };
         document.getElementById('cfgModel').value = defaults[p] || 'default';
       });
@@ -2224,18 +2018,16 @@ export function renderDashboardHTML(): string {
 
     document.getElementById('btnSaveConfig').addEventListener('click', () => {
       const selectedBtn = document.querySelector('.provider-btn.selected');
-      state.provider = selectedBtn ? selectedBtn.getAttribute('data-prov') : 'cf-ai';
+      state.provider = selectedBtn ? selectedBtn.getAttribute('data-prov') : 'heuristic';
       state.model = document.getElementById('cfgModel').value;
       state.ollamaUrl = (document.getElementById('cfgOllamaUrl').value || 'http://localhost:11434').trim();
       state.apiKey = document.getElementById('cfgApiKey').value.trim();
       state.hfToken = document.getElementById('cfgHfToken').value.trim();
       state.temperature = parseFloat(document.getElementById('cfgTemp').value);
-      try {
-        localStorage.setItem('desynt_cf_cfg', JSON.stringify(state));
-      } catch {}
+      persistConfig();
       updatePill();
       settingsModal.classList.remove('open');
-      showToast('Engine configuration saved');
+      showToast('Configuration saved');
     });
   </script>
   ${getGravityEasterEggScript('.panel, .action-bar, header, footer')}
@@ -2243,146 +2035,181 @@ export function renderDashboardHTML(): string {
 </html>`;
 }
 
+export function renderLandingHTML(): string {
+  return renderDashboardHTML();
+}
+
 export function renderPrivacyHTML(): string {
   return `<!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#2e3440">
-  <title>SKEW // Data Handling &amp; Privacy</title>
+  <meta name="theme-color" content="#1e222a" id="metaThemeColor">
+  <title>SKEW — Data &amp; Privacy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #2e3440;
-      --surface: #2e3440;
-      --card: #3b4252;
-      --border: #434c5e;
+      --bg: #1e222a;
+      --surface: #252a34;
+      --surface-2: #2e3440;
+      --border: rgba(216, 222, 233, 0.09);
+      --border-strong: rgba(216, 222, 233, 0.16);
       --accent: #88c0d0;
-      --text: #d8dee9;
-      --silver: #d8dee9;
-      --muted: rgba(216, 222, 233, 0.6);
-      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --accent-text: #1a1e26;
+      --text: #e5e9f0;
+      --text-secondary: #b8c2d1;
+      --muted: #7f8b9f;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    html.light {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #e9edf3;
+      --border: rgba(30, 34, 42, 0.09);
+      --border-strong: rgba(30, 34, 42, 0.16);
+      --accent: #4c7499;
+      --accent-text: #ffffff;
+      --text: #1f2430;
+      --text-secondary: #434c5e;
+      --muted: #6c778a;
     }
     body {
       background: var(--bg);
       color: var(--text);
-      font-family: var(--mono);
+      font-family: var(--sans);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
     }
     header {
-      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
+      background: var(--bg);
+    }
+    .header-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      height: 54px;
+      padding: 0 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
     .btn-back {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      padding: 7px 14px;
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 700;
+      border-radius: 8px;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
       text-decoration: none;
-      transition: border-color 0.18s ease, color 0.18s ease;
+      transition: border-color 0.15s, color 0.15s;
     }
-    .btn-back:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-back:hover { border-color: var(--border-strong); color: var(--text); }
     main {
-      max-width: 860px;
+      max-width: 780px;
       width: 100%;
       margin: 32px auto;
       padding: 0 20px;
       flex: 1;
     }
-    h1 { font-size: 20px; font-weight: 800; margin-bottom: 6px; letter-spacing: 0.5px; }
-    .subtitle { color: var(--muted); font-size: 12px; margin-bottom: 24px; }
+    h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.3px; }
+    .subtitle { color: var(--muted); font-size: 13.5px; margin-bottom: 24px; }
     .section {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 18px 20px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
     .section h2 {
-      font-size: 13px;
+      font-size: 14px;
+      font-weight: 600;
       color: var(--accent);
-      margin-bottom: 10px;
-      letter-spacing: 0.4px;
+      margin-bottom: 8px;
     }
     .section p, .section li {
-      font-size: 12px;
-      color: var(--silver);
+      font-size: 13.5px;
+      color: var(--text-secondary);
     }
     .section ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
-    code { color: var(--accent); background: var(--card); padding: 1px 5px; font-size: 11px; }
+    code {
+      font-family: var(--mono);
+      color: var(--accent);
+      background: var(--surface-2);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
     footer {
       border-top: 1px solid var(--border);
-      background: var(--surface);
-      padding: 12px 20px;
+      padding: 14px 20px;
       text-align: center;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--muted);
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
-        <rect width="160" height="52" fill="#88c0d0" rx="4"/>
-        <text x="80" y="34" fill="#242933" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
-      </svg>
-      <span style="color:var(--muted); font-size:12px;">// DATA HANDLING &amp; PRIVACY</span>
-    </div>
-    <div style="display:flex; gap:8px; align-items:center;">
-      <a href="/" class="btn-back">← HOME</a>
-      <a href="/app" class="btn-back" style="border-color:var(--accent); color:var(--accent);">OPEN DASHBOARD →</a>
+    <div class="header-inner">
+      <a href="/" class="brand">${BRAND_SVG}</a>
+      <a href="/" class="btn-back">← Back to SKEW</a>
     </div>
   </header>
 
   <main>
-    <h1>DATA HANDLING &amp; PRIVACY</h1>
-    <p class="subtitle">Transparent breakdown of how SKEW processes text, stores settings, and handles third-party engines.</p>
+    <h1>Data Handling &amp; Privacy</h1>
+    <p class="subtitle">How SKEW processes text, stores local preferences, and handles optional third-party engines.</p>
 
     <div class="section">
-      <h2>01. ZERO SERVER-SIDE TEXT RETENTION</h2>
+      <h2>Zero Server-Side Text Retention</h2>
       <p>SKEW does not maintain a database, user accounts, or analytics logs of submitted or rewritten text. Every request is processed transiently in memory and returned directly to your browser or terminal.</p>
     </div>
 
     <div class="section">
-      <h2>02. WHERE YOUR TEXT IS PROCESSED (BY ENGINE)</h2>
+      <h2>Where Your Text Is Processed</h2>
       <ul>
-        <li><b>Cloudflare Workers AI (<code>cf-ai</code>):</b> Text is sent over TLS to Cloudflare's Workers AI inference endpoint for rewriting and immediately discarded after response.</li>
-        <li><b>External API Providers (<code>groq</code>, <code>gemini</code>, <code>openrouter</code>):</b> Text is transmitted directly to the chosen provider using your API key, subject to that provider's API privacy policy.</li>
+        <li><b>Offline Engine (<code>heuristic</code>):</b> Runs deterministic NLP transformations with zero external network requests.</li>
+        <li><b>Cloudflare Workers AI (<code>cf-ai</code>):</b> Text is sent over TLS to Cloudflare's Workers AI inference endpoint and discarded after response.</li>
         <li><b>Ollama Local (<code>ollama</code>):</b> Requests go exclusively to your local endpoint (<code>http://localhost:11434</code>). No text leaves your machine.</li>
-        <li><b>Offline Engine (<code>heuristic</code>):</b> Runs deterministic NLP transformations locally with zero external network requests.</li>
+        <li><b>External API Providers (<code>groq</code>, <code>gemini</code>, <code>openrouter</code>):</b> Text is transmitted directly to the selected provider using your API key, subject to that provider's privacy policy.</li>
       </ul>
     </div>
 
     <div class="section">
-      <h2>03. BROWSER &amp; LOCAL STORAGE</h2>
-      <p>The web app uses browser <code>localStorage</code> (<code>desynt_cf_cfg</code>) solely to remember your selected engine, model, temperature, theme, and any API key you enter. The CLI stores its settings in <code>~/.skew-cli.json</code>. No tracking cookies or third-party telemetry scripts are used.</p>
+      <h2>Browser &amp; Local Storage</h2>
+      <p>The web app uses browser <code>localStorage</code> (<code>desynt_cf_cfg</code> and <code>skew_theme</code>) only to remember your selected engine, tone, strength, theme, and any API key you enter. The CLI stores settings in <code>~/.skew-cli.json</code>. No tracking cookies or telemetry scripts are used.</p>
     </div>
 
     <div class="section">
-      <h2>04. LOCAL PRE-CHECK VS. EXTERNAL AI DETECTORS</h2>
-      <p>SKEW's built-in audit computes local stylistic heuristics (sentence length variance, lexical diversity, cliché density). It does <b>not</b> call Copyleaks, GPTZero, Turnitin, or Sapling APIs. Clicking an external detector button only copies your text to your clipboard and opens that third-party website in a new tab.</p>
+      <h2>Local Pre-Check vs. External Detectors</h2>
+      <p>SKEW's built-in check computes local stylistic heuristics (sentence rhythm, lexical variety, cliché density). It does not call Copyleaks, GPTZero, Turnitin, or Sapling APIs. Clicking an external detector button copies your text to the clipboard and opens that site in a new tab.</p>
     </div>
   </main>
 
-  <footer>SKEW // Minimalist AI Text Humanizer · Zero-Retention Architecture</footer>
+  <footer>SKEW · Zero-Retention Text Humanizer</footer>
+  <script>
+    try {
+      const t = localStorage.getItem('skew_theme') || 'dark';
+      const root = document.getElementById('htmlRoot');
+      const meta = document.getElementById('metaThemeColor');
+      if (t === 'light') {
+        root.classList.remove('dark');
+        root.classList.add('light');
+        if (meta) meta.content = '#f3f5f8';
+      }
+    } catch {}
+  </script>
 </body>
 </html>`;
 }
@@ -2394,7 +2221,7 @@ function getArrowHintHTML(): string {
   const down = arrow('M12 5v14M5 12l7 7 7-7');
   const right = arrow('M5 12h14M12 5l7 7-7 7');
   const left = arrow('M19 12H5M12 5l-7 7 7 7');
-  return `<span style="display:inline-flex;align-items:center;gap:5px;opacity:0.6;" title="Try the arrows">${up}${up}${down}${down}${right}${left}${right}${left}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:5px;opacity:0.45;" title="Try the arrows">${up}${up}${down}${down}${right}${left}${right}${left}</span>`;
 }
 
 function getGravityEasterEggScript(selector: string): string {
@@ -2422,27 +2249,6 @@ function getGravityEasterEggScript(selector: string): string {
 
       function startGravity() {
         active = true;
-
-        // Second Easter egg: assemble .eg-stay words into a large, centered floating sentence
-        const stayEls = Array.from(document.querySelectorAll('.eg-stay'));
-        if (stayEls.length > 0) {
-          const secretText = stayEls.map((s) => (s.textContent || '').trim()).join(' ');
-          stayEls.forEach((s) => { s.style.visibility = 'hidden'; });
-
-          const banner = document.createElement('div');
-          banner.innerText = secretText;
-          banner.style.cssText =
-            'position:fixed;left:50%;top:18%;transform:translate(-50%,-50%) scale(0.95);z-index:1600;' +
-            'max-width:88vw;text-align:center;color:#d8dee9;font-weight:800;' +
-            'font-size:clamp(22px, 3vw, 32px);line-height:1.35;letter-spacing:-0.4px;' +
-            'font-family:inherit;pointer-events:none;opacity:0;' +
-            'transition:opacity 0.5s ease, transform 0.5s ease;';
-          document.body.appendChild(banner);
-          requestAnimationFrame(() => {
-            banner.style.opacity = '1';
-            banner.style.transform = 'translate(-50%,-50%) scale(1)';
-          });
-        }
 
         const els = Array.from(document.querySelectorAll(${JSON.stringify(selector)}));
         const bodies = els.map((el) => {
@@ -2476,16 +2282,15 @@ function getGravityEasterEggScript(selector: string): string {
 
         const resetBtn = document.createElement('button');
         resetBtn.innerText = 'EXIT GAME [ESC]';
-        resetBtn.style.cssText = 'position:fixed;top:14px;right:14px;z-index:2000;background:#88c0d0;color:#2e3440;border:none;border-radius:10px;padding:8px 14px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;';
+        resetBtn.style.cssText = 'position:fixed;top:14px;right:14px;z-index:2000;background:#88c0d0;color:#1a1e26;border:none;border-radius:8px;padding:8px 14px;font-family:var(--mono);font-size:11px;font-weight:700;cursor:pointer;';
         resetBtn.onclick = () => location.reload();
         document.body.appendChild(resetBtn);
 
-        // Full-screen SKEW Jump (Doodle Jump style in Nord 3-color pixel-square palette)
         const hud = document.createElement('div');
         hud.style.cssText =
           'position:fixed;top:14px;left:20px;right:150px;z-index:2000;' +
           'display:flex;justify-content:space-between;align-items:center;' +
-          'font-family:inherit;font-size:12px;font-weight:700;color:#d8dee9;pointer-events:none;';
+          'font-family:var(--mono);font-size:12px;font-weight:700;color:#d8dee9;pointer-events:none;';
         hud.innerHTML =
           '<span style="color:#88c0d0;">SKEW JUMP // A / D OR ARROWS TO STEER</span>' +
           '<span id="skewGameScore">SCORE 0000 · HI 0000</span>';
@@ -2529,7 +2334,6 @@ function getGravityEasterEggScript(selector: string): string {
           const w = 72 + Math.floor(Math.random() * 22);
           const boost = Math.random() < 0.15;
           const moving = !boost && Math.random() < Math.min(0.4, 0.12 + score * 0.0002);
-          // Keep next platform within reachable horizontal distance of prevX
           const maxShift = 180;
           const minX = Math.max(lane.left + 8, prevX - maxShift);
           const maxX = Math.min(lane.right - w - 8, prevX + maxShift);
@@ -2548,9 +2352,7 @@ function getGravityEasterEggScript(selector: string): string {
           score = 0;
           gameOver = false;
           platforms.length = 0;
-          const lane = laneBounds();
           const cx = canvas.width / 2;
-          // Starting safe platform above the fallen gravity pile
           platforms.push({ x: cx - 48, y: canvas.height - 140, w: 96, h: 10, boost: false, vx: 0 });
           let prevX = cx - 40;
           let y = canvas.height - 210;
@@ -2591,14 +2393,11 @@ function getGravityEasterEggScript(selector: string): string {
           const py = Math.round(y);
           const u = 4;
           ctx.fillStyle = '#88c0d0';
-          // Blocky square head + body
           ctx.fillRect(px + u, py, 5 * u, 4 * u);
           ctx.fillRect(px, py + 2 * u, 7 * u, 3 * u);
-          // Eyes
-          ctx.fillStyle = '#2e3440';
+          ctx.fillStyle = '#1e222a';
           ctx.fillRect(px + 2 * u, py + u, u, u);
           ctx.fillRect(px + 4 * u, py + u, u, u);
-          // Legs tucked when jumping up, extended when falling
           ctx.fillStyle = '#88c0d0';
           const legH = vy < 0 ? u : 2 * u;
           ctx.fillRect(px + u, py + 5 * u, u, legH);
@@ -2609,7 +2408,6 @@ function getGravityEasterEggScript(selector: string): string {
           const lane = laneBounds();
           ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-          // Subtle pixel clouds spread across the full screen
           ctx.fillStyle = 'rgba(216, 222, 233, 0.10)';
           for (const c of clouds) {
             c.x += 0.3;
@@ -2618,7 +2416,6 @@ function getGravityEasterEggScript(selector: string): string {
             ctx.fillRect(Math.round(c.x) + 10, c.y - 6, c.w - 20, 6);
           }
 
-          // Subtle vertical lane guides
           ctx.strokeStyle = 'rgba(67, 76, 94, 0.45)';
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -2640,7 +2437,6 @@ function getGravityEasterEggScript(selector: string): string {
             player.vy += 0.43;
             player.y += player.vy;
 
-            // Update moving platforms & check landing while falling
             for (const p of platforms) {
               if (p.vx !== 0) {
                 p.x += p.vx;
@@ -2658,7 +2454,6 @@ function getGravityEasterEggScript(selector: string): string {
               }
             }
 
-            // Scroll camera upward as player climbs
             const scrollLine = canvas.height * 0.44;
             if (player.y < scrollLine) {
               const dy = scrollLine - player.y;
@@ -2686,11 +2481,10 @@ function getGravityEasterEggScript(selector: string): string {
             }
           }
 
-          // Draw square pixel platforms
           for (const p of platforms) {
             ctx.fillStyle = p.boost ? '#88c0d0' : '#434c5e';
             ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w, p.h);
-            ctx.fillStyle = p.boost ? '#d8dee9' : '#d8dee9';
+            ctx.fillStyle = '#d8dee9';
             ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w, 2);
           }
 
@@ -2745,308 +2539,3 @@ function getGravityEasterEggScript(selector: string): string {
     })();
   </script>`;
 }
-
-export function renderLandingHTML(): string {
-  return `<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#2e3440">
-  <title>SKEW // AI Text Humanizer</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg: #2e3440;
-      --surface: #2e3440;
-      --card: #3b4252;
-      --border: #434c5e;
-      --border-hover: #88c0d0;
-      --accent: #88c0d0;
-      --accent-hover: #88c0d0;
-      --text: #d8dee9;
-      --silver: #d8dee9;
-      --muted: rgba(216, 222, 233, 0.6);
-      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-    html { scroll-behavior: smooth; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--mono);
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
-      line-height: 1.6;
-    }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: var(--bg);
-      border-bottom: 1px solid rgba(216, 222, 233, 0.08);
-      padding: 12px clamp(24px, 3vw, 48px);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-    .nav-links { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-    .nav-link {
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .nav-link:hover { color: var(--text); }
-    .btn-primary {
-      background: var(--accent);
-      color: #242933;
-      padding: 10px 18px;
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 800;
-      text-decoration: none;
-      border: none;
-      border-radius: 9999px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      letter-spacing: 0.3px;
-      transition: opacity 0.18s ease, transform 0.15s ease;
-    }
-    .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
-    .btn-primary:disabled { opacity: 0.6; cursor: wait; transform: none; }
-    .btn-secondary {
-      background: var(--card);
-      color: var(--text);
-      padding: 10px 18px;
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 700;
-      text-decoration: none;
-      border: none;
-      border-radius: 9999px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
-    }
-    .btn-secondary:hover { background: #434c5e; color: var(--accent); transform: translateY(-1px); }
-    main {
-      max-width: 760px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 40px 24px 48px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-    }
-    .hero-center {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      width: 100%;
-    }
-    @media (max-width: 640px) {
-      header { padding: 10px 16px; gap: 10px; }
-      .nav-links { gap: 10px; }
-      .btn-primary, .btn-secondary { padding: 10px 16px; font-size: 11.5px; }
-      main { padding: 28px 16px 36px; }
-      .hero-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-      .hero-actions a { justify-content: center; text-align: center; }
-      footer { padding: 12px 16px; }
-    }
-    h1 {
-      font-size: clamp(28px, 4.5vw, 46px);
-      font-weight: 800;
-      line-height: 1.18;
-      margin-bottom: 18px;
-      letter-spacing: -0.7px;
-    }
-    .hero-desc {
-      color: var(--silver);
-      font-size: 14px;
-      max-width: 560px;
-      margin-bottom: 28px;
-      line-height: 1.7;
-    }
-    .hero-actions {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .trust-strip {
-      display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
-      font-size: 11px;
-      color: var(--muted);
-      border-top: 1px solid var(--border);
-      padding-top: 14px;
-    }
-    .trust-strip span b { color: var(--accent); }
-    .demo-card {
-      background: var(--card);
-      border: 1px solid rgba(216, 222, 233, 0.08);
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .demo-head {
-      background: var(--card);
-      border-bottom: 1px solid rgba(216, 222, 233, 0.08);
-      padding: 10px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .demo-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
-    .demo-textarea {
-      width: 100%;
-      min-height: 140px;
-      background: var(--bg);
-      border: 1px solid rgba(216, 222, 233, 0.08);
-      border-radius: 10px;
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 12px;
-      padding: 12px;
-      resize: vertical;
-      line-height: 1.55;
-      outline: none;
-    }
-    .demo-textarea:focus { border-color: var(--accent); }
-    .demo-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .demo-result {
-      display: none;
-      background: var(--bg);
-      border: 1px solid var(--accent);
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 12px;
-      color: var(--text);
-      line-height: 1.55;
-    }
-    .section-title {
-      font-size: 12px;
-      color: var(--accent);
-      font-weight: 700;
-      margin-bottom: 8px;
-      letter-spacing: 0.5px;
-    }
-    .section-heading {
-      font-size: 20px;
-      font-weight: 800;
-      margin-bottom: 20px;
-    }
-    .steps-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
-      margin-bottom: 44px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      transition: border-color 0.18s ease, transform 0.15s ease;
-    }
-    .card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
-    .card-tag { color: var(--accent); font-size: 10.5px; font-weight: 700; margin-bottom: 8px; }
-    .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
-    .card p { font-size: 12px; color: var(--muted); line-height: 1.65; }
-    .cli-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 14px;
-    }
-    code {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--accent);
-      padding: 6px 12px;
-      font-size: 12px;
-    }
-    footer {
-      border-top: 1px solid rgba(216, 222, 233, 0.08);
-      background: var(--bg);
-      padding: 14px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-    footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
-  </style>
-</head>
-<body>
-  <header>
-    <a href="/" class="brand">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 52" width="80" height="26">
-        <rect width="160" height="52" fill="#88c0d0" rx="4"/>
-        <text x="80" y="34" fill="#242933" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" font-weight="900" letter-spacing="3" text-anchor="middle">SKEW</text>
-      </svg>
-    </a>
-    <nav class="nav-links">
-      <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
-    </nav>
-  </header>
-
-  <main>
-    <section class="hero-center">
-      <h1>Make your writing sound human again.</h1>
-      <p class="hero-desc">SKEW rewrites stiff drafts into clear prose. <span class="eg-stay">Machines</span> <span class="eg-stay">fall</span> for rigid templates, <span class="eg-stay">while</span> <span class="eg-stay">you</span> <span class="eg-stay">climb</span> <span class="eg-stay">higher</span> <span class="eg-stay">above</span> <span class="eg-stay">the</span> <span class="eg-stay">noise.</span></p>
-      <div class="hero-actions">
-        <a href="/app" class="btn-primary">OPEN DASHBOARD →</a>
-        <a href="/privacy" class="btn-secondary">DATA &amp; PRIVACY</a>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    ${getArrowHintHTML()}
-    <div style="display:flex; gap:16px;">
-      <a href="/app">Open Dashboard</a>
-      <a href="/privacy">Data Handling &amp; Privacy</a>
-    </div>
-  </footer>
-
-  ${getGravityEasterEggScript('header, .hero-center, footer')}
-</body>
-</html>`;
-}
-

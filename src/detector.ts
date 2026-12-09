@@ -11,6 +11,7 @@
  */
 
 import { ALL_AUDIT_CLICHES } from './lexicon';
+import { computeMATTR, splitProtectedSentences } from './metrics';
 
 export interface SentenceAnalysis {
   text: string;
@@ -117,14 +118,12 @@ export function detectHumanity(text: string): DetailedDetectorResult {
     };
   }
 
-  const rawSentences = clean
-    .split(/(?<=[.!?])\s+|\n+/)
-    .map(s => s.trim())
-    .filter(s => s.length > 0);
+  const normalized = clean.replace(/[\u2018\u2019]/g, "'");
+  const rawSentences = splitProtectedSentences(normalized);
 
   const sentenceCount = Math.max(1, rawSentences.length);
 
-  const words = clean
+  const words = normalized
     .toLowerCase()
     .replace(/[^\w\s\u00C0-\u017F'-]/gi, ' ')
     .split(/\s+/)
@@ -149,30 +148,63 @@ export function detectHumanity(text: string): DetailedDetectorResult {
   // Scaled burstiness score (0-100)
   const burstinessScore = Math.min(100, Math.max(5, Math.round(cv * 125)));
 
-  // 2. Lexical Diversity (Type-Token Ratio / TTR & Hapax Legomena)
-  const uniqueWords = new Set(words);
-  const ttr = wordCount > 0 ? (uniqueWords.size / wordCount) : 0;
+  // 2. Length-Independent Lexical Diversity (MATTR & Windowed Hapax Legomena)
+  const ttr = computeMATTR(words, 100);
   const lexicalDiversity = Math.min(100, Math.round(ttr * 100));
 
-  // Hapax Legomena ratio (words occurring exactly once, higher in authentic human prose)
-  const freqMap = new Map<string, number>();
-  for (const w of words) {
-    freqMap.set(w, (freqMap.get(w) || 0) + 1);
-  }
-  const hapaxCount = Array.from(freqMap.values()).filter(c => c === 1).length;
-  const hapaxRatio = uniqueWords.size > 0 ? (hapaxCount / uniqueWords.size) : 0;
+  // Windowed Hapax Legomena ratio (prevents monotonic decay on long documents)
+  const computeChunkHapax = (chunk: string[]): number => {
+    if (chunk.length === 0) return 0;
+    const freqMap = new Map<string, number>();
+    for (const w of chunk) {
+      freqMap.set(w, (freqMap.get(w) || 0) + 1);
+    }
+    let hapax = 0;
+    for (const c of freqMap.values()) {
+      if (c === 1) hapax++;
+    }
+    return freqMap.size > 0 ? hapax / freqMap.size : 0;
+  };
 
-  // 3. Perplexity & Unpredictability Modeling (GPTZero / RoBERTa / Binoculars methodology)
-  // Evaluates sentence opening diversity and lexical surprise
+  let hapaxRatio = 0;
+  if (wordCount <= 100) {
+    hapaxRatio = computeChunkHapax(words);
+  } else {
+    let chunkSum = 0;
+    let chunkCount = 0;
+    for (let start = 0; start + 100 <= wordCount; start += 50) {
+      chunkSum += computeChunkHapax(words.slice(start, start + 100));
+      chunkCount++;
+    }
+    if (wordCount % 50 !== 0 && wordCount > 100) {
+      chunkSum += computeChunkHapax(words.slice(wordCount - 100));
+      chunkCount++;
+    }
+    hapaxRatio = chunkCount > 0 ? chunkSum / chunkCount : computeChunkHapax(words);
+  }
+
+  // 3. Perplexity & Unpredictability Modeling (Windowed sentence-starter entropy + lexical surprise)
   const starters = rawSentences.map(s => (s.split(/\s+/)[0] || '').toLowerCase());
-  const uniqueStarters = new Set(starters).size;
-  const starterEntropy = sentenceCount > 1 ? (uniqueStarters / sentenceCount) : 0.8;
+  let starterEntropy = 0.8;
+  if (sentenceCount > 1) {
+    if (sentenceCount <= 12) {
+      starterEntropy = new Set(starters).size / sentenceCount;
+    } else {
+      let winSum = 0;
+      const winSize = 10;
+      const numWins = sentenceCount - winSize + 1;
+      for (let i = 0; i < numWins; i++) {
+        winSum += new Set(starters.slice(i, i + winSize)).size / winSize;
+      }
+      starterEntropy = winSum / numWins;
+    }
+  }
 
   const rawPerplexity = (hapaxRatio * 55) + (starterEntropy * 30) + (Math.min(1, ttr) * 15);
   const perplexityScore = Math.min(100, Math.max(10, Math.round(rawPerplexity)));
 
   // 4. Cliché & Synthetic Signature detection
-  const lowerText = clean.toLowerCase();
+  const lowerText = normalized.toLowerCase();
   const clichesDetected: string[] = [];
   let totalClicheWeight = 0;
 
@@ -267,7 +299,9 @@ export function detectHumanity(text: string): DetailedDetectorResult {
   });
 
   // 7. Multi-Detector Individual Scoring (Models based on published research methodologies)
-  const clichePenalty = Math.min(60, totalClicheWeight * 15);
+  const lengthScale = wordCount > 250 ? Math.sqrt(wordCount / 250) : 1;
+  const effectiveClicheWeight = totalClicheWeight / lengthScale;
+  const clichePenalty = Math.min(60, effectiveClicheWeight * 15);
 
   // Model A: GPTZero (Perplexity & Burstiness dynamics by Edward Tian)
   const gptZeroScore = Math.min(99, Math.max(5, Math.round((burstinessScore * 0.50) + (perplexityScore * 0.50) - (clichePenalty * 0.35))));
@@ -287,7 +321,7 @@ export function detectHumanity(text: string): DetailedDetectorResult {
   const saplingVerdict = saplingScore >= 70 ? 'Likely Human' : saplingScore >= 45 ? 'Mixed / Review' : 'Likely AI';
 
   // Model E: Zero-Shot / Binoculars & Wikipedia Standards (26 structural rules, SaaS brochure tropes, gerund riders)
-  const zeroShotScore = Math.min(99, Math.max(5, Math.round(100 - (totalClicheWeight * 16) - (hasChoppyStaccato ? 12 : 0) - (uniformityPenalty * 0.6))));
+  const zeroShotScore = Math.min(99, Math.max(5, Math.round(100 - (effectiveClicheWeight * 16) - (hasChoppyStaccato ? 12 : 0) - (uniformityPenalty * 0.6))));
   const zeroShotVerdict = zeroShotScore >= 75 ? 'Clean of AI Markers' : zeroShotScore >= 50 ? 'Mixed Markers' : 'Heavy AI Clichés';
 
   // 8. Global Ensemble Consensus (Media aritmetica di tutti i detector)

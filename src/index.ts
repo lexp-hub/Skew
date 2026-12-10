@@ -174,9 +174,9 @@ export default {
         hasWorkersAI: !!env.AI,
         providers: {
           'cf-ai': [
+            '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
             '@cf/mistralai/mistral-small-3.1-24b-instruct',
             '@cf/meta/llama-4-scout-17b-16e-instruct',
-            '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
             '@cf/qwen/qwen2.5-coder-32b-instruct',
             '@cf/qwen/qwen3.8-27b',
             '@cf/openai/gpt-oss-120b'
@@ -187,7 +187,7 @@ export default {
           'openrouter': ['meta-llama/llama-3.3-70b-instruct'],
           'openai': ['gpt-4o-mini', 'gpt-4o'],
           'anthropic': ['claude-3-5-haiku-latest', 'claude-3-5-sonnet-latest'],
-          'gemini': ['gemini-2.0-flash', 'gemini-1.5-flash'],
+          'gemini': ['gemini-2.5-flash', 'gemini-2.0-flash'],
         },
       };
 

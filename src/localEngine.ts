@@ -1053,7 +1053,8 @@ function sculptCadenceAndBurstiness(
   paraIdx: number = 0
 ): string[] {
   const splitPass: string[] = [];
-  const splitThreshold = aggression === 'aggressive' ? 15 : 17;
+  const baseSplitThreshold = aggression === 'aggressive' ? 15 : 17;
+  const splitThreshold = mode === 'executive' ? baseSplitThreshold - 2 : baseSplitThreshold;
   const splitRegex = lang === 'it'
     ? /,\s+(e|ma|però|tuttavia|mentre|infatti|perché|poiché|dato che)\s+|;\s+/giu
     : /,\s+(and|but|yet|while|whereas|because|since)\s+|;\s+/gi;
@@ -1123,10 +1124,12 @@ function sculptCadenceAndBurstiness(
       ? /^(?:Inoltre|Tuttavia|Però|Quindi|Così|Ma|Eppure|Infatti|In |Allo |Al |Per questo|D'altro)/i
       : /^(?:However|Still|Yet|So|Also|Meanwhile|Therefore|In short|By contrast|Even so|On top)/i;
 
+    const coordStartRe = /^(?:Ma|E|Però|But|Yet|And)\s+/i;
+
     while (i < splitPass.length) {
       const curr = splitPass[i];
       const next = splitPass[i + 1];
-      if (next && mergesInPara < 1) {
+      if (next && mergesInPara < 1 && !coordStartRe.test(next)) {
         const w1 = curr.split(/\s+/).filter(Boolean).length;
         const w2 = next.split(/\s+/).filter(Boolean).length;
         const needLong = ctx ? ctx.longCount <= ctx.shortCount : true;
@@ -1141,8 +1144,8 @@ function sculptCadenceAndBurstiness(
           const clean1 = curr.replace(/[.]+$/, '').trim();
           const isAcronym = /^[A-Z]{2,}\b/.test(next);
           const lower2 = isAcronym ? next : next.charAt(0).toLowerCase() + next.slice(1);
-          const useSemicolon = transitionStartRe.test(next) || prng.next() > 0.45;
-          const joiner = useSemicolon ? '; ' : (lang === 'it' ? ', e ' : ', and ');
+          const useSemicolon = (transitionStartRe.test(next) && !/^(?:Ma|Però|But|Yet)\b/i.test(next)) || (!/^(?:Ma|Però|But|Yet|E|And)\b/i.test(next) && prng.next() > 0.45);
+          const joiner = useSemicolon ? '; ' : (/^(?:Ma|Però|But|Yet)\b/i.test(next) ? ', ' : (lang === 'it' ? ', e ' : ', and '));
           merged.push(`${clean1}${joiner}${lower2}`);
           mergesInPara++;
           i += 2;
@@ -1168,27 +1171,9 @@ function sculptCadenceAndBurstiness(
     return merged;
   }
 
-  // Subtle rhythm polish: infrequent parenthetical aside (max 1 per 3 paragraphs) & semicolon-to-colon variation
+  // Subtle rhythm polish: semicolon-to-colon / sentence break variation
   const asymPass = merged.map((sent) => {
     let s = sent;
-    const sWordCount = s.split(/\s+/).filter(Boolean).length;
-
-    const canAddAside = ctx
-      ? (paraIdx - ctx.lastAsideParaIdx >= 3)
-      : prng.next() > 0.78;
-
-    if (canAddAside && sWordCount >= 18 && prng.next() > 0.55) {
-      const aside = lang === 'en'
-        ? pickFresh(ctx, 'aside_en', [' (in practice)', ' (at least on paper)', ' (more often than not)'], prng)
-        : pickFresh(ctx, 'aside_it', [' (in pratica)', ' (almeno sulla carta)', ' (a ben vedere)'], prng);
-      const clauseComma = lang === 'en'
-        ? /,\s+(?=(?:which|while|though|even|yet|because|when|since)\b)/i
-        : /,\s+(?=(?:che|mentre|anche|quando|sebbene|perché)\b)/i;
-      if (clauseComma.test(s) && !s.includes('(')) {
-        s = s.replace(clauseComma, `${aside}, `);
-        if (ctx) ctx.lastAsideParaIdx = paraIdx;
-      }
-    }
 
     if (s.includes('; ') && prng.next() > 0.55) {
       s = s.replace(/;\s+([a-zàèéìòù])/iu, (_, ch) =>
@@ -1300,6 +1285,114 @@ export function rewriteSyntacticPatterns(
   let out = normalizeTypography(text);
 
   if (lang === 'it') {
+    // Everyday clause inversions & restructuring (medium/aggressive)
+    if (aggression !== 'light') {
+      // Invert fronted "Mentre/Quando/Se <sub1>, <main>." -> "<Main> mentre/quando/se <sub1>."
+      out = out.replace(
+        /(^|[.!?]\s+)(Mentre|Quando|Se)\s+([^,.;!?]{6,65}?),\s+([^.;!?]{16,140})\./gu,
+        (full, lead, conj, subClause, mainClause) => {
+          const subWords = subClause.trim().split(/\s+/).length;
+          const mainWords = mainClause.trim().split(/\s+/).length;
+          if (subWords < 2 || subWords > 11 || mainWords < 4 || prng.next() < 0.35) return full;
+          if (/^(?:invece|però|infatti|quindi|cioè)\b/i.test(mainClause.trim())) return full;
+          const mainCap = mainClause.trim().charAt(0).toUpperCase() + mainClause.trim().slice(1);
+          return `${lead}${mainCap} ${conj.toLowerCase()} ${subClause.trim()}.`;
+        }
+      );
+
+      // Invert mid-sentence temporal/conditional clauses: "<Main> quando/mentre/prima che/... <Sub>." -> "<Conj> <Sub>, <main>."
+      out = out.replace(
+        /(^|[.!?]\s+)([A-ZÀÈÉÌÒÙ][^.;!?]{16,105}?)\s+(quando|mentre|prima che|dopo che|sebbene|nonostante)\s+([^.;!?]{10,85})\./gu,
+        (full, lead, mainPart, conj, subPart) => {
+          const mainWords = mainPart.trim().split(/\s+/).length;
+          const subWords = subPart.trim().split(/\s+/).length;
+          if (mainWords < 4 || mainWords > 17 || subWords < 3 || subWords > 14) return full;
+          if (/^(?:Quando|Mentre|Se|Prima|Dopo|Sebbene|Nonostante|Però|Ma|Infatti|Quindi|Cioè|Inoltre|Tuttavia)\b/i.test(mainPart.trim())) return full;
+          if (/\b(?:solo|proprio|anche|già)$/i.test(mainPart.trim())) return full;
+          if (prng.next() < 0.35) return full;
+          const conjCap = conj.charAt(0).toUpperCase() + conj.slice(1).toLowerCase();
+          const mainLow = /^[A-Z]{2,}\b/.test(mainPart.trim())
+            ? mainPart.trim()
+            : mainPart.trim().charAt(0).toLowerCase() + mainPart.trim().slice(1);
+          return `${lead}${conjCap} ${subPart.trim()}, ${mainLow}.`;
+        }
+      );
+
+      // Unwrap everyday infinitive gerunds safely with number-invariant connectors
+      out = out.replace(
+        /,\s+riuscendo\s+a\s+([^.;!?]{6,})/giu,
+        (_, rest) => pickFresh(ctx, 'riusc_it', [
+          `, così da ${rest.trim()}`,
+          `, arrivando a ${rest.trim()}`
+        ], prng)
+      );
+      out = out.replace(
+        /,\s+cercando\s+di\s+([^.;!?]{6,})/giu,
+        (_, rest) => pickFresh(ctx, 'cercger_it', [
+          ` per provare a ${rest.trim()}`,
+          ` nel tentativo di ${rest.trim()}`
+        ], prng)
+      );
+      out = out.replace(
+        /,\s+contribuendo\s+a\s+(\p{L}+(?:are|ere|ire|rsi|rci|rmi|rti)\b[^.;!?]*)/giu,
+        (_, rest) => pickFresh(ctx, 'contrib_it', [
+          `, così da ${rest.trim()}`,
+          ` fino a ${rest.trim()}`
+        ], prng)
+      );
+
+      // Rewrite fronted "Per <infinitive...>, <main>." -> "Quando si vuole <infinitive...>, <main>."
+      out = out.replace(
+        /(^|[.!?]\s+)Per\s+(\p{L}+(?:are|ere|ire)\b[^,.;!?]{3,65}?),\s+([^.;!?]{12,})\./gu,
+        (full, lead, infPart, rest) => {
+          if (prng.next() < 0.3) return full;
+          const opener = pickFresh(ctx, 'per_inf_it', ['Quando si vuole', 'Se si punta a', 'Chi vuole'], prng);
+          return `${lead}${opener} ${infPart.trim()}, ${rest.trim()}.`;
+        }
+      );
+
+      // Move mid-clause ", invece," to front: "<Subj>, invece, <rest>" -> "Al contrario, <subj> <rest>"
+      out = out.replace(
+        /(^|[.!?]\s+)([A-ZÀÈÉÌÒÙ][^,.;!?]{6,55}?),\s+invece,\s+([^.;!?]{8,})/gu,
+        (full, lead, subj, rest) => {
+          if (prng.next() < 0.25) return full;
+          const prefix = pickFresh(ctx, 'invece_front_it', ['Al contrario, ', 'Per contro, ', "D'altro lato, "], prng);
+          const sLow = /^[A-Z]{2,}\b/.test(subj.trim()) ? subj.trim() : subj.trim().charAt(0).toLowerCase() + subj.trim().slice(1);
+          return `${lead}${prefix}${sLow} ${rest.trim()}`;
+        }
+      );
+
+      // Break 3-verb tricolon symmetry: "<clause1>, <clause2> e <finiteVerb3> <rest>." -> "<clause1>, <clause2>; in più <finiteVerb3> <rest>."
+      out = out.replace(
+        /([^.;!?]{15,}?),\s+([^,.;!?]{10,60}?)\s+e\s+(aumenta|riduce|peggiora|migliora|crea|produce|favorisce|limita|genera|porta|richiede|regola|consolida|alza|abbassa|accresce|indebolisce|frena)\s+([^.;!?]{8,})\./gu,
+        (full, c1, c2, v3, rest) => {
+          if (prng.next() < 0.35) return full;
+          const linker = pickFresh(ctx, 'tricolon_verb_it', ['; in più ', ', e intanto '], prng);
+          return `${c1}, ${c2.trim()}${linker}${v3} ${rest.trim()}.`;
+        }
+      );
+
+      // Rewrite "permette a(l/lla/...) <target> di <inf>" cleanly while preserving prepositions
+      out = out.replace(
+        /(?<!\p{L})permette\s+(al|allo|alla|all'|ai|agli|alle|a)\s+([^,.;!?]{2,45}?)\s+di\s+(?!\p{L})/giu,
+        (full, prep, target) => {
+          const verb = pickFresh(ctx, 'perm_target_it', ['consente', 'dà modo'], prng);
+          const cap = /^[A-Z]/.test(full) ? verb.charAt(0).toUpperCase() + verb.slice(1) : verb;
+          return `${cap} ${prep} ${target.trim()} di `;
+        }
+      );
+
+      // Rewrite "a causa di/del/della..." with natural prepositional alternatives
+      out = out.replace(
+        /(?<!\p{L})a causa\s+(del|dello|della|dell'|dei|degli|delle|di)\s+/giu,
+        (full, prep) => {
+          const base = pickFresh(ctx, 'acausa_it', ['per via', 'per colpa'], prng);
+          const cap = /^[A-Z]/.test(full) ? base.charAt(0).toUpperCase() + base.slice(1) : base;
+          return `${cap} ${prep} `;
+        }
+      );
+    }
+
     // Unwrap impersonal "non si tratta solo di X, ma anche di Y" at sentence/clause starts
     out = out.replace(
       /(^|[.!?]\s+|;\s+)(?:Tuttavia,\s*)?non\s+si\s+tratta\s+solo\s+di\s+([^,.;]+?),\s*ma\s+(?:anche\s+)?di\s+([^.;]+)\./giu,
@@ -1398,7 +1491,7 @@ export function rewriteSyntacticPatterns(
       );
 
       out = out.replace(
-        /([^.;!?]{45,}?),\s+(causando|rendendo|aumentando|riducendo|creando|generando|portando|favorendo|garantendo|assicurando|impedendo|offrendo|migliorando|facilitando|rallentando|accelerando|producendo|rafforzando|esponendo)\s+([^.;!?]{10,})/giu,
+        /([^.;!?]{26,}?),\s+(causando|rendendo|aumentando|riducendo|creando|generando|portando|favorendo|garantendo|assicurando|impedendo|offrendo|migliorando|facilitando|rallentando|accelerando|producendo|rafforzando|esponendo)\s+([^.;!?]{10,})/giu,
         (full, lead, ger, rest) => {
           if (/\b(?:sta|stanno|va|vanno|viene|vengono)\s*$/i.test(lead)) return full;
           const v3 = IT_RESULTATIVE_GERUNDS[ger.toLowerCase()];
@@ -1456,6 +1549,55 @@ export function rewriteSyntacticPatterns(
       .replace(/(?<!\p{L})a causa del fatto che(?!\p{L})/giu, 'dato che')
       .replace(/(?<!\p{L})è in grado di(?!\p{L})/giu, 'può')
       .replace(/(?<!\p{L})sono in grado di(?!\p{L})/giu, 'possono');
+
+    // Everyday Italian syntactic & phrasal transformations
+    out = out
+      .replace(/(?<!\p{L})permette\s+di\s+([^,.;!?]+)/giu, (_, rest) =>
+        pickFresh(ctx, 'perm_di_it', [`consente di ${rest.trim()}`, `aiuta a ${rest.trim()}`, `dà modo di ${rest.trim()}`], prng)
+      )
+      .replace(/(?<!\p{L})serve\s+per\s+([^,.;!?]+)/giu, (_, rest) =>
+        pickFresh(ctx, 'serve_per_it', [`aiuta a ${rest.trim()}`, `è utile per ${rest.trim()}`, `è pensato per ${rest.trim()}`], prng)
+      )
+      .replace(/(?<!\p{L})(sta|stanno)\s+cercando\s+di\s+/giu, (_, v) =>
+        v.toLowerCase() === 'stanno'
+          ? pickFresh(ctx, 'cerc_pl_it', ['provano a ', 'tentano di ', 'puntano a '], prng)
+          : pickFresh(ctx, 'cerc_sg_it', ['prova a ', 'tenta di ', 'punta a '], prng)
+      )
+      .replace(/(?<!\p{L})per\s+riuscire\s+a\s+/giu, () =>
+        pickFresh(ctx, 'riuscire_it', ['per arrivare a ', 'per poter ', 'così da '], prng)
+      )
+      .replace(/(?<!\p{L})aumenta\s+il\s+rischio\s+di\s+/giu, () =>
+        pickFresh(ctx, 'rischio_it', ['accresce il rischio di ', 'alza il rischio di ', 'fa salire il rischio di '], prng)
+      )
+      .replace(/(?<!\p{L})rischio\s+di\s+sviluppare\s+/giu, () =>
+        pickFresh(ctx, 'rischio_svil_it', ['rischio di andare incontro a ', 'rischio di accusare '], prng)
+      )
+      .replace(/(?<!\p{L})riduce\s+la\s+capacità\s+di\s+/giu, () =>
+        pickFresh(ctx, 'cap_it', ['frena la capacità di ', 'limita la capacità di ', 'indebolisce la capacità di '], prng)
+      )
+      .replace(/(?<!\p{L})consigliano\s+di\s+/giu, () =>
+        pickFresh(ctx, 'cons_pl_it', ['suggeriscono di ', 'raccomandano di '], prng)
+      )
+      .replace(/(?<!\p{L})consiglia\s+di\s+/giu, () =>
+        pickFresh(ctx, 'cons_sg_it', ['suggerisce di ', 'raccomanda di '], prng)
+      )
+      .replace(/(?<!\p{L})sta cambiando(?!\p{L})/giu, () => pickFresh(ctx, 'sta_camb_it', ['cambia', 'trasforma', 'modifica'], prng))
+      .replace(/(?<!\p{L})stanno cambiando(?!\p{L})/giu, () => pickFresh(ctx, 'stanno_camb_it', ['cambiano', 'trasformano'], prng))
+      .replace(/(?<!\p{L})sta diventando(?!\p{L})/giu, () => pickFresh(ctx, 'sta_div_it', ['diventa', 'si fa'], prng))
+      .replace(/(?<!\p{L})stanno diventando(?!\p{L})/giu, () => pickFresh(ctx, 'stanno_div_it', ['diventano'], prng))
+      .replace(/(?<!\p{L})sta crescendo(?!\p{L})/giu, () => pickFresh(ctx, 'sta_cresc_it', ['cresce', 'aumenta'], prng))
+      .replace(/(?<!\p{L})stanno adottando(?!\p{L})/giu, () => pickFresh(ctx, 'stanno_ad_it', ['adottano', 'introducono'], prng))
+      .replace(/(?<!\p{L})stanno usando(?!\p{L})/giu, () => pickFresh(ctx, 'stanno_us_it', ['usano', 'impiegano'], prng))
+      .replace(/(?<!\p{L})in tempo reale(?!\p{L})/giu, () => pickFresh(ctx, 'real_time_it', ['in diretta', 'istante per istante', 'sul momento'], prng))
+      .replace(/(?<!\p{L})tramite\s+(un'|l'|(?:una|uno|un|il|lo|la|i|gli|le)(?=\s))/giu, (_, art) =>
+        `${pickFresh(ctx, 'tramite_it', ['attraverso', 'con', 'usando'], prng)} ${art}`
+      )
+      .replace(/(?<!\p{L})negli ultimi anni(?!\p{L})/giu, () => pickFresh(ctx, 'ult_anni_it', ['di recente', "nell'ultimo periodo", 'negli anni recenti'], prng))
+      .replace(/,\s+tra cui\s+/giu, () => pickFresh(ctx, 'tra_cui_it', [', come ', ': per esempio '], prng))
+      .replace(/(?<!\p{L})nel mantenere\s+/giu, () => pickFresh(ctx, 'nel_mant_it', ['per tenere ', 'nel tenere ', 'per preservare '], prng))
+      .replace(/(?<!\p{L})per controllare\s+/giu, () => pickFresh(ctx, 'per_ctrl_it', ['per verificare ', 'per monitorare '], prng))
+      .replace(/(?<!\p{L})per gestire\s+/giu, () => pickFresh(ctx, 'per_gest_it', ['così da gestire ', 'per organizzare ', 'per coordinare '], prng))
+      .replace(/(?<!\p{L})per evitare\s+/giu, () => pickFresh(ctx, 'per_evit_it', ['così da evitare ', 'per prevenire '], prng));
 
     // Invert occasional "X perché Y." -> "Dato che Y, X."
     if (prng.next() > 0.5) {
@@ -1539,12 +1681,77 @@ export function rewriteSyntacticPatterns(
       );
     }
 
-    // Compress wordy AI filler
+    // Compress wordy AI filler & everyday English structural phrasal rewrites
     out = out
       .replace(/(?<!\p{L})in order to(?!\p{L})/giu, 'to')
       .replace(/(?<!\p{L})due to the fact that(?!\p{L})/giu, 'since')
       .replace(/(?<!\p{L})is able to(?!\p{L})/giu, 'can')
-      .replace(/(?<!\p{L})are able to(?!\p{L})/giu, 'can');
+      .replace(/(?<!\p{L})are able to(?!\p{L})/giu, 'can')
+      .replace(/(?<!\p{L})out of the box(?!\p{L})/giu, () => pickFresh(ctx, 'ootb_en', ['right away', 'from the start', 'with zero setup'], prng))
+      .replace(/(?<!\p{L})built on(?!\p{L})/giu, () => pickFresh(ctx, 'built_on_en', ['powered by', 'running on', 'based on'], prng))
+      .replace(/(?<!\p{L})works with(?!\p{L})/giu, () => pickFresh(ctx, 'works_with_en', ['runs on', 'relies on', 'uses'], prng))
+      .replace(/(?<!\p{L})connects to(?!\p{L})/giu, () => pickFresh(ctx, 'connects_to_en', ['links with', 'plugs into', 'hooks into'], prng))
+      .replace(/(?<!\p{L})has reshaped how(?!\p{L})/giu, () => pickFresh(ctx, 'reshaped_en', ['has changed how', 'has shifted the way'], prng))
+      .replace(/(?<!\p{L})face new challenges(?!\p{L})/giu, () => pickFresh(ctx, 'face_chal_en', ['run into new hurdles', 'deal with fresh obstacles'], prng))
+      .replace(/(?<!\p{L})gain flexibility in(?!\p{L})/giu, () => pickFresh(ctx, 'gain_flex_en', ['get more freedom in', 'pick up flexibility when'], prng))
+      .replace(/(?<!\p{L})bridge the gap between(?!\p{L})/giu, () => pickFresh(ctx, 'bridge_gap_en', ['close the gap between', 'narrow the divide between'], prng))
+      .replace(/(?<!\p{L})in real time(?!\p{L})/giu, () => pickFresh(ctx, 'rt_en', ['live', 'on the spot', 'as it happens'], prng))
+      .replace(/(?<!\p{L})is designed to(?!\p{L})/giu, () => pickFresh(ctx, 'designed_en', ['is built to', 'aims to'], prng))
+      .replace(/(?<!\p{L})can be used to(?!\p{L})/giu, () => pickFresh(ctx, 'used_to_en', ['works well to', 'helps to'], prng))
+      .replace(/(?<!\p{L})makes it possible to(?!\p{L})/giu, () => pickFresh(ctx, 'possible_en', ['lets users', 'makes it easy to'], prng))
+      .replace(/(?<!\p{L})in addition to(?!\p{L})/giu, () => pickFresh(ctx, 'in_add_en', ['besides', 'on top of'], prng))
+      .replace(/(?<!\p{L})due to(?!\p{L})/giu, 'because of')
+      .replace(/(?<!\p{L})over time(?!\p{L})/giu, () => pickFresh(ctx, 'over_time_en', ['in the long run', 'as time goes on'], prng))
+      .replace(/(?<!\p{L})in many cases(?!\p{L})/giu, () => pickFresh(ctx, 'many_cases_en', ['often', 'more often than not'], prng))
+      .replace(/(?<!\p{L})in most cases(?!\p{L})/giu, () => pickFresh(ctx, 'most_cases_en', ['usually', 'nearly always'], prng))
+      .replace(/(?<!\p{L})at the moment(?!\p{L})/giu, () => pickFresh(ctx, 'atm_en', ['right now', 'for now'], prng))
+      .replace(/(?<!\p{L})in fact(?!\p{L})/giu, () => pickFresh(ctx, 'in_fact_en', ['actually', 'in practice'], prng))
+      .replace(/(?<!\p{L})as a result(?!\p{L})/giu, () => pickFresh(ctx, 'as_res_en', ['so', 'because of that'], prng))
+      .replace(/(?<!\p{L})(?:allows|enables)\s+([^,.;]{2,40}?)\s+to\s+/giu, (_, target) =>
+        pickFresh(ctx, 'allow_en', [`lets ${target.trim()} `, `helps ${target.trim()} `], prng)
+      );
+
+    // Everyday English clause inversion in medium/aggressive
+    if (aggression !== 'light') {
+      if (prng.next() > 0.3) {
+        out = out.replace(
+          /(^|[.!?]\s+)(While|When|Although)\s+([^,.;!?]{5,65}?),\s+([^.;!?]{10,140})\./g,
+          (full, lead, conj, sub, main) => {
+            if (/^(?:however|instead|therefore|meanwhile)\b/i.test(main.trim())) return full;
+            const cleanMain = main.trim().charAt(0).toUpperCase() + main.trim().slice(1);
+            const cleanConj = conj === 'Although' ? ', though' : ` ${conj.toLowerCase()}`;
+            return `${lead}${cleanMain}${cleanConj} ${sub.trim()}.`;
+          }
+        );
+      }
+
+      if (prng.next() > 0.35) {
+        out = out.replace(
+          /(^|[.!?]\s+)([A-Z][^.;!?]{15,85}?),\s+while\s+([a-z][^.;!?]{15,85})\./g,
+          (full, lead, left, right) => {
+            if (/\b(?:ing)\b/i.test(right.split(/\s+/)[0] || '')) return full;
+            const cleanLeft = /^[A-Z]{2,}\b/.test(left.trim()) ? left.trim() : left.trim().charAt(0).toLowerCase() + left.trim().slice(1);
+            return `${lead}While ${right.trim()}, ${cleanLeft}.`;
+          }
+        );
+      }
+
+      // Invert mid-sentence "<Main> when/before/after/if/once <Sub>." -> "<Conj> <Sub>, <main>."
+      out = out.replace(
+        /(^|[.!?]\s+)([A-Z][^.;!?]{18,95}?)\s+(when|before|after|if|once)\s+([a-z][^.;!?]{10,75})\./g,
+        (full, lead, left, conj, right) => {
+          const leftWords = left.trim().split(/\s+/).length;
+          const rightWords = right.trim().split(/\s+/).length;
+          if (leftWords < 4 || rightWords < 3) return full;
+          if (/^(?:When|While|If|Before|After|Although|Since|Once)\b/.test(left.trim())) return full;
+          if (/\b(?:only|just|even|mainly|mostly|especially)$/i.test(left.trim())) return full;
+          if (prng.next() < 0.35) return full;
+          const conjCap = conj.charAt(0).toUpperCase() + conj.slice(1);
+          const cleanLeft = /^[A-Z]{2,}\b/.test(left.trim()) ? left.trim() : left.trim().charAt(0).toLowerCase() + left.trim().slice(1);
+          return `${lead}${conjCap} ${right.trim()}, ${cleanLeft}.`;
+        }
+      );
+    }
 
     // Invert occasional "X because Y." -> "Since Y, X."
     if (prng.next() > 0.5) {
@@ -1571,7 +1778,7 @@ export function rewriteSyntacticPatterns(
 
 // Strictly gender-, number-, and POS-aligned synonym tables
 const IT_SYNONYMS: Record<string, string[]> = {
-  // Masculine singular nouns
+  // Masculine singular nouns (single-word, onset-safe)
   approccio: ['metodo', 'criterio', 'taglio'],
   sistema: ['impianto', 'assetto', 'meccanismo'],
   modello: ['schema', 'assetto', 'impianto'],
@@ -1582,8 +1789,15 @@ const IT_SYNONYMS: Record<string, string[]> = {
   settore: ['comparto', 'ambito', 'campo'],
   ruolo: ['peso', 'compito', 'posto'],
   mercato: ['comparto', 'scenario'],
+  compito: ['ruolo', 'incarico'],
+  reparto: ['settore', 'ufficio'],
+  pannello: ['schermo', 'cruscotto'],
   equilibrio: ['bilanciamento', 'rapporto'],
+  riposo: ['sonno', 'ristoro'],
+  rischio: ['pericolo'],
+  stress: ['affanno', 'tensione'],
   // Feminine singular nouns
+  mancanza: ['carenza', 'assenza'],
   tecnologia: ['infrastruttura', 'strumentazione', 'tecnica'],
   strategia: ['linea', 'impostazione', 'rotta'],
   soluzione: ['risposta', 'alternativa', 'opzione'],
@@ -1594,9 +1808,9 @@ const IT_SYNONYMS: Record<string, string[]> = {
   organizzazione: ['struttura', 'realtà', 'impresa'],
   azienda: ['impresa', 'realtà', 'società'],
   crescita: ['espansione', 'avanzata', 'salita'],
-  qualità: ['solidità', 'bontà', 'accuratezza'],
   sicurezza: ['protezione', 'tutela', 'affidabilità'],
   collaborazione: ['cooperazione', 'intesa', 'condivisione'],
+  domanda: ['richiesta'],
   // Masculine plural nouns
   processi: ['flussi', 'passaggi', 'meccanismi'],
   risultati: ['esiti', 'effetti', 'traguardi'],
@@ -1610,21 +1824,34 @@ const IT_SYNONYMS: Record<string, string[]> = {
   lavoratori: ['dipendenti', 'addetti', 'operatori'],
   clienti: ['utenti', 'acquirenti', 'destinatari'],
   dipendenti: ['lavoratori', 'addetti', 'collaboratori'],
-  // Feminine plural nouns
+  orari: ['ritmi'],
+  esperti: ['specialisti', 'studiosi'],
+  disturbi: ['problemi', 'fastidi', 'scompensi'],
+  documenti: ['testi', 'file', 'materiali'],
+  dispositivi: ['apparecchi', 'schermi', 'strumenti'],
+  errori: ['difetti', 'problemi'],
+  scarti: ['sprechi', 'rifiuti'],
+  pezzi: ['componenti', 'elementi'],
+  operatori: ['tecnici', 'addetti'],
+  // Feminine plural nouns (skip invariant sg/pl nouns like attività/criticità/opportunità)
+  abitudini: ['routine', 'pratiche'],
+  fasi: ['tappe'],
   soluzioni: ['risposte', 'opzioni', 'alternative'],
   aziende: ['imprese', 'realtà', 'società'],
   organizzazioni: ['realtà', 'strutture', 'aziende'],
-  attività: ['operazioni', 'mansioni', 'funzioni'],
   risorse: ['energie', 'dotazioni', 'capacità'],
   competenze: ['capacità', 'abilità', 'conoscenze'],
   decisioni: ['scelte', 'mosse', 'determinazioni'],
-  informazioni: ['notizie', 'indicazioni', 'nozioni'],
-  criticità: ['difficoltà', 'debolezze', 'falle'],
-  opportunità: ['occasioni', 'possibilità', 'aperture'],
+  informazioni: ['nozioni', 'indicazioni'],
+  difficoltà: ['complicazioni', 'problematiche'],
+  tensioni: ['pressioni', 'frizioni'],
+  fabbriche: ['aziende', 'industrie'],
   esigenze: ['necessità', 'richieste', 'priorità'],
   normative: ['regole', 'norme', 'disposizioni'],
   imprese: ['aziende', 'società'],
-  // Epicene -e singular adjectives
+  energie: ['forze', 'risorse'],
+  funzioni: ['attività', 'operazioni'],
+  // Epicene & agreement-safe adjectives
   importante: ['rilevante', 'centrale', 'determinante'],
   fondamentale: ['essenziale', 'determinante', 'centrale'],
   essenziale: ['indispensabile', 'vitale', 'irrinunciabile'],
@@ -1633,14 +1860,28 @@ const IT_SYNONYMS: Record<string, string[]> = {
   rilevante: ['notevole', 'sensibile', 'importante'],
   sostenibile: ['durevole', 'stabile', 'praticabile'],
   costante: ['regolare', 'stabile', 'permanente'],
-  // Epicene -i plural adjectives
+  biologico: ['naturale', 'fisiologico'],
+  regolari: ['costanti', 'stabili'],
+  luminosi: ['accesi', 'retroilluminati'],
   importanti: ['rilevanti', 'centrali', 'determinanti'],
   efficaci: ['funzionali', 'utili', 'convincenti'],
   rilevanti: ['notevoli', 'sensibili', 'importanti'],
   semplici: ['lineari', 'elementari', 'accessibili'],
   affidabili: ['stabili', 'credibili', 'coerenti'],
+  diverse: ['varie', 'differenti'],
+  diversi: ['vari', 'parecchi', 'numerosi'],
+  forti: ['intense', 'pesanti', 'acute'],
+  preciso: ['specifico', 'definito'],
+  precisa: ['specifica', 'definita'],
+  molte: ['parecchie', 'varie'],
+  molti: ['parecchi', 'vari'],
+  eventuali: ['possibili', 'potenziali'],
+  principali: ['maggiori', 'centrali'],
+  centrale: ['principale', 'fondamentale'],
   // Invariant adverbs
+  molto: ['davvero', 'parecchio', 'assai'],
   rapidamente: ['velocemente', 'in fretta', 'con rapidità'],
+  velocemente: ['in fretta', 'rapidamente'],
   profondamente: ['a fondo', 'in profondità', 'radicalmente'],
   costantemente: ['di continuo', 'senza sosta', 'ogni giorno'],
   spesso: ['di frequente', 'molte volte', 'non di rado'],
@@ -1653,24 +1894,73 @@ const IT_SYNONYMS: Record<string, string[]> = {
   realmente: ['davvero', 'sul serio', 'in concreto'],
   quotidianamente: ['ogni giorno', 'tutti i giorni'],
   gradualmente: ['poco alla volta', 'un passo alla volta', 'pian piano'],
+  facilmente: ['agevolmente'],
+  chiaramente: ['in modo chiaro', 'apertamente'],
+  attualmente: ['oggi', 'al momento', 'ora'],
   // Infinitive verbs
   utilizzare: ['usare', 'impiegare', 'adoperare'],
   migliorare: ['potenziare', 'affinare', 'alzare'],
-  ridurre: ['tagliare', 'contenere', 'abbassare'],
-  garantire: ['assicurare', 'offrire', 'mantenere'],
+  ridurre: ['limitare', 'abbassare', 'ridimensionare'],
+  garantire: ['assicurare', 'offrire'],
   ottimizzare: ['snellire', 'affinare', 'migliorare'],
   implementare: ['adottare', 'introdurre', 'applicare'],
-  sviluppare: ['costruire', 'creare', 'far crescere'],
   affrontare: ['gestire', 'superare', 'prendere di petto'],
-  mantenere: ['tenere', 'conservare', 'preservare'],
+  mantenere: ['tenere', 'seguire'],
   ottenere: ['ricavare', 'raggiungere', 'conseguire'],
   valutare: ['misurare', 'esaminare', 'pesare'],
   costruire: ['creare', 'mettere in piedi', 'realizzare'],
   promuovere: ['spingere', 'favorire', 'incoraggiare'],
   proteggere: ['difendere', 'tutelare', 'salvaguardare'],
   integrare: ['inserire', 'unire', 'abbinare'],
-  evitare: ['scongiurare', 'prevenire', 'tenere lontano'],
   creare: ['generare', 'produrre', 'far nascere'],
+  recuperare: ['riprendere', 'ritrovare', 'riguadagnare'],
+  completare: ['chiudere', 'portare a termine', 'finire'],
+  analizzare: ['esaminare', 'studiare', 'controllare'],
+  curare: ['seguire', 'sistemare', 'migliorare'],
+  dormire: ['riposare'],
+  individuare: ['rilevare', 'trovare', 'notare'],
+  intervenire: ['agire', 'muoversi'],
+  controllare: ['verificare', 'monitorare'],
+  consolidare: ['fissare', 'irrobustire'],
+  rafforzare: ['potenziare', 'irrobustire'],
+  regolare: ['stabilizzare', 'equilibrare', 'gestire'],
+  rigenerarsi: ['ricaricarsi', 'recuperare'],
+  verificare: ['controllare', 'accertare'],
+  gestire: ['coordinare', 'seguire'],
+  evitare: ['prevenire', 'scongiurare'],
+  aumentare: ['accrescere', 'alzare'],
+  spiegare: ['chiarire', 'illustrare'],
+  scegliere: ['selezionare', 'preferire'],
+  capire: ['comprendere', 'cogliere'],
+  // Inflected finite verbs (strictly matched person & number)
+  usa: ['impiega', 'sfrutta', 'adopera'],
+  usano: ['impiegano', 'sfruttano', 'adoperano'],
+  controlla: ['verifica', 'monitora', 'esamina'],
+  controllano: ['verificano', 'monitorano', 'esaminano'],
+  svolge: ['compie', 'esegue'],
+  svolgono: ['compiono', 'eseguono'],
+  rallenta: ['frena', 'perde ritmo'],
+  blocca: ['ferma', 'arresta'],
+  cambia: ['modifica', 'trasforma'],
+  cambiano: ['modificano', 'trasformano'],
+  mostra: ['indica', 'evidenzia'],
+  mostrano: ['indicano', 'evidenziano'],
+  riguarda: ['tocca', 'coinvolge'],
+  riguardano: ['toccano', 'coinvolgono'],
+  permette: ['consente'],
+  permettono: ['consentono'],
+  riduce: ['abbassa', 'frena', 'limita'],
+  riducono: ['abbassano', 'frenano', 'limitano'],
+  aumenta: ['accresce', 'alza', 'fa salire'],
+  aumentano: ['accrescono', 'alzano'],
+  peggiora: ['rovina', 'abbassa', 'indebolisce'],
+  richiede: ['chiede', 'esige', 'comporta'],
+  richiedono: ['chiedono', 'esigono', 'comportano'],
+  consolida: ['rafforza', 'fissa', 'stabilizza'],
+  riorganizza: ['riordina', 'sistema'],
+  regola: ['coordina', 'bilancia', 'modula'],
+  lavorano: ['operano', 'girano'],
+  consigliano: ['suggeriscono', 'raccomandano'],
 };
 
 // Clean generic Italian synonyms above; avoid ambiguous collocation swaps (dati/gestione/lavoro/produzione/comunicazione)
@@ -1713,11 +2003,21 @@ const EN_SYNONYMS: Record<string, string[]> = {
   environment: ['setting', 'climate', 'market'],
   workflow: ['routine', 'process', 'pipeline'],
   workflows: ['routines', 'processes', 'pipelines'],
+  writing: ['prose'],
+  prose: ['writing'],
+  employees: ['staff', 'workers', 'team members'],
+  managers: ['leads', 'supervisors', 'team leads'],
+  schedules: ['routines', 'hours', 'calendars'],
+  boundaries: ['limits', 'walls', 'lines'],
+  connection: ['rapport', 'contact', 'link'],
+  culture: ['ethos', 'dynamic', 'spirit'],
+  talent: ['people', 'skilled staff'],
+  rules: ['patterns', 'heuristics', 'guidelines'],
   // Adjectives
   important: ['key', 'notable', 'major'],
   significant: ['meaningful', 'notable', 'clear'],
   critical: ['vital', 'key', 'major'],
-  essential: ['core', 'needed', 'vital'],
+  essential: ['core', 'vital', 'crucial'],
   comprehensive: ['thorough', 'broad', 'complete'],
   robust: ['solid', 'sturdy', 'dependable'],
   effective: ['practical', 'solid', 'working'],
@@ -1726,6 +2026,21 @@ const EN_SYNONYMS: Record<string, string[]> = {
   sustainable: ['lasting', 'durable', 'viable'],
   adequate: ['proper', 'solid', 'sufficient'],
   sophisticated: ['advanced', 'complex', 'polished'],
+  clear: ['plain', 'evident'],
+  natural: ['readable', 'organic', 'plain'],
+  robotic: ['stiff', 'formulaic', 'mechanical'],
+  local: ['on-device'],
+  daily: ['everyday', 'day-to-day'],
+  regular: ['steady', 'routine', 'consistent'],
+  shared: ['common', 'collective'],
+  personal: ['individual', 'private'],
+  stronger: ['higher', 'better'],
+  steady: ['consistent', 'stable'],
+  common: ['frequent', 'typical'],
+  wider: ['broader', 'larger'],
+  various: ['different', 'several'],
+  several: ['a few', 'multiple'],
+  numerous: ['many', 'dozens of'],
   // Adverbs
   significantly: ['sharply', 'noticeably', 'greatly'],
   effectively: ['well', 'cleanly', 'in practice'],
@@ -1738,6 +2053,8 @@ const EN_SYNONYMS: Record<string, string[]> = {
   typically: ['usually', 'normally', 'as a rule'],
   ultimately: ['in the end', 'finally', 'after all'],
   necessarily: ['automatically', 'always'],
+  actually: ['in reality', 'really'],
+  especially: ['particularly', 'above all'],
   // Inflected verbs
   adopt: ['take on', 'bring in', 'pick up'],
   adopts: ['takes on', 'brings in', 'picks up'],
@@ -1761,9 +2078,23 @@ const EN_SYNONYMS: Record<string, string[]> = {
   requires: ['needs', 'calls for', 'demands'],
   protect: ['guard', 'shield', 'defend'],
   protecting: ['guarding', 'shielding', 'defending'],
-  ensure: ['keep', 'make sure', 'maintain'],
+  ensure: ['maintain', 'preserve', 'secure'],
   optimize: ['streamline', 'refine', 'tune'],
   implement: ['roll out', 'apply', 'put in place'],
+  rewrite: ['rephrase', 'reshape', 'turn'],
+  rewrites: ['rephrases', 'reshapes', 'turns'],
+  collaborate: ['work together', 'coordinate'],
+  reshaped: ['changed', 'altered', 'reworked'],
+  gain: ['get', 'earn', 'pick up'],
+  hire: ['bring in', 'recruit'],
+  manage: ['handle', 'run'],
+  managing: ['handling', 'juggling'],
+  organize: ['structure', 'run'],
+  operate: ['work', 'run'],
+  build: ['create', 'construct'],
+  builds: ['creates', 'constructs'],
+  quickly: ['fast', 'rapidly'],
+  often: ['usually', 'frequently'],
 };
 
 const AI_HEAVY_FIRST_PASS_WORDS = new Set([
@@ -1808,7 +2139,40 @@ function hasAdjacentDuplicate(text: string, offset: number, matchLen: number, re
   const after = text.slice(offset + matchLen, Math.min(text.length, offset + matchLen + 28)).toLowerCase();
   const prevWord = (before.match(/(\p{L}+)\s*$/u) || [])[1] || '';
   const nextWord = (after.match(/^\s*(\p{L}+)/u) || [])[1] || '';
-  return Boolean((repFirst && prevWord === repFirst) || (repLast && nextWord === repLast));
+  if ((repFirst && prevWord === repFirst) || (repLast && nextWord === repLast)) return true;
+
+  // Prevent repeating a single-word replacement already used inside the same sentence
+  const repLower = replacement.trim().toLowerCase();
+  if (!repLower.includes(' ')) {
+    let sentStart = 0;
+    for (let i = offset - 1; i >= 0; i--) {
+      if (text[i] === '.' || text[i] === '!' || text[i] === '?') {
+        sentStart = i + 1;
+        break;
+      }
+    }
+    let sentEnd = text.length;
+    for (let i = offset + matchLen; i < text.length; i++) {
+      if (text[i] === '.' || text[i] === '!' || text[i] === '?') {
+        sentEnd = i;
+        break;
+      }
+    }
+    const leftFrag = text.slice(sentStart, offset).toLowerCase();
+    const rightFrag = text.slice(offset + matchLen, sentEnd).toLowerCase();
+    const sameWordRe = new RegExp(`(?<!\\p{L})${repLower}(?!\\p{L})`, 'iu');
+    if (sameWordRe.test(leftFrag) || sameWordRe.test(rightFrag)) return true;
+  }
+  return false;
+}
+
+function isItalianPhonotacticMatch(text: string, offset: number, origWord: string, candidate: string): boolean {
+  const prevToken = (text.slice(Math.max(0, offset - 14), offset).match(/(\p{L}+)\s+$/u) || [])[1]?.toLowerCase() || '';
+  const isItDet = /^(?:il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle|nel|nello|nella|nei|negli|nelle|sul|sullo|sulla|sui|sugli|sulle|dal|dallo|dalla|dai|dagli|dalle)$/.test(prevToken);
+  if (!isItDet) return true;
+  const isVowelStart = (s: string) => /^[aeiouàèéìòù]/i.test(s);
+  const isImpureS = (s: string) => /^(?:s[bcdfglmnpqrstvz]|z|ps|gn|x)/i.test(s);
+  return isVowelStart(candidate) === isVowelStart(origWord) && isImpureS(candidate) === isImpureS(origWord);
 }
 
 export function diversifyRepeatedWords(
@@ -1816,14 +2180,24 @@ export function diversifyRepeatedWords(
   lang: 'it' | 'en',
   prng: SimplePRNG,
   ctx?: DocumentContext,
-  aggression: AggressionLevel = 'medium'
+  aggression: AggressionLevel = 'medium',
+  forceBoost: boolean = false
 ): string {
   const dict = lang === 'it' ? IT_SYNONYMS : EN_SYNONYMS;
   const counts = ctx ? ctx.globalWordCounts : new Map<string, number>();
   const technical = isTechnicalOrSpecificContext(text);
   const swapThreshold = aggression === 'light' ? 3 : 2;
+  const firstPassProb = forceBoost
+    ? 0.95
+    : aggression === 'aggressive'
+      ? 0.82
+      : aggression === 'medium'
+        ? (ctx ? 0.52 : 0)
+        : (ctx ? 0.14 : 0);
 
-  return text.replace(/(?<!\p{L})(\p{L}{4,})(?!\p{L})/gu, (word, _g, offset: number) => {
+  return text.replace(/(?<!\p{L})(\p{L}{3,})(?!\p{L})/gu, (word, _g, offset: number) => {
+    // Skip all-caps acronyms (e.g. API, REM, USA, CPU)
+    if (/^[A-Z]{2,}$/.test(word)) return word;
     const key = word.toLowerCase();
     const n = (counts.get(key) || 0) + 1;
     counts.set(key, n);
@@ -1832,17 +2206,24 @@ export function diversifyRepeatedWords(
     if (!alts || alts.length === 0) return word;
 
     const forceFirstPass = aggression !== 'light' && AI_HEAVY_FIRST_PASS_WORDS.has(key);
-    if (n >= swapThreshold || forceFirstPass) {
+    const probFirstPass = ctx && n === 1 && prng.next() < firstPassProb;
+
+    if (n >= swapThreshold || forceFirstPass || probFirstPass) {
       if (technical && DOMAIN_SENSITIVE_TERMS.has(key)) return word;
       if (isInsideQuotes(text, offset)) return word;
       const prevChar = offset > 0 ? text[offset - 1] : '';
+      // Never swap nouns right after an elided apostrophe (l', un', dell', ecc.) to protect elision
+      if (prevChar === "'" || prevChar === '’') return word;
       if (/^[A-Z\xC0-\xDF]/u.test(word) && prevChar === ' ' && offset > 2 && !/[.!?]\s$/.test(text.slice(offset - 2, offset))) {
         return word;
       }
 
+      const phonotacticOk = (cand: string) =>
+        lang !== 'it' || isItalianPhonotacticMatch(text, offset, word, cand);
+
       const lastPicked = ctx?.lastSynonymChoice.get(key);
-      const filtered = alts.filter(a => a !== lastPicked && !hasAdjacentDuplicate(text, offset, word.length, a));
-      const pool = filtered.length > 0 ? filtered : alts.filter(a => !hasAdjacentDuplicate(text, offset, word.length, a));
+      const filtered = alts.filter(a => a !== lastPicked && phonotacticOk(a) && !hasAdjacentDuplicate(text, offset, word.length, a));
+      const pool = filtered.length > 0 ? filtered : alts.filter(a => phonotacticOk(a) && !hasAdjacentDuplicate(text, offset, word.length, a));
       if (pool.length === 0) return word;
 
       const replacement = prng.pick(pool);
@@ -1897,8 +2278,9 @@ function fixGrammarAndArticles(text: string, lang: 'it' | 'en'): string {
       return `${fixedArt} ${word}`;
     });
   } else {
-    // Fix euphonic "e" before vowel "e/è/é" -> "ed"
+    // Fix euphonic "e" -> "ed" before "e/è/é" and "a" -> "ad" before "a..."
     out = out.replace(/(?<!\p{L})(e)\s+([eèé]\p{L}+)/gu, (_, conj, next) => `${conj === 'E' ? 'Ed' : 'ed'} ${next}`);
+    out = out.replace(/(?<!\p{L})(a)\s+(a\p{L}{2,})/gu, (_, prep, next) => `${prep === 'A' ? 'Ad' : 'ad'} ${next}`);
 
     // Fix accidental uncontracted Italian prepositions + standalone articles (never match word prefixes!)
     const PREPS: Record<string, Record<string, string>> = {
@@ -1997,7 +2379,10 @@ function applyStyleFormulas(text: string, lang: 'it' | 'en', mode: HumanizeMode)
       res = res
         .replace(/\bleverage\b/gi, "use")
         .replace(/\butilize\b/gi, "apply")
-        .replace(/\bsynergy\b/gi, "alignment");
+        .replace(/\bsynergy\b/gi, "alignment")
+        .replace(/\brely on\b/gi, "use")
+        .replace(/\beven though\b/gi, "though")
+        .replace(/(?<!\p{L})(?:to some extent|in a sense|in some ways),\s*/giu, '');
     }
   } else {
     if (mode === 'casual' || mode === 'editorial') {
@@ -2007,6 +2392,9 @@ function applyStyleFormulas(text: string, lang: 'it' | 'en', mode: HumanizeMode)
         .replace(/(?<!\p{L})poiché(?!\p{L})/giu, "dato che")
         .replace(/(?<!\p{L})pertanto(?!\p{L})/giu, "quindi")
         .replace(/(?<!\p{L})affinché(?!\p{L})/giu, "in modo che");
+    }
+    if (mode === 'executive') {
+      res = res.replace(/(?<!\p{L})(?:in un certo senso|in qualche modo),\s*/giu, '');
     }
   }
 
@@ -2048,7 +2436,186 @@ interface OrderedRule {
   key: string;
   pattern: RegExp;
   replacements: ReplacementRule['replacements'];
+  skipLight?: boolean;
 }
+
+const ITALIAN_GENERAL_PHRASES: ReplacementRule[] = [
+  {
+    pattern: /(?<!\p{L})la qualità del riposo(?!\p{L})/giu,
+    replacements: {
+      natural: ["quanto bene si riposa", "la qualità del sonno", "il livello del riposo"],
+      casual: ["come si dorme", "la qualità del sonno"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})durante la giornata(?!\p{L})/giu,
+    replacements: {
+      natural: ["nel corso della giornata", "lungo il giorno", "nell'arco della giornata"],
+      casual: ["durante il giorno", "lungo la giornata"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})prima di coricarsi(?!\p{L})/giu,
+    replacements: {
+      natural: ["prima di andare a letto", "prima di dormire", "prima di mettersi a letto"],
+      casual: ["prima di andare a dormire"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})camera da letto(?!\p{L})/giu,
+    replacements: {
+      natural: ["stanza da letto", "stanza in cui si dorme"],
+      casual: ["stanza da letto"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})al massimo della capacità(?!\p{L})/giu,
+    replacements: {
+      natural: ["a pieno regime", "al limite della portata", "a ritmi pieni"],
+      casual: ["a tutta forza", "a pieno regime"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})senza stress(?!\p{L})/giu,
+    replacements: {
+      natural: ["senza affanno", "con meno pressione", "senza troppa tensione"],
+      casual: ["senza ansia", "senza affanno"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})in questo modo(?!\p{L})/giu,
+    replacements: {
+      natural: ["così facendo", "con questo metodo", "in questa maniera"],
+      casual: ["così"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})allo stesso modo(?!\p{L})/giu,
+    replacements: {
+      natural: ["analogamente", "parimenti", "nello stesso modo"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})d'altra parte(?!\p{L})/giu,
+    replacements: {
+      natural: ["del resto", "d'altro canto"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})in particolare(?!\p{L})/giu,
+    replacements: {
+      natural: ["nello specifico", "specie", "soprattutto"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})ad esempio(?!\p{L})/giu,
+    replacements: {
+      natural: ["per esempio", "a titolo d'esempio"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})dal momento che(?!\p{L})/giu,
+    replacements: {
+      natural: ["dato che", "visto che", "poiché"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})nel caso in cui(?!\p{L})/giu,
+    replacements: {
+      natural: ["se mai", "qualora", "nell'ipotesi che"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})sempre più(?!\p{L})/giu,
+    replacements: {
+      natural: ["via via più", "progressivamente più"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})poco o male(?!\p{L})/giu,
+    replacements: {
+      natural: ["male o troppo poco", "meno del dovuto o male"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})sviluppare disturbi(?!\p{L})/giu,
+    replacements: {
+      natural: ["soffrire di disturbi", "andare incontro a disturbi"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})dall'estero(?!\p{L})/giu,
+    replacements: {
+      natural: ["da altri paesi", "dall'esterno"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})lavoro da remoto(?!\p{L})/giu,
+    replacements: {
+      natural: ["lavoro a distanza", "smart working"],
+      casual: ["lavoro da casa", "smart working"],
+      academic: ["lavoro a distanza", "telelavoro"]
+    }
+  }
+];
+
+const ENGLISH_GENERAL_PHRASES: ReplacementRule[] = [
+  {
+    pattern: /(?<!\p{L})clear, natural writing(?!\p{L})/giu,
+    replacements: {
+      natural: ["plain, readable prose", "direct, human-sounding text", "clean everyday prose"],
+      casual: ["plain, easy-to-read text", "clean human prose"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})across time zones(?!\p{L})/giu,
+    replacements: {
+      natural: ["across different time zones", "over multiple time zones"],
+      casual: ["from different time zones"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})much wider(?!\p{L})/giu,
+    replacements: {
+      natural: ["far broader", "noticeably wider"],
+      casual: ["way wider", "much broader"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})regular check-ins(?!\p{L})/giu,
+    replacements: {
+      natural: ["routine check-ins", "steady syncs", "scheduled catch-ups"],
+      casual: ["regular catch-ups", "quick check-ins"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})for example(?!\p{L})/giu,
+    replacements: {
+      natural: ["say", "for instance"],
+      casual: ["say", "like"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})such as(?!\p{L})/giu,
+    replacements: {
+      natural: ["including", "like", "among them"],
+      casual: ["like"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})as well as(?!\p{L})/giu,
+    replacements: {
+      natural: ["along with", "together with"],
+      casual: ["and", "along with"]
+    }
+  },
+  {
+    pattern: /(?<!\p{L})a lot of(?!\p{L})/giu,
+    replacements: {
+      natural: ["plenty of", "many", "a good deal of"]
+    }
+  }
+];
 
 function buildOrderedRules(lang: 'it' | 'en'): OrderedRule[] {
   const baseRules = (lang === 'it' ? ITALIAN_RULES : ENGLISH_RULES).map((r, i) => ({
@@ -2056,14 +2623,23 @@ function buildOrderedRules(lang: 'it' | 'en'): OrderedRule[] {
     pattern: r.pattern,
     replacements: r.replacements,
     spec: estimatePatternSpecificity(r.pattern) + 0.5,
+    skipLight: false,
+  }));
+  const generalRules = (lang === 'it' ? ITALIAN_GENERAL_PHRASES : ENGLISH_GENERAL_PHRASES).map((r, i) => ({
+    key: `gen_${lang}_${i}`,
+    pattern: r.pattern,
+    replacements: r.replacements,
+    spec: estimatePatternSpecificity(r.pattern) + 0.25,
+    skipLight: true,
   }));
   const lexiconRules = (lang === 'it' ? ITALIAN_AI_LEXICON : ENGLISH_AI_LEXICON).map((entry, i) => ({
     key: `lex_${lang}_${i}`,
     pattern: entry.pattern,
     replacements: entry.alternatives,
     spec: estimatePatternSpecificity(entry.pattern),
+    skipLight: false,
   }));
-  return [...baseRules, ...lexiconRules].sort((a, b) => b.spec - a.spec);
+  return [...baseRules, ...generalRules, ...lexiconRules].sort((a, b) => b.spec - a.spec);
 }
 
 const ORDERED_IT_RULES = buildOrderedRules('it');
@@ -2094,6 +2670,9 @@ function applyFallbackHumanVariation(
         [/(?<!\p{L})piccolo(?!\p{L})/giu, ['breve', 'corto']],
         [/(?<!\p{L})molte(?!\p{L})/giu, ['diverse', 'parecchie']],
         [/(?<!\p{L})molti(?!\p{L})/giu, ['diversi', 'parecchi']],
+        [/(?<!\p{L})diverse(?!\p{L})/giu, ['varie', 'differenti']],
+        [/(?<!\p{L})diversi(?!\p{L})/giu, ['vari', 'parecchi']],
+        [/(?<!\p{L})velocemente(?!\p{L})/giu, ['in fretta', 'rapidamente']],
       ]
     : [
         [/(?<!\p{L})very(?!\p{L})/giu, ['quite', 'pretty']],
@@ -2106,8 +2685,8 @@ function applyFallbackHumanVariation(
         [/(?<!\p{L})important(?!\p{L})/giu, ['key', 'major']],
         [/(?<!\p{L})simple(?!\p{L})/giu, ['plain', 'direct']],
         [/(?<!\p{L})quickly(?!\p{L})/giu, ['fast']],
-        [/(?<!\p{L})many(?!\p{L})/giu, ['plenty of', 'a lot of']],
-        [/(?<!\p{L})helps(?!\p{L})/giu, ['lets']],
+        [/(?<!\b(?:how|too|so|as)\s+)(?<!\p{L})many(?=\s+[a-z])(?!\p{L})/giu, ['plenty of', 'a lot of']],
+        [/(?<!\p{L})usually(?!\p{L})/giu, ['normally', 'as a rule']],
       ];
 
   let changes = 0;
@@ -2128,13 +2707,18 @@ function applyFallbackHumanVariation(
     const dict = lang === 'it' ? IT_SYNONYMS : EN_SYNONYMS;
     const technical = isTechnicalOrSpecificContext(out);
     let swapped = false;
-    out = out.replace(/(?<!\p{L})(\p{L}{4,})(?!\p{L})/gu, (word, _g, offset: number) => {
-      if (swapped) return word;
+    out = out.replace(/(?<!\p{L})(\p{L}{3,})(?!\p{L})/gu, (word, _g, offset: number) => {
+      if (swapped || /^[A-Z]{2,}$/.test(word)) return word;
+      const prevChar = offset > 0 ? out[offset - 1] : '';
+      if (prevChar === "'" || prevChar === '’') return word;
       const key = word.toLowerCase();
       if (dict[key]) {
         if (technical && DOMAIN_SENSITIVE_TERMS.has(key)) return word;
         if (isInsideQuotes(out, offset)) return word;
-        const pool = dict[key].filter(a => !hasAdjacentDuplicate(out, offset, word.length, a));
+        const pool = dict[key].filter(a =>
+          (lang !== 'it' || isItalianPhonotacticMatch(out, offset, word, a)) &&
+          !hasAdjacentDuplicate(out, offset, word.length, a)
+        );
         if (pool.length === 0) return word;
         swapped = true;
         const rep = prng.pick(pool);
@@ -2159,6 +2743,51 @@ function tokenDiffRatio(a: string, b: string): number {
   return diffs / wa.length;
 }
 
+function normalizeSentenceKey(sentence: string): string {
+  return sentence.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+}
+
+function rescueUntouchedSentences(
+  origParagraph: string,
+  assembled: string,
+  lang: 'it' | 'en',
+  mode: HumanizeMode,
+  aggression: AggressionLevel,
+  prng: SimplePRNG,
+  ctx?: DocumentContext
+): string {
+  const origSents = splitIntoSentences(normalizeTypography(origParagraph));
+  const candSents = splitIntoSentences(assembled);
+  if (origSents.length === 0 || candSents.length === 0) return assembled;
+
+  const origNorms = origSents.map(normalizeSentenceKey);
+  const origSet = new Set(origNorms);
+
+  const rescued = candSents.map((sent) => {
+    const wc = sent.split(/\s+/).filter(Boolean).length;
+    if (wc < 7) return sent;
+
+    const sentNorm = normalizeSentenceKey(sent);
+    const isVerbatim = origSet.has(sentNorm);
+    const minSentDiff = isVerbatim
+      ? 0
+      : origSents.reduce((minD, os) => Math.min(minD, tokenDiffRatio(os, sent)), 1);
+
+    if (!isVerbatim && minSentDiff >= 0.08) return sent;
+
+    let updated = diversifyRepeatedWords(sent, lang, prng, ctx, aggression, true);
+    if (tokenDiffRatio(sent, updated) < 0.08) {
+      updated = applyFallbackHumanVariation(updated, lang, prng, ctx);
+    }
+    if (aggression === 'aggressive' && tokenDiffRatio(sent, updated) < 0.08 && wc >= 14) {
+      updated = sculptCadenceAndBurstiness([updated], lang, mode, 'aggressive', prng, ctx).join(' ');
+    }
+    return updated;
+  });
+
+  return rescued.join(' ');
+}
+
 function runSingleLocalPass(
   paragraph: string,
   lang: 'it' | 'en',
@@ -2175,6 +2804,7 @@ function runSingleLocalPass(
 
   // Step 2: Execute Pattern & Cliché Transformations (ordered longest-first, picking fresh alternatives)
   for (const rule of rules) {
+    if (aggression === 'light' && rule.skipLight) continue;
     if (!rule.pattern.test(transformed)) continue;
     rule.pattern.lastIndex = 0;
     transformed = transformed.replace(rule.pattern, (matched, ...args) => {
@@ -2208,14 +2838,20 @@ function runSingleLocalPass(
     ? sculptCadenceAndBurstiness(sentences, lang, mode, aggression, prng, ctx, paraIdx)
     : sentences;
 
-  // Step 4: Reassemble, Diversify Repeated Vocabulary (document-wide) & Polish
+  // Step 4: Reassemble, Diversify Vocabulary (document-wide) & Polish
   let assembled = burstySentences.join(' ');
-  if (wordCount >= 14) {
+  if (wordCount >= 6) {
     assembled = diversifyRepeatedWords(assembled, lang, prng, ctx, aggression);
   }
-  const minDiff = aggression === 'light' ? 0.001 : 0.03;
-  if (wordCount >= 4 && (assembled.trim() === paragraph.trim() || (wordCount >= 24 && tokenDiffRatio(paragraph, assembled) < minDiff))) {
-    assembled = applyFallbackHumanVariation(assembled, lang, prng, ctx);
+  const minDiff = aggression === 'light' ? 0.02 : aggression === 'aggressive' ? 0.20 : 0.12;
+  if (wordCount >= 6 && tokenDiffRatio(paragraph, assembled) < minDiff) {
+    assembled = diversifyRepeatedWords(assembled, lang, prng, ctx, aggression, true);
+    if (tokenDiffRatio(paragraph, assembled) < minDiff) {
+      assembled = applyFallbackHumanVariation(assembled, lang, prng, ctx);
+    }
+  }
+  if (aggression !== 'light' && wordCount >= 10) {
+    assembled = rescueUntouchedSentences(paragraph, assembled, lang, mode, aggression, prng, ctx);
   }
   assembled = applyStyleFormulas(assembled, lang, mode);
 
@@ -2270,10 +2906,26 @@ function scoreDocumentCandidate(original: string, candidate: string, aggression:
 
   // Tiebreaker favoring rhythmic variance & actual rewrites on monotonous inputs
   if (aggression !== 'light') {
-    score += Math.min(75, det.burstinessScore) * 0.12;
-    if (origWords >= 40) {
+    score += Math.min(75, det.burstinessScore) * 0.14;
+    if (origWords >= 6) {
       const diff = tokenDiffRatio(original, candidate);
-      score += Math.min(0.35, diff) * 10;
+      const targetDiff = aggression === 'aggressive' ? 0.45 : 0.28;
+      const minAcceptable = aggression === 'aggressive' ? 0.14 : 0.08;
+      if (diff < minAcceptable) {
+        score -= (minAcceptable - diff) * 160;
+      }
+      score += Math.min(targetDiff, diff) * 35;
+
+      // Sentence coverage reward: penalize leaving full sentences untouched
+      const origSents = splitIntoSentences(original).filter(s => s.split(/\s+/).filter(Boolean).length >= 7);
+      const candSents = splitIntoSentences(candidate).filter(s => s.split(/\s+/).filter(Boolean).length >= 7);
+      if (origSents.length >= 2 && candSents.length > 0) {
+        const origSet = new Set(origSents.map(normalizeSentenceKey));
+        const modifiedCount = candSents.filter(cs => !origSet.has(normalizeSentenceKey(cs))).length;
+        const coverage = modifiedCount / candSents.length;
+        score += coverage * 12;
+        if (coverage < 0.6) score -= (0.6 - coverage) * 28;
+      }
     }
   }
 

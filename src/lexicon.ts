@@ -102,7 +102,7 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     category: 'inflated_verb',
     alternatives: {
       natural: ["conta parecchio", "è determinante", "incide direttamente"],
-      casual: ["fa la sua parte", "è decisivo"],
+      casual: ["fa la sua parte", "ha un peso decisivo"],
       editorial: ["pesa come un macigno", "fa da perno"],
       academic: ["esplica una funzione primaria"],
       executive: ["è un fattore critico"]
@@ -557,11 +557,11 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})diventa (?:cruciale|essenziale|fondamentale)(?!\p{L})/giu,
     category: 'inflated_verb',
     alternatives: {
-      natural: ["diventa decisivo", "conta davvero", "diventa prioritario", "si fa urgente"],
-      casual: ["conta parecchio", "diventa decisivo"],
+      natural: ["diventa determinante", "conta davvero", "ha un peso decisivo", "si fa urgente"],
+      casual: ["conta parecchio", "fa la differenza"],
       editorial: ["diventa lo spartiacque", "si fa urgente"],
       academic: ["assume valore prioritario", "risulta determinante"],
-      executive: ["diventa prioritario", "è critico"]
+      executive: ["ha un peso decisivo", "diventa centrale"]
     },
     explanation: "Attenua gli aggettivi iperbolici ricorrenti nei testi AI."
   },
@@ -749,7 +749,7 @@ export const ITALIAN_AI_LEXICON: LexiconEntry[] = [
     pattern: /(?<!\p{L})assume un peso (?:determinante|centrale|cruciale|decisivo)(?!\p{L})/giu,
     category: 'inflated_verb',
     alternatives: {
-      natural: ["pesa moltissimo", "conta parecchio", "diventa decisivo"],
+      natural: ["pesa moltissimo", "conta parecchio", "diventa determinante"],
       casual: ["conta davvero tanto", "fa la differenza"],
       editorial: ["sposta gli equilibri", "diventa centrale"],
       academic: ["riveste un'importanza primaria"],

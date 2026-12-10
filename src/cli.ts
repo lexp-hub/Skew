@@ -344,9 +344,9 @@ async function openSettingsPanel(rl: any, cfg: CliConfig): Promise<void> {
         cfg.provider = p;
         if (p === 'ollama') cfg.model = 'gemma2:9b';
         else if (p === 'heuristic') cfg.model = 'precision-nlp-engine';
-        else if (p === 'cf-ai') cfg.model = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+        else if (p === 'cf-ai') cfg.model = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
         else if (p === 'groq') cfg.model = 'llama-3.3-70b-versatile';
-        else if (p === 'gemini') cfg.model = 'gemini-2.0-flash';
+        else if (p === 'gemini') cfg.model = 'gemini-2.5-flash';
         else if (p === 'openrouter') cfg.model = 'meta-llama/llama-3.3-70b-instruct';
       }
     } else if (sel === '2') {
@@ -393,7 +393,7 @@ function parseArgs(argv: string[], baseCfg: CliConfig, env: Record<string, strin
     cfg.model = 'precision-nlp-engine';
   }
   if (cfg.provider === 'cf-ai' && cfg.model === 'gemma2:9b') {
-    cfg.model = env.CLOUDFLARE_MODEL || '@cf/mistralai/mistral-small-3.1-24b-instruct';
+    cfg.model = env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
   }
 
   return { cfg, sample, textArg, detectOnly };

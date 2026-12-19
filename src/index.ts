@@ -15,13 +15,7 @@ export interface Env {
   CLOUDFLARE_ACCOUNT_ID?: string;
   CLOUDFLARE_API_TOKEN?: string;
   CLOUDFLARE_MODEL?: string;
-  OLLAMA_BASE_URL?: string;
   HF_TOKEN?: string;
-  GROQ_API_KEY?: string;
-  OPENAI_API_KEY?: string;
-  OPENROUTER_API_KEY?: string;
-  ANTHROPIC_API_KEY?: string;
-  GEMINI_API_KEY?: string;
 }
 
 export default {
@@ -175,19 +169,9 @@ export default {
         providers: {
           'cf-ai': [
             '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-            '@cf/mistralai/mistral-small-3.1-24b-instruct',
-            '@cf/meta/llama-4-scout-17b-16e-instruct',
-            '@cf/qwen/qwen2.5-coder-32b-instruct',
-            '@cf/qwen/qwen3.8-27b',
-            '@cf/openai/gpt-oss-120b'
+            '@cf/mistralai/mistral-small-3.1-24b-instruct'
           ],
-          'heuristic': ['precision-nlp-engine', 'built-in-rules'],
-          'groq': ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
-          'ollama': ['llama3.2', 'mistral', 'qwen2.5'],
-          'openrouter': ['meta-llama/llama-3.3-70b-instruct'],
-          'openai': ['gpt-4o-mini', 'gpt-4o'],
-          'anthropic': ['claude-3-5-haiku-latest', 'claude-3-5-sonnet-latest'],
-          'gemini': ['gemini-2.5-flash', 'gemini-2.0-flash'],
+          'heuristic': ['precision-nlp-engine'],
         },
       };
 

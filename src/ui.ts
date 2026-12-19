@@ -1,6 +1,6 @@
 /**
- * SKEW - Pure Monochrome Workspace UI
- * Minimalist dark/light interface embedded directly in the Cloudflare Worker.
+ * SKEW - Pure Monochrome 2-Engine Workspace UI
+ * Minimalist dark/light interface supporting Cloudflare Workers AI and Offline Heuristic.
  */
 
 import { ALL_AUDIT_CLICHES } from './lexicon';
@@ -38,7 +38,6 @@ export function renderDashboardHTML(): string {
       --accent: #ededed;
       --accent-hover: #ffffff;
       --accent-text: #111111;
-      --accent-soft: rgba(255, 255, 255, 0.08);
       --ok: #72a172;
       --ok-soft: rgba(114, 161, 114, 0.13);
       --warn: #bfa05a;
@@ -64,7 +63,6 @@ export function renderDashboardHTML(): string {
       --accent: #141414;
       --accent-hover: #2d2d2d;
       --accent-text: #ffffff;
-      --accent-soft: rgba(0, 0, 0, 0.06);
       --ok: #3c7a47;
       --ok-soft: rgba(60, 122, 71, 0.10);
       --warn: #996d22;
@@ -123,39 +121,6 @@ export function renderDashboardHTML(): string {
       flex-shrink: 0;
     }
     .brand-logo svg { display: block; }
-
-    .engine-pill {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      color: var(--text-secondary);
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 500;
-      padding: 4px 10px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      max-width: 240px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      transition: border-color 0.14s, color 0.14s;
-      touch-action: manipulation;
-    }
-    .engine-pill:hover {
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
-    .engine-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--muted);
-      flex-shrink: 0;
-    }
-    .engine-dot.ai { background: var(--ok); }
 
     .toolbar {
       display: flex;
@@ -693,7 +658,7 @@ export function renderDashboardHTML(): string {
       background: var(--surface);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
-      max-width: 500px;
+      max-width: 440px;
       width: 100%;
       max-height: 90dvh;
       display: flex;
@@ -714,7 +679,7 @@ export function renderDashboardHTML(): string {
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
       font-size: 13px;
     }
     .modal-foot {
@@ -729,23 +694,8 @@ export function renderDashboardHTML(): string {
       color: var(--text-secondary);
       font-size: 12px;
       font-weight: 600;
-      margin-bottom: 6px;
+      margin-bottom: 7px;
     }
-    .form-group label span { color: var(--muted); font-weight: 400; }
-    .form-group input[type="text"],
-    .form-group input[type="password"] {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      color: var(--text);
-      font-family: var(--sans);
-      font-size: 13px;
-      padding: 8px 11px;
-      outline: none;
-      transition: border-color 0.14s;
-    }
-    .form-group input:focus { border-color: var(--border-strong); }
     .form-group input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
     .check-toggle {
@@ -759,31 +709,31 @@ export function renderDashboardHTML(): string {
     }
     .check-toggle input { accent-color: var(--accent); cursor: pointer; }
 
-    .provider-grid {
+    .model-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 7px;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
-    .provider-btn {
+    .model-btn {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       color: var(--text);
       font-family: var(--sans);
       font-size: 12px;
-      padding: 9px 10px;
+      padding: 10px 11px;
       cursor: pointer;
       text-align: left;
       display: flex;
       flex-direction: column;
-      gap: 1px;
+      gap: 2px;
       transition: border-color 0.14s, background 0.14s;
       touch-action: manipulation;
     }
-    .provider-btn:hover { border-color: var(--border-strong); }
-    .provider-btn b { font-weight: 600; font-size: 12px; }
-    .provider-btn small { color: var(--muted); font-size: 11px; }
-    .provider-btn.selected {
+    .model-btn:hover { border-color: var(--border-strong); }
+    .model-btn b { font-weight: 600; font-size: 12.5px; }
+    .model-btn small { color: var(--muted); font-size: 11px; }
+    .model-btn.selected {
       border-color: var(--text);
       background: var(--surface-2);
     }
@@ -815,7 +765,6 @@ export function renderDashboardHTML(): string {
     @media (max-width: 860px) {
       .header-inner { padding: 0 14px; height: 48px; }
       .desktop-only { display: none !important; }
-      .engine-pill { max-width: 150px; font-size: 10.5px; }
 
       main {
         padding: 10px 14px 0;
@@ -923,10 +872,10 @@ export function renderDashboardHTML(): string {
     <div class="header-inner">
       <div class="brand">
         <a href="/" class="brand-logo" title="SKEW">${BRAND_SVG}</a>
-        <button class="engine-pill" id="pillConfig" title="Engine settings [F2]">
-          <span class="engine-dot" id="pillDot"></span>
-          <span id="pillProviderLabel">Offline · Heuristic</span>
-        </button>
+        <div class="seg-group" id="engineGroup" role="group" aria-label="Engine">
+          <button data-prov="cf-ai">AI</button>
+          <button class="active" data-prov="heuristic">Heuristic</button>
+        </div>
       </div>
 
       <div class="toolbar">
@@ -943,6 +892,10 @@ export function renderDashboardHTML(): string {
           <option value="editorial">Editorial</option>
           <option value="executive">Executive</option>
         </select>
+
+        <button class="icon-btn" id="btnOpenSettings" title="Settings [F2]" aria-label="Settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        </button>
 
         <button class="icon-btn" id="btnToggleTheme" title="Toggle theme" aria-label="Toggle theme">
           <svg id="themeIconSun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
@@ -1022,10 +975,6 @@ export function renderDashboardHTML(): string {
                 </div>
               </div>
 
-              <div id="neuralDetectorBox" style="display:none; font-size:12px; color:var(--text-secondary);">
-                RoBERTa: <strong id="neuralDetBadge">--</strong>
-              </div>
-
               <div id="detIssuesList" class="findings-list">Run Humanize or switch to Check to inspect pacing and phrasing.</div>
               <div id="auditClichesList" class="cliche-tags" style="display:none;"></div>
               <div id="detHeatmapContainer" class="heat-text" style="display:none;"></div>
@@ -1071,68 +1020,39 @@ export function renderDashboardHTML(): string {
 
   <div id="toast" class="toast"></div>
 
-  <!-- Settings Modal -->
+  <!-- Minimal Settings Modal -->
   <div class="modal-overlay" id="settingsModal">
     <div class="modal-card">
       <div class="modal-head">
-        <span>Engine</span>
+        <span>Settings</span>
         <button class="icon-btn" id="btnCloseSettings" aria-label="Close" style="width:26px; height:26px;">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
       <div class="modal-body">
-        <div class="form-group">
-          <label>Provider</label>
-          <div class="provider-grid">
-            <button class="provider-btn selected" data-prov="heuristic"><b>Heuristic</b><small>Offline NLP</small></button>
-            <button class="provider-btn" data-prov="cf-ai"><b>Cloudflare AI</b><small>Workers GPU</small></button>
-            <button class="provider-btn" data-prov="ollama"><b>Ollama</b><small>Local 127.0.0.1</small></button>
-            <button class="provider-btn" data-prov="groq"><b>Groq</b><small>Llama 3.3 70B</small></button>
-            <button class="provider-btn" data-prov="gemini"><b>Gemini</b><small>Google API</small></button>
-            <button class="provider-btn" data-prov="openai"><b>OpenAI</b><small>GPT API</small></button>
-            <button class="provider-btn" data-prov="openrouter"><b>OpenRouter</b><small>Multi-model</small></button>
+        <div class="form-group" id="cfgModelGroup">
+          <label>AI Model</label>
+          <div class="model-grid">
+            <button class="model-btn selected" data-model="@cf/meta/llama-3.3-70b-instruct-fp8-fast">
+              <b>Llama 3.3 70B</b>
+              <small>Best overall · IT/EN</small>
+            </button>
+            <button class="model-btn" data-model="@cf/mistralai/mistral-small-3.1-24b-instruct">
+              <b>Mistral Small 24B</b>
+              <small>Fast · strong Italian</small>
+            </button>
           </div>
         </div>
 
-        <div class="form-group" id="cfgModelGroup">
-          <label>Model</label>
-          <input type="text" id="cfgModel" list="modelSuggestions" value="@cf/meta/llama-3.3-70b-instruct-fp8-fast" placeholder="Model ID...">
-          <datalist id="modelSuggestions">
-            <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">CF: Llama 3.3 70B Fast</option>
-            <option value="@cf/mistralai/mistral-small-3.1-24b-instruct">CF: Mistral Small 3.1 24B</option>
-            <option value="@cf/openai/gpt-oss-120b">CF: GPT-OSS 120B</option>
-            <option value="gemma2:9b">Ollama: Gemma 2 9B</option>
-            <option value="qwen2.5:7b">Ollama: Qwen 2.5 7B</option>
-            <option value="llama-3.3-70b-versatile">Groq: Llama 3.3 70B</option>
-            <option value="gemini-2.5-flash">Gemini: 2.5 Flash</option>
-            <option value="gpt-4o-mini">OpenAI: GPT-4o mini</option>
-          </datalist>
-        </div>
-
-        <div class="form-group" id="cfgOllamaGroup" style="display:none;">
-          <label>Ollama URL</label>
-          <input type="text" id="cfgOllamaUrl" value="http://localhost:11434" placeholder="http://localhost:11434">
-        </div>
-
-        <div class="form-group" id="cfgApiKeyGroup" style="display:none;">
-          <label>API Key <span>— browser only</span></label>
-          <input type="password" id="cfgApiKey" value="" placeholder="Paste API key...">
-        </div>
-
         <div class="form-group" id="cfgTempGroup">
-          <label>Temperature (<span id="tempVal">0.75</span>)</label>
-          <input type="range" id="cfgTemp" min="0.2" max="1.2" step="0.05" value="0.75">
+          <label>Temperature (<span id="tempVal">0.72</span>)</label>
+          <input type="range" id="cfgTemp" min="0.2" max="1.2" step="0.05" value="0.72">
         </div>
 
         <label class="check-toggle">
           <input type="checkbox" id="cfgAutoRefine" checked>
-          <span>Auto-Refine (2nd pass when pacing stays flat)</span>
+          <span>Auto-Refine (2nd pass when fidelity or rhythm slips)</span>
         </label>
-
-        <div class="form-group">
-          <label>Hugging Face Token <span>— optional RoBERTa check</span></label>
-          <input type="password" id="cfgHfToken" value="" placeholder="hf_...">
-        </div>
       </div>
       <div class="modal-foot">
         <a href="/privacy" style="color:var(--muted); font-size:12px; text-decoration:none;">Privacy</a>
@@ -1193,16 +1113,22 @@ export function renderDashboardHTML(): string {
       toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
     }
 
+    const DEFAULT_AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+    const ALLOWED_PROVIDERS = ['cf-ai', 'heuristic'];
+    const ALLOWED_MODELS = [
+      '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+      '@cf/mistralai/mistral-small-3.1-24b-instruct'
+    ];
+    const ALLOWED_MODES = ['natural', 'casual', 'academic', 'editorial', 'executive'];
+    const ALLOWED_AGG = ['light', 'medium', 'aggressive'];
+
     const state = {
       mode: 'natural',
       aggression: 'medium',
       activeTab: 'text',
       provider: 'heuristic',
-      model: 'precision-nlp-engine',
-      apiKey: '',
-      hfToken: '',
-      ollamaUrl: 'http://localhost:11434',
-      temperature: 0.75,
+      model: DEFAULT_AI_MODEL,
+      temperature: 0.72,
       autoRefine: true
     };
 
@@ -1218,10 +1144,6 @@ export function renderDashboardHTML(): string {
     const settingsModal = document.getElementById('settingsModal');
     const modeSelect = document.getElementById('modeSelect');
 
-    const ALLOWED_PROVIDERS = ['heuristic', 'cf-ai', 'ollama', 'groq', 'gemini', 'openai', 'openrouter'];
-    const ALLOWED_MODES = ['natural', 'casual', 'academic', 'editorial', 'executive'];
-    const ALLOWED_AGG = ['light', 'medium', 'aggressive'];
-
     function persistConfig() {
       try {
         localStorage.setItem('desynt_cf_cfg', JSON.stringify({
@@ -1229,9 +1151,6 @@ export function renderDashboardHTML(): string {
           aggression: state.aggression,
           provider: state.provider,
           model: state.model,
-          apiKey: state.apiKey,
-          hfToken: state.hfToken,
-          ollamaUrl: state.ollamaUrl,
           temperature: state.temperature,
           autoRefine: state.autoRefine
         }));
@@ -1243,33 +1162,20 @@ export function renderDashboardHTML(): string {
       const saved = localStorage.getItem('desynt_cf_cfg');
       if (saved) {
         hasSavedConfig = true;
-        Object.assign(state, JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        if (parsed.mode && ALLOWED_MODES.includes(parsed.mode)) state.mode = parsed.mode;
+        if (parsed.aggression && ALLOWED_AGG.includes(parsed.aggression)) state.aggression = parsed.aggression;
+        if (parsed.provider && ALLOWED_PROVIDERS.includes(parsed.provider)) state.provider = parsed.provider;
+        if (parsed.model && ALLOWED_MODELS.includes(parsed.model)) state.model = parsed.model;
+        if (typeof parsed.temperature === 'number' && parsed.temperature >= 0.2 && parsed.temperature <= 1.2) state.temperature = parsed.temperature;
+        if (typeof parsed.autoRefine === 'boolean') state.autoRefine = parsed.autoRefine;
       }
-      if (!ALLOWED_PROVIDERS.includes(state.provider)) {
-        state.provider = 'heuristic';
-        state.model = 'precision-nlp-engine';
-      }
-      if (!ALLOWED_MODES.includes(state.mode)) state.mode = 'natural';
-      if (!ALLOWED_AGG.includes(state.aggression)) state.aggression = 'medium';
     } catch {}
 
-    function updatePill() {
-      const el = document.getElementById('pillProviderLabel');
-      const dot = document.getElementById('pillDot');
-      if (!el) return;
-      if (state.provider === 'heuristic') {
-        el.innerText = 'Offline · Heuristic';
-        if (dot) dot.classList.remove('ai');
-        return;
-      }
-      const shortModel = (state.model || '').split('/').pop() || state.model;
-      const names = { 'cf-ai': 'CF-AI', ollama: 'Ollama', groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', openrouter: 'OpenRouter' };
-      el.innerText = (names[state.provider] || state.provider) + ' · ' + shortModel;
-      if (dot) dot.classList.add('ai');
-    }
-
     function syncToolbarState() {
-      updatePill();
+      document.querySelectorAll('#engineGroup button').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-prov') === state.provider);
+      });
       if (modeSelect) modeSelect.value = state.mode;
       document.querySelectorAll('#aggressionGroup button').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-agg') === state.aggression);
@@ -1287,12 +1193,21 @@ export function renderDashboardHTML(): string {
         .then(data => {
           if (data && data.hasWorkersAI) {
             state.provider = 'cf-ai';
-            state.model = (data.providers && data.providers['cf-ai'] && data.providers['cf-ai'][0]) || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-            updatePill();
+            state.model = (data.providers && data.providers['cf-ai'] && data.providers['cf-ai'][0]) || DEFAULT_AI_MODEL;
+            syncToolbarState();
           }
         })
         .catch(() => {});
     }
+
+    document.querySelectorAll('#engineGroup button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.provider = btn.getAttribute('data-prov');
+        syncToolbarState();
+        persistConfig();
+        showToast(state.provider === 'cf-ai' ? 'AI mode' : 'Heuristic mode');
+      });
+    });
 
     function computeWordDiff(orig, hum) {
       const origWords = (orig || '').split(/(\\s+)/);
@@ -1526,15 +1441,6 @@ export function renderDashboardHTML(): string {
       } else {
         heatContainer.style.display = 'none';
       }
-
-      const neuralBox = document.getElementById('neuralDetectorBox');
-      const neuralBadge = document.getElementById('neuralDetBadge');
-      if (det.neuralDetector && det.neuralDetector.available) {
-        neuralBox.style.display = 'block';
-        neuralBadge.innerText = det.neuralDetector.humanScore + '% human (' + det.neuralDetector.verdict + ')';
-      } else {
-        neuralBox.style.display = 'none';
-      }
     }
 
     async function runDetectorScan() {
@@ -1546,7 +1452,7 @@ export function renderDashboardHTML(): string {
         const res = await fetch('/api/detect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: textToScan, hfToken: state.hfToken })
+          body: JSON.stringify({ text: textToScan })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Check failed');
@@ -1619,10 +1525,7 @@ export function renderDashboardHTML(): string {
           body: JSON.stringify({
             text,
             provider: state.provider,
-            model: state.model,
-            apiKey: state.apiKey,
-            hfToken: state.hfToken,
-            ollamaBaseUrl: state.ollamaUrl,
+            model: state.provider === 'cf-ai' ? state.model : 'precision-nlp-engine',
             mode: state.mode,
             aggression: state.aggression,
             temperature: state.temperature,
@@ -1683,55 +1586,29 @@ export function renderDashboardHTML(): string {
       }
     });
 
-    function toggleModelGroup(prov) {
-      const isHeuristic = prov === 'heuristic';
-      const grp = document.getElementById('cfgModelGroup');
-      const tempGrp = document.getElementById('cfgTempGroup');
-      const ollamaGrp = document.getElementById('cfgOllamaGroup');
-      const keyGrp = document.getElementById('cfgApiKeyGroup');
-      if (grp) grp.style.display = isHeuristic ? 'none' : 'block';
-      if (tempGrp) tempGrp.style.display = isHeuristic ? 'none' : 'block';
-      if (ollamaGrp) ollamaGrp.style.display = prov === 'ollama' ? 'block' : 'none';
-      if (keyGrp) keyGrp.style.display = ['groq', 'gemini', 'openai', 'openrouter'].includes(prov) ? 'block' : 'none';
-    }
-
     function openModal() {
       settingsModal.classList.add('open');
-      document.querySelectorAll('.provider-btn').forEach(b => {
-        b.classList.toggle('selected', b.getAttribute('data-prov') === state.provider);
+      const isAI = state.provider === 'cf-ai';
+      document.getElementById('cfgModelGroup').style.display = isAI ? 'block' : 'none';
+      document.getElementById('cfgTempGroup').style.display = isAI ? 'block' : 'none';
+      document.querySelectorAll('.model-btn').forEach(b => {
+        b.classList.toggle('selected', b.getAttribute('data-model') === state.model);
       });
-      document.getElementById('cfgModel').value = state.model;
-      document.getElementById('cfgOllamaUrl').value = state.ollamaUrl || 'http://localhost:11434';
-      document.getElementById('cfgApiKey').value = state.apiKey || '';
-      document.getElementById('cfgHfToken').value = state.hfToken || '';
       document.getElementById('cfgTemp').value = state.temperature;
       document.getElementById('tempVal').innerText = state.temperature;
       document.getElementById('cfgAutoRefine').checked = !!state.autoRefine;
-      toggleModelGroup(state.provider);
     }
 
-    document.getElementById('pillConfig').addEventListener('click', openModal);
+    document.getElementById('btnOpenSettings').addEventListener('click', openModal);
     document.getElementById('btnCloseSettings').addEventListener('click', () => settingsModal.classList.remove('open'));
     settingsModal.addEventListener('click', (e) => {
       if (e.target === settingsModal) settingsModal.classList.remove('open');
     });
 
-    document.querySelectorAll('.provider-btn').forEach(b => {
+    document.querySelectorAll('.model-btn').forEach(b => {
       b.addEventListener('click', () => {
-        document.querySelectorAll('.provider-btn').forEach(x => x.classList.remove('selected'));
+        document.querySelectorAll('.model-btn').forEach(x => x.classList.remove('selected'));
         b.classList.add('selected');
-        const p = b.getAttribute('data-prov');
-        toggleModelGroup(p);
-        const defaults = {
-          heuristic: 'precision-nlp-engine',
-          'cf-ai': '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-          ollama: 'gemma2:9b',
-          groq: 'llama-3.3-70b-versatile',
-          gemini: 'gemini-2.5-flash',
-          openai: 'gpt-4o-mini',
-          openrouter: 'meta-llama/llama-3.3-70b-instruct'
-        };
-        document.getElementById('cfgModel').value = defaults[p] || 'default';
       });
     });
 
@@ -1740,16 +1617,11 @@ export function renderDashboardHTML(): string {
     });
 
     document.getElementById('btnSaveConfig').addEventListener('click', () => {
-      const selectedBtn = document.querySelector('.provider-btn.selected');
-      state.provider = selectedBtn ? selectedBtn.getAttribute('data-prov') : 'heuristic';
-      state.model = document.getElementById('cfgModel').value;
-      state.ollamaUrl = (document.getElementById('cfgOllamaUrl').value || 'http://localhost:11434').trim();
-      state.apiKey = document.getElementById('cfgApiKey').value.trim();
-      state.hfToken = document.getElementById('cfgHfToken').value.trim();
+      const selectedModel = document.querySelector('.model-btn.selected');
+      if (selectedModel) state.model = selectedModel.getAttribute('data-model');
       state.temperature = parseFloat(document.getElementById('cfgTemp').value);
       state.autoRefine = !!document.getElementById('cfgAutoRefine').checked;
       persistConfig();
-      updatePill();
       settingsModal.classList.remove('open');
       showToast('Saved');
     });
@@ -1887,7 +1759,7 @@ export function renderPrivacyHTML(): string {
 
   <main>
     <h1>Data &amp; Privacy</h1>
-    <p class="subtitle">Zero server-side storage. Text stays in memory during processing and leaves only if you choose an external API provider.</p>
+    <p class="subtitle">Zero server-side storage. Text stays in memory during processing.</p>
 
     <div class="section">
       <h2>Zero Retention</h2>
@@ -1897,16 +1769,14 @@ export function renderPrivacyHTML(): string {
     <div class="section">
       <h2>Processing Modes</h2>
       <ul>
-        <li><b>Heuristic (<code>heuristic</code>):</b> Runs offline rule and syntax transforms without network calls.</li>
-        <li><b>Cloudflare Workers AI (<code>cf-ai</code>):</b> Sends text over TLS to Cloudflare's inference API without retention.</li>
-        <li><b>Ollama (<code>ollama</code>):</b> Calls your local endpoint (<code>http://localhost:11434</code>).</li>
-        <li><b>External APIs (<code>groq</code>, <code>gemini</code>, <code>openai</code>, <code>openrouter</code>):</b> Connects directly using your browser-stored API key.</li>
+        <li><b>Heuristic (Offline):</b> Runs rule and syntax transforms without network calls.</li>
+        <li><b>Cloudflare Workers AI (<code>cf-ai</code>):</b> Sends text over TLS to Cloudflare's inference endpoint without retention.</li>
       </ul>
     </div>
 
     <div class="section">
       <h2>Local Storage</h2>
-      <p>Browser <code>localStorage</code> (<code>desynt_cf_cfg</code>, <code>skew_theme</code>) stores your engine, tone, theme, and optional API keys locally. The CLI writes settings to <code>~/.skew-cli.json</code>.</p>
+      <p>Browser <code>localStorage</code> (<code>desynt_cf_cfg</code>, <code>skew_theme</code>) stores your engine, model, tone, strength, and theme locally. The CLI writes settings to <code>~/.skew-cli.json</code>.</p>
     </div>
   </main>
 

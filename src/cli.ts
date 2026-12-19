@@ -47,7 +47,6 @@ interface CliConfig {
   aggression: AggressionLevel;
   temperature: number;
   autoRefine: boolean;
-  ollamaBaseUrl: string;
 }
 
 interface BgJob {
@@ -90,20 +89,24 @@ function loadEnvFile(): Record<string, string> {
   return envVars;
 }
 
-function loadSavedConfig(env: Record<string, string>): CliConfig {
+function loadSavedConfig(_env: Record<string, string>): CliConfig {
   const defaults: CliConfig = {
     provider: 'heuristic',
     model: 'precision-nlp-engine',
     mode: 'natural',
     aggression: 'medium',
-    temperature: 0.82,
+    temperature: 0.72,
     autoRefine: true,
-    ollamaBaseUrl: env.OLLAMA_BASE_URL || 'http://localhost:11434',
   };
   try {
     if (fs.existsSync(CONFIG_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
-      return { ...defaults, ...parsed };
+      const merged = { ...defaults, ...parsed };
+      if (merged.provider !== 'cf-ai' && merged.provider !== 'heuristic') {
+        merged.provider = 'heuristic';
+        merged.model = 'precision-nlp-engine';
+      }
+      return merged;
     }
   } catch {}
   return defaults;
@@ -215,7 +218,6 @@ async function executeHumanize(
     text,
     provider: cfg.provider,
     model: cfg.model,
-    ollamaBaseUrl: cfg.ollamaBaseUrl,
     mode: cfg.mode,
     aggression: cfg.aggression,
     temperature: cfg.temperature,
@@ -321,13 +323,12 @@ function printHelp(): void {
 async function openSettingsPanel(rl: any, cfg: CliConfig): Promise<void> {
   while (true) {
     drawBox('SETTINGS', [
-      `${C.accent}[1]${C.reset} Provider    : ${C.text}${cfg.provider}${C.reset}  ${C.muted}// Cloud (cf-ai, groq, gemini), local (ollama), or offline (heuristic)${C.reset}`,
-      `${C.accent}[2]${C.reset} Model       : ${C.text}${cfg.model}${C.reset}  ${C.muted}// Active LLM or rule engine identifier${C.reset}`,
+      `${C.accent}[1]${C.reset} Provider    : ${C.text}${cfg.provider}${C.reset}  ${C.muted}// cf-ai (Cloudflare Workers AI) or heuristic (offline)${C.reset}`,
+      `${C.accent}[2]${C.reset} Model       : ${C.text}${cfg.model}${C.reset}  ${C.muted}// Llama 3.3 70B or Mistral Small 24B${C.reset}`,
       `${C.accent}[3]${C.reset} Mode        : ${C.text}${cfg.mode}${C.reset}  ${C.muted}// Writing tone: natural, casual, academic, editorial, executive${C.reset}`,
       `${C.accent}[4]${C.reset} Aggression  : ${C.text}${cfg.aggression}${C.reset}  ${C.muted}// Rewrite depth: light (minimal), medium (balanced), aggressive (deep)${C.reset}`,
       `${C.accent}[5]${C.reset} Temperature : ${C.text}${cfg.temperature}${C.reset}  ${C.muted}// Sampling randomness (0.2 = conservative, 1.2 = high variation)${C.reset}`,
-      `${C.accent}[6]${C.reset} Auto-Refine : ${cfg.autoRefine ? C.accent + 'on' : C.warning + 'off'}${C.reset}  ${C.muted}// Re-runs up to 3 passes if local pre-check flags uniform rhythm${C.reset}`,
-      `${C.accent}[7]${C.reset} Ollama URL  : ${C.text}${cfg.ollamaBaseUrl}${C.reset}  ${C.muted}// Local Ollama endpoint (default http://localhost:11434)${C.reset}`,
+      `${C.accent}[6]${C.reset} Auto-Refine : ${cfg.autoRefine ? C.accent + 'on' : C.warning + 'off'}${C.reset}  ${C.muted}// Re-runs up to 2 passes if local pre-check flags issues${C.reset}`,
       `${C.muted}[0] Save & Back${C.reset}`,
     ]);
 
@@ -339,15 +340,10 @@ async function openSettingsPanel(rl: any, cfg: CliConfig): Promise<void> {
     }
 
     if (sel === '1') {
-      const p = (await rl.question(`${C.muted}Provider [${cfg.provider}]:${C.reset} `)).trim();
-      if (p) {
+      const p = (await rl.question(`${C.muted}Provider (cf-ai/heuristic) [${cfg.provider}]:${C.reset} `)).trim();
+      if (p === 'cf-ai' || p === 'heuristic') {
         cfg.provider = p;
-        if (p === 'ollama') cfg.model = 'gemma2:9b';
-        else if (p === 'heuristic') cfg.model = 'precision-nlp-engine';
-        else if (p === 'cf-ai') cfg.model = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-        else if (p === 'groq') cfg.model = 'llama-3.3-70b-versatile';
-        else if (p === 'gemini') cfg.model = 'gemini-2.5-flash';
-        else if (p === 'openrouter') cfg.model = 'meta-llama/llama-3.3-70b-instruct';
+        cfg.model = p === 'cf-ai' ? '@cf/meta/llama-3.3-70b-instruct-fp8-fast' : 'precision-nlp-engine';
       }
     } else if (sel === '2') {
       const m = (await rl.question(`${C.muted}Model [${cfg.model}]:${C.reset} `)).trim();
@@ -363,9 +359,6 @@ async function openSettingsPanel(rl: any, cfg: CliConfig): Promise<void> {
       if (!Number.isNaN(t) && t >= 0.2 && t <= 1.2) cfg.temperature = t;
     } else if (sel === '6') {
       cfg.autoRefine = !cfg.autoRefine;
-    } else if (sel === '7') {
-      const u = (await rl.question(`${C.muted}Ollama URL [${cfg.ollamaBaseUrl}]:${C.reset} `)).trim();
-      if (u) cfg.ollamaBaseUrl = u;
     }
   }
 }

@@ -1,8 +1,8 @@
 /**
  * SKEW - AI Humanizer Engine
  *
- * Routes rewrite requests across Cloudflare Workers AI, Ollama (local), external cloud APIs,
- * and the deterministic offline engine (`heuristic`).
+ * Routes rewrite requests exclusively to Cloudflare Workers AI (`cf-ai`)
+ * or the deterministic offline engine (`heuristic`).
  * See DOCUMENTATION.md §5 (LLM Pipeline & Meaning-Retention Guard) for design rationale.
  */
 
@@ -74,39 +74,39 @@ export function buildHumanizerSystemPrompt(options: HumanizeOptions, isItalian: 
   }
 
   if (isItalian) {
-    return `Sei SKEW, un editor madrelingua italiano. Riscrivi il testo così da farlo sembrare scritto di getto da una persona vera, non generato da un modello AI.
+    return `Sei SKEW, un editor madrelingua italiano. Fai un editing rigoroso riga per riga (NON una parafrasi libera o un riassunto) per rendere il testo naturale e indistinguibile da prosa umana reale.
 
-REGOLE DI SCRITTURA:
-1. FEDELTÀ AI CONTENUTI: conserva il 100% di fatti, nomi, numeri, nessi causali e lunghezza approssimativa. Non inventare nulla e non riassumere.
-2. RITMO E VARIAZIONE (BURSTINESS): alterna frasi brevi e nette (6-11 parole) a periodi più distesi (18-26 parole). Non iniziare mai tre frasi di fila con lo stesso schema sintattico.
-3. PROSA ATTIVA E CONCRETA: trasforma le nominalizzazioni ("l'implementazione di", "la gestione della") in verbi attivi diretti, sciogli i gerundi appesi a fine frase (", permettendo così di..."), e usa parole quotidiane al posto di sinonimi ricercati.
-4. ZERO RETORICA DA IA: vietati tricolon ritmati (liste a 3 elementi simmetrici), aforismi solenni ("più X, più Y"), lineette lunghe (— o –), e formule di transizione scolastiche ("è fondamentale sottolineare", "svolge un ruolo cruciale", "inoltre", "pertanto", "in conclusione", "tuttavia", "nel panorama attuale").
-5. OUTPUT PULITO: restituisci solo il testo riscritto in italiano, senza commenti, titoli aggiunti o Markdown non presente nell'originale.
+REGOLE INDEROGABILI:
+1. FEDELTÀ ASSOLUTA: conserva ogni fatto, numero, data, percentuale, nome proprio, termine tecnico e nesso logico dell'originale. Non omettere dettagli, non inventare nulla e resta entro ±15% della lunghezza originale.
+2. RITMO ASIMMETRICO (ANTI-METRONOMO): spezza la cadenza uniforme da AI (15-19 parole per frase). Alterna frasi secche e brevi (5-9 parole) a periodi irregolari più lunghi (18-26 parole). Non iniziare mai due frasi consecutive con lo stesso schema.
+3. APERTURE DIRETTE E PROSA CONCRETA: apri subito sul soggetto, sul dato o sulla condizione reale. Trasforma le nominalizzazioni ("l'implementazione di", "la gestione della") in verbi attivi, sciogli i gerundi appesi a fine frase e preferisci parole quotidiane a sinonimi ricercati o solenni.
+4. ZERO SIMMETRIE E ZERO CLICHÉ RLHF: vietati tricolon e liste parallele a 3 elementi, antitesi simmetriche ("da un lato... dall'altro", "non solo X, ma anche Y"), aforismi ad effetto, lineette lunghe (— o –), e formule di transizione ("è importante notare", "è fondamentale sottolineare", "svolge un ruolo cruciale", "inoltre", "pertanto", "tuttavia", "in conclusione", "nel panorama attuale").
+5. SOLO TESTO PULITO: restituisci esclusivamente il testo editato in italiano, senza commenti, titoli aggiunti o Markdown extra.
 
 ESEMPIO:
-- Prima: "È fondamentale sottolineare che l'automazione svolge un ruolo cruciale nel migliorare l'efficienza operativa, permettendo alle aziende di ridurre i costi."
-- Dopo: "L'automazione incide ormai sui conti operativi di molte imprese: taglia le spese inutili e sveltisce il lavoro quotidiano."
+- Prima: "È fondamentale sottolineare che, nel 2025, l'automazione svolge un ruolo cruciale nel migliorare l'efficienza, permettendo alle aziende di ridurre i costi del 30%."
+- Dopo: "Nel 2025 l'automazione pesa ormai sui conti aziendali. I costi calano fino al 30%, e il lavoro quotidiano scorre con meno intoppi."
 
-${refinementIssues && refinementIssues.length > 0 ? `\nCORREZIONE MIRATA SULLA BOZZA PRECEDENTE:\n- Problemi rilevati: ${refinementIssues.slice(0, 3).join('; ')}.\n- Correggi questi aspetti senza perdere alcuna informazione dell'originale.\n` : ''}
+${refinementIssues && refinementIssues.length > 0 ? `\nCORREZIONE MIRATA SULLA BOZZA PRECEDENTE:\n- Problemi rilevati: ${refinementIssues.slice(0, 3).join('; ')}.\n- Correggi questi aspetti ripristinando ogni numero, nome e concetto dell'originale.\n` : ''}
 ${persona}
 ${aggressionRule}
 `;
   }
 
-  return `You are SKEW, a sharp native English editor. Rewrite the text so it reads like direct, thoughtful human writing rather than AI prose.
+  return `You are SKEW, a sharp native English line editor. Perform strict line-editing (NOT free paraphrasing or summarization) so the passage reads like uneven, authentic human prose.
 
-WRITING RULES:
-1. FULL MEANING RETENTION: Keep 100% of facts, entities, numbers, logical links, and approximate length. Never invent details and never summarize.
-2. REAL RHYTHM & BURSTINESS: Mix crisp short sentences (6-11 words) with longer explanatory ones (18-26 words). Never open three consecutive sentences with the same grammatical pattern.
-3. CONCRETE, ACTIVE PROSE: Turn abstract nouns ("the optimization of", "the implementation of") into active verbs, unwrap trailing "-ing" participial clauses (", allowing teams to..."), and prefer plain everyday words over thesaurus swaps.
-4. NO LLM TELLS: Ban tricolons and symmetrical three-item lists, essay-style aphorisms, em dashes (—) or en dashes (–), and textbook transitions ("it is important to remember", "plays a pivotal role", "furthermore", "moreover", "in conclusion", "delve", "tapestry", "navigate complexities").
-5. CLEAN OUTPUT ONLY: Return only the rewritten English text with no preamble, notes, or added Markdown.
+HARD RULES:
+1. STRICT FIDELITY: Keep 100% of facts, numbers, dates, percentages, proper nouns, technical terms, and logical claims from the original. Drop nothing, invent nothing, and stay within ±15% of the original word count.
+2. ASYMMETRIC RHYTHM (ANTI-METRONOME): Break AI's uniform 15-19 word cadence. Alternate crisp short statements (5-9 words) with uneven longer sentences (18-26 words). Never open consecutive sentences with the same syntactic pattern.
+3. DIRECT, CONCRETE PROSE: Start straight on the subject, fact, or condition. Convert abstract nouns ("the optimization of", "the implementation of") into active verbs, unwrap trailing "-ing" riders (", allowing teams to..."), and favor plain everyday phrasing over polished essay diction.
+4. BAN RLHF SYMMETRIES & TELLS: No tricolons or rhythmic three-item lists, no symmetrical contrasts ("on one hand... on the other", "not only X, but also Y"), no aphorisms, no em/en dashes (— or –), and no meta-transitions ("it is worth noting", "it is important to remember", "plays a pivotal role", "furthermore", "moreover", "however", "in conclusion", "delve", "tapestry").
+5. CLEAN OUTPUT ONLY: Return only the edited English text with no preamble, notes, or added Markdown.
 
 EXAMPLE:
-- Before: "It is important to note that clear written documentation plays a vital role when teams operate across time zones, enabling better alignment."
-- After: "Written docs carry real weight once a team spreads across time zones: people stay aligned without constant calls."
+- Before: "It is worth noting that in 2025, clear written documentation plays a vital role for distributed teams, allowing them to cut meeting time by 30%."
+- After: "In 2025 written docs keep distributed teams moving. They cut meeting time by 30% and skip endless status calls."
 
-${refinementIssues && refinementIssues.length > 0 ? `\nTARGETED REVISION ON PREVIOUS DRAFT:\n- Issues found: ${refinementIssues.slice(0, 3).join('; ')}.\n- Fix these points while keeping every fact from the original intact.\n` : ''}
+${refinementIssues && refinementIssues.length > 0 ? `\nTARGETED REVISION ON PREVIOUS DRAFT:\n- Issues found: ${refinementIssues.slice(0, 3).join('; ')}.\n- Fix these points and restore every number, name, and fact from the original.\n` : ''}
 ${persona}
 ${aggressionRule}
 `;
@@ -275,9 +275,6 @@ export interface HumanizeRequestPayload {
   text: string;
   provider?: string;
   model?: string;
-  apiKey?: string;
-  ollamaBaseUrl?: string;
-  customEndpoint?: string;
   mode?: HumanizeMode;
   aggression?: AggressionLevel;
   temperature?: number;
@@ -356,13 +353,10 @@ function splitIntoRewriteChunks(text: string, maxChunkWords: number = 380): Rewr
 }
 
 async function invokeLLMProvider(
-  chunkText: string,
+  _chunkText: string,
   opts: {
     provider: string;
     model?: string;
-    apiKey?: string;
-    ollamaBaseUrl: string;
-    customEndpoint?: string;
     systemPrompt: string;
     userPrompt: string;
     effectiveTemp: number;
@@ -373,234 +367,77 @@ async function invokeLLMProvider(
   const {
     provider,
     model,
-    apiKey,
-    ollamaBaseUrl,
-    customEndpoint,
     systemPrompt,
     userPrompt,
     effectiveTemp,
     maxTokens
   } = opts;
 
-  // 1. Cloudflare Workers AI (Edge GPU Binding or Direct REST API)
-  if (provider === 'cf-ai') {
-    const fallbackModel = '@cf/mistralai/mistral-small-3.1-24b-instruct';
-    const chosenModel = model || env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-    const aiParams = {
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt }
-      ],
-      max_tokens: maxTokens,
-      temperature: effectiveTemp,
-      top_p: 0.92,
-      frequency_penalty: 0.25,
-      presence_penalty: 0.15
-    };
+  if (provider !== 'cf-ai') {
+    throw new Error(`Unknown provider: ${provider}`);
+  }
 
-    const extractCfText = (response: any) =>
-      response?.response ||
-      response?.choices?.[0]?.message?.content ||
-      response?.result?.response ||
-      response?.result?.choices?.[0]?.message?.content ||
-      response?.text || '';
+  const fallbackModel = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+  const chosenModel = model || env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+  const aiParams = {
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt }
+    ],
+    max_tokens: maxTokens,
+    temperature: effectiveTemp,
+    top_p: 0.90,
+    frequency_penalty: 0.28,
+    presence_penalty: 0.18
+  };
 
-    if (env.AI) {
-      try {
-        const response = await env.AI.run(chosenModel, aiParams);
-        const extracted = extractCfText(response);
-        if (extracted) return extracted;
-      } catch (err: any) {
-        if (chosenModel !== fallbackModel) {
-          try {
-            const fbRes = await env.AI.run(fallbackModel, aiParams);
-            const fbExtracted = extractCfText(fbRes);
-            if (fbExtracted) return fbExtracted;
-          } catch (fbErr: any) {
-            if (!env.CLOUDFLARE_ACCOUNT_ID && !env.CLOUDFLARE_API_TOKEN && !apiKey) throw fbErr;
-          }
-        } else if (!env.CLOUDFLARE_ACCOUNT_ID && !env.CLOUDFLARE_API_TOKEN && !apiKey) {
-          throw err;
+  const extractCfText = (response: any) =>
+    response?.response ||
+    response?.choices?.[0]?.message?.content ||
+    response?.result?.response ||
+    response?.result?.choices?.[0]?.message?.content ||
+    response?.text || '';
+
+  if (env.AI) {
+    try {
+      const response = await env.AI.run(chosenModel, aiParams);
+      const extracted = extractCfText(response);
+      if (extracted) return extracted;
+    } catch (err: any) {
+      if (chosenModel !== fallbackModel) {
+        try {
+          const fbRes = await env.AI.run(fallbackModel, aiParams);
+          const fbExtracted = extractCfText(fbRes);
+          if (fbExtracted) return fbExtracted;
+        } catch (fbErr: any) {
+          if (!env.CLOUDFLARE_ACCOUNT_ID && !env.CLOUDFLARE_API_TOKEN) throw fbErr;
         }
+      } else if (!env.CLOUDFLARE_ACCOUNT_ID && !env.CLOUDFLARE_API_TOKEN) {
+        throw err;
       }
     }
+  }
 
-    const accountId = env.CLOUDFLARE_ACCOUNT_ID;
-    const token = apiKey || env.CLOUDFLARE_API_TOKEN;
-    if (accountId && token) {
-      const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${chosenModel}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(aiParams)
-      });
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID;
+  const token = env.CLOUDFLARE_API_TOKEN;
+  if (accountId && token) {
+    const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${chosenModel}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(aiParams)
+    });
 
-      if (!res.ok) {
-        throw new Error(`Cloudflare Workers AI error: ${await res.text()}`);
-      }
-
-      const data: any = await res.json();
-      return extractCfText(data);
+    if (!res.ok) {
+      throw new Error(`Cloudflare Workers AI error: ${await res.text()}`);
     }
-    throw new Error('Cloudflare Workers AI binding [env.AI] or CLOUDFLARE_ACCOUNT_ID & CLOUDFLARE_API_TOKEN is not configured.');
-  }
 
-  // 2. Groq
-  if (provider === 'groq') {
-    const key = apiKey || env.GROQ_API_KEY;
-    if (!key) throw new Error('Groq API Key required. Enter your key in Settings.');
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${key}`
-      },
-      body: JSON.stringify({
-        model: model || 'llama-3.3-70b-versatile',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        max_tokens: maxTokens,
-        temperature: effectiveTemp,
-        top_p: 0.92,
-        frequency_penalty: 0.2
-      })
-    });
-    if (!res.ok) throw new Error(`Groq error: ${await res.text()}`);
     const data: any = await res.json();
-    return data.choices?.[0]?.message?.content || '';
+    return extractCfText(data);
   }
-
-  // 3. OpenAI or Custom
-  if (provider === 'openai' || provider === 'custom') {
-    const key = apiKey || env.OPENAI_API_KEY;
-    const url = provider === 'custom' && customEndpoint ? customEndpoint : 'https://api.openai.com/v1/chat/completions';
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (key) headers['Authorization'] = `Bearer ${key}`;
-
-    const res = await fetch(url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        model: model || 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        max_tokens: maxTokens,
-        temperature: effectiveTemp,
-        top_p: 0.92,
-        frequency_penalty: 0.2
-      })
-    });
-    if (!res.ok) throw new Error(`OpenAI error: ${await res.text()}`);
-    const data: any = await res.json();
-    return data.choices?.[0]?.message?.content || '';
-  }
-
-  // 4. Anthropic
-  if (provider === 'anthropic') {
-    const key = apiKey || env.ANTHROPIC_API_KEY;
-    if (!key) throw new Error('Anthropic API Key required.');
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01'
-      },
-      body: JSON.stringify({
-        model: model || 'claude-3-5-haiku-latest',
-        system: systemPrompt,
-        messages: [{ role: 'user', content: userPrompt }],
-        max_tokens: maxTokens,
-        temperature: Math.min(1.0, effectiveTemp),
-      })
-    });
-    if (!res.ok) throw new Error(`Anthropic error: ${await res.text()}`);
-    const data: any = await res.json();
-    return data.content?.[0]?.text || '';
-  }
-
-  // 5. OpenRouter
-  if (provider === 'openrouter') {
-    const key = apiKey || env.OPENROUTER_API_KEY;
-    if (!key) throw new Error('OpenRouter API Key required.');
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${key}`
-      },
-      body: JSON.stringify({
-        model: model || 'meta-llama/llama-3.3-70b-instruct',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        max_tokens: maxTokens,
-        temperature: effectiveTemp,
-        top_p: 0.92,
-        frequency_penalty: 0.2
-      })
-    });
-    if (!res.ok) throw new Error(`OpenRouter error: ${await res.text()}`);
-    const data: any = await res.json();
-    return data.choices?.[0]?.message?.content || '';
-  }
-
-  // 6. Gemini
-  if (provider === 'gemini') {
-    const key = apiKey || env.GEMINI_API_KEY;
-    if (!key) throw new Error('Gemini API Key required.');
-    const m = model || 'gemini-2.5-flash';
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: effectiveTemp,
-          topP: 0.92,
-          maxOutputTokens: maxTokens
-        }
-      })
-    });
-    if (!res.ok) throw new Error(`Gemini error: ${await res.text()}`);
-    const data: any = await res.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  }
-
-  // 7. Ollama
-  if (provider === 'ollama') {
-    const res = await fetch(`${ollamaBaseUrl.replace(/\/$/, '')}/api/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: model || 'gemma2:9b',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        stream: false,
-        options: {
-          temperature: effectiveTemp,
-          top_p: 0.92,
-          repeat_penalty: 1.12,
-          num_predict: maxTokens
-        }
-      })
-    });
-    if (!res.ok) throw new Error(`Ollama error: ${await res.text()}`);
-    const data: any = await res.json();
-    return data?.message?.content || '';
-  }
-
-  throw new Error(`Unknown provider: ${provider || chunkText.slice(0, 0)}`);
+  throw new Error('Cloudflare Workers AI binding [env.AI] or CLOUDFLARE_ACCOUNT_ID & CLOUDFLARE_API_TOKEN is not configured.');
 }
 
 export async function processHumanizeRequest(
@@ -611,9 +448,6 @@ export async function processHumanizeRequest(
     text,
     provider = 'cf-ai',
     model,
-    apiKey,
-    ollamaBaseUrl = env.OLLAMA_BASE_URL || 'http://localhost:11434',
-    customEndpoint,
     mode = 'natural',
     aggression = 'medium',
     temperature,
@@ -641,7 +475,7 @@ export async function processHumanizeRequest(
     }
   }
 
-  const defaultTemp = aggression === 'light' ? 0.55 : aggression === 'aggressive' ? 0.85 : 0.72;
+  const defaultTemp = aggression === 'light' ? 0.50 : aggression === 'aggressive' ? 0.85 : 0.72;
   const effectiveTemp = temperature !== undefined && temperature !== null && !Number.isNaN(Number(temperature))
     ? Math.min(1.2, Math.max(0.2, Number(temperature)))
     : defaultTemp;
@@ -658,24 +492,21 @@ export async function processHumanizeRequest(
     let userPrompt = '';
     if (chunks.length > 1) {
       userPrompt = isItalian
-        ? `Riscrivi e umanizza solo questa sezione (Parte ${idx + 1} di ${chunks.length}) in italiano naturale e scorrevole. Non aggiungere introduzioni o conclusioni e mantieni i paragrafi originali:\n\n${chunk.text}`
-        : `Rewrite and humanize only this excerpt (Part ${idx + 1} of ${chunks.length}) in natural human English. Do not add intros or conclusions and preserve paragraph breaks:\n\n${chunk.text}`;
+        ? `Fai line-editing fedele solo di questa sezione (Parte ${idx + 1} di ${chunks.length}) in italiano naturale. Mantieni ogni numero, fatto e paragrafo originale senza aggiungere introduzioni o conclusioni:\n\n${chunk.text}`
+        : `Line-edit only this excerpt (Part ${idx + 1} of ${chunks.length}) into natural human English. Preserve every number, fact, and paragraph break without adding intros or conclusions:\n\n${chunk.text}`;
     } else if (previousDraft && refinementIssues && refinementIssues.length > 0) {
       userPrompt = isItalian
-        ? `Testo originale:\n${chunk.text}\n\nBozza precedente da migliorare (${refinementIssues.slice(0, 2).join('; ')}):\n${previousDraft}\n\nRiscrivi correggendo i difetti mantenendo tutti i concetti dell'originale:`
-        : `Original text:\n${chunk.text}\n\nPrevious draft to refine (${refinementIssues.slice(0, 2).join('; ')}):\n${previousDraft}\n\nRewrite fixing those issues while preserving every detail of the original:`;
+        ? `Testo originale:\n${chunk.text}\n\nBozza precedente da correggere (${refinementIssues.slice(0, 2).join('; ')}):\n${previousDraft}\n\nRestituisci solo la versione corretta e fedele a ogni numero e concetto dell'originale:`
+        : `Original text:\n${chunk.text}\n\nPrevious draft to fix (${refinementIssues.slice(0, 2).join('; ')}):\n${previousDraft}\n\nReturn only the corrected draft, faithful to every number and fact from the original:`;
     } else {
       userPrompt = isItalian
-        ? `Riscrivi e umanizza questo testo in italiano naturale, chiaro e scorrevole, mantenendo intatti tutti i concetti e la lunghezza approssimativa dell'originale:\n\n${chunk.text}`
-        : `Rewrite and humanize this text in natural, direct human English while preserving every fact, original length, and paragraph structure. Output in English only:\n\n${chunk.text}`;
+        ? `Fai line-editing fedele di questo testo in italiano naturale con ritmo asimmetrico, conservando il 100% di fatti, numeri, nomi e lunghezza (±15%):\n\n${chunk.text}`
+        : `Line-edit this text into natural human English with asymmetric sentence rhythm while preserving 100% of facts, numbers, entities, and length (±15%):\n\n${chunk.text}`;
     }
 
     const rawChunk = await invokeLLMProvider(chunk.text, {
       provider,
       model,
-      apiKey,
-      ollamaBaseUrl,
-      customEndpoint,
       systemPrompt,
       userPrompt,
       effectiveTemp,
@@ -716,29 +547,70 @@ export interface AutoRefineResult {
  * Why: Without this guard, `autoRefineHumanize` can pick a truncated/hallucinated draft solely
  * because it scored higher on local stylistic heuristics. (See DOCUMENTATION.md §5)
  */
-function computeMeaningRetentionPenalty(original: string, candidate: string): number {
+function computeMeaningRetentionPenalty(
+  original: string,
+  candidate: string,
+  isItalian: boolean
+): { penalty: number; issues: string[] } {
   const origWords = original.trim().split(/\s+/).filter(Boolean);
   const candWords = candidate.trim().split(/\s+/).filter(Boolean);
-  if (origWords.length < 12) return 0;
+  if (origWords.length < 12) return { penalty: 0, issues: [] };
 
   const lengthRatio = candWords.length / origWords.length;
   let penalty = 0;
-  // Penalize heavy truncation or bloating
-  if (lengthRatio < 0.65) penalty += 35;
-  else if (lengthRatio < 0.75) penalty += 15;
-  if (lengthRatio > 1.45) penalty += 25;
+  const issues: string[] = [];
+
+  // Tighter length bounds to prevent summarization or bloated regeneration
+  if (lengthRatio < 0.68) {
+    penalty += 35;
+    issues.push(isItalian ? 'La bozza è troppo corta rispetto all\'originale: non riassumere' : 'Draft is too short compared to the original: do not summarize');
+  } else if (lengthRatio < 0.78) {
+    penalty += 20;
+  }
+  if (lengthRatio > 1.42) {
+    penalty += 35;
+    issues.push(isItalian ? 'La bozza è troppo lunga rispetto all\'originale: resta entro ±15%' : 'Draft is too long compared to the original: stay within ±15%');
+  } else if (lengthRatio > 1.28) {
+    penalty += 20;
+  }
+
+  // Hard check on numbers, dates, percentages, and mid-sentence acronyms/proper nouns
+  const candLower = candidate.toLowerCase();
+  const origNumbers = Array.from(new Set(original.match(/\b\d+(?:[.,]\d+)?%?\b/g) || []));
+  const missingNumbers = origNumbers.filter(num => !candidate.includes(num));
+
+  const midProperMatches = Array.from(new Set(
+    (original.match(/(?<=[a-z,;:]\s+)(?:[A-Z]{2,}|[A-Z][a-z]{3,})\b/g) || [])
+  ));
+  const missingEntities = midProperMatches.filter(ent => !candLower.includes(ent.toLowerCase()));
+
+  const missingCount = missingNumbers.length + missingEntities.length;
+  if (missingCount > 0) {
+    penalty += Math.min(36, missingCount * 12);
+    issues.push(
+      isItalian
+        ? `Hai omesso numeri o dettagli dell'originale (${[...missingNumbers, ...missingEntities].slice(0, 4).join(', ')}): ripristinali tutti senza riassumere`
+        : `Dropped numbers or key terms from the original (${[...missingNumbers, ...missingEntities].slice(0, 4).join(', ')}): restore every fact without summarizing`
+    );
+  }
 
   // Check retention of key content words (>= 6 chars)
   const keyWords = Array.from(new Set(
     origWords.map(w => w.toLowerCase().replace(/[^\p{L}]/gu, '')).filter(w => w.length >= 6)
   ));
   if (keyWords.length >= 4) {
-    const candLower = candidate.toLowerCase();
     const kept = keyWords.filter(kw => candLower.includes(kw.slice(0, 5))).length;
     const overlap = kept / keyWords.length;
-    if (overlap < 0.35) penalty += 30;
+    if (overlap < 0.48) {
+      penalty += 30;
+      issues.push(
+        isItalian
+          ? 'La bozza si è allontanata troppo dai concetti chiave dell\'originale: mantieni fede al testo sorgente'
+          : 'Draft drifted too far from the original key concepts: stay faithful to the source text'
+      );
+    }
   }
-  return penalty;
+  return { penalty, issues };
 }
 
 function computeMinimalChangePenalty(
@@ -780,7 +652,7 @@ export async function autoRefineHumanize(
   const aggression = payload.aggression || 'medium';
 
   for (let pass = 1; pass <= maxPasses; pass++) {
-    const baseTemp = Number(payload.temperature) || (aggression === 'light' ? 0.55 : aggression === 'aggressive' ? 0.85 : 0.72);
+    const baseTemp = Number(payload.temperature) || (aggression === 'light' ? 0.50 : aggression === 'aggressive' ? 0.85 : 0.72);
     const isHeuristic = payload.provider === 'heuristic' || payload.provider === 'local';
     const currentPayload: HumanizeRequestPayload = {
       ...payload,
@@ -795,11 +667,11 @@ export async function autoRefineHumanize(
 
     const candidateText = await processHumanizeRequest(currentPayload, env);
     const candidateDetection = detectHumanity(candidateText);
-    const retentionPenalty = computeMeaningRetentionPenalty(payload.text, candidateText);
+    const retention = computeMeaningRetentionPenalty(payload.text, candidateText, isItalian);
     const minChangePenalty = computeMinimalChangePenalty(payload.text, candidateText, aggression);
-    const effectiveScore = candidateDetection.humanScore - retentionPenalty - minChangePenalty;
+    const effectiveScore = candidateDetection.humanScore - retention.penalty - minChangePenalty;
 
-    const passIssues = [...candidateDetection.issues];
+    const passIssues = [...retention.issues, ...candidateDetection.issues];
     if (minChangePenalty > 0) {
       passIssues.unshift(
         isItalian
@@ -827,7 +699,7 @@ export async function autoRefineHumanize(
     });
 
     const words = candidateText.trim().split(/\s+/).filter(Boolean);
-    if ((candidateDetection.humanScore >= targetScore && retentionPenalty === 0 && minChangePenalty === 0) || words.length <= 6) {
+    if ((candidateDetection.humanScore >= targetScore && retention.penalty === 0 && minChangePenalty === 0) || words.length <= 6) {
       break;
     }
   }

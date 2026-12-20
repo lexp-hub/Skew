@@ -1163,7 +1163,7 @@ function sculptCadenceAndBurstiness(
       const lastA = (curr.match(/([a-zàèéìòù]+)[^a-zàèéìòù]*$/i) || [])[1]?.toLowerCase() || '';
       const firstB = (next?.match(/^[^a-zàèéìòù]*([a-zàèéìòù]+)/i) || [])[1]?.toLowerCase() || '';
       const hasSharedStem = lastA.length >= 5 && firstB.length >= 5 && lastA.slice(0, 5) === firstB.slice(0, 5);
-      if (next && mergesInPara < 1 && !coordStartRe.test(next) && !hasSharedStem) {
+      if (next && mergesInPara < 1 && !coordStartRe.test(next) && !hasSharedStem && !next.startsWith('§')) {
         const w1 = curr.split(/\s+/).filter(Boolean).length;
         const w2 = next.split(/\s+/).filter(Boolean).length;
         const needLong = ctx ? ctx.longCount <= ctx.shortCount : true;
@@ -2088,8 +2088,6 @@ const EN_SYNONYMS: Record<string, string[]> = {
   managing: ['handling', 'juggling'],
   organize: ['structure', 'run'],
   operate: ['work', 'run'],
-  build: ['create', 'construct'],
-  builds: ['creates', 'constructs'],
   quickly: ['fast', 'rapidly'],
   often: ['usually', 'frequently'],
 };
@@ -2899,6 +2897,76 @@ function runSingleLocalPass(
   return assembled;
 }
 
+function consolidateMicroParagraphRuns(blocks: DocumentBlock[], aggression: AggressionLevel): DocumentBlock[] {
+  if (aggression === 'light') return blocks;
+
+  const out: DocumentBlock[] = [];
+  let i = 0;
+
+  while (i < blocks.length) {
+    if (blocks[i].type !== 'paragraph') {
+      out.push(blocks[i]);
+      i++;
+      continue;
+    }
+
+    // Gather maximal contiguous run of prose paragraphs (stop at headings/code/lists)
+    const run: Array<{ type: 'paragraph'; text: string }> = [];
+    while (i < blocks.length && blocks[i].type === 'paragraph') {
+      run.push(blocks[i] as { type: 'paragraph'; text: string });
+      i++;
+    }
+
+    const stats = run.map(b => ({
+      text: b.text,
+      words: b.text.split(/\s+/).filter(Boolean).length,
+      sents: splitIntoSentences(b.text).length,
+    }));
+    const totalWords = stats.reduce((s, x) => s + x.words, 0);
+    const avgWords = totalWords / run.length;
+    const oneSentenceMicroCount = stats.filter(x => x.sents <= 1 && x.words <= 32).length;
+    const qualifies =
+      run.length >= 3 &&
+      (oneSentenceMicroCount >= 2 || (oneSentenceMicroCount >= 1 && avgWords <= 30));
+
+    if (!qualifies) {
+      for (const b of run) out.push(b);
+      continue;
+    }
+
+    // Merge consecutive short micro-paragraphs (<= 38w) into asymmetric human paragraphs
+    let groupIdx = 0;
+    let buf: string[] = [];
+    let bufWords = 0;
+
+    const flush = () => {
+      if (buf.length > 0) {
+        out.push({ type: 'paragraph', text: buf.join(' ') });
+        buf = [];
+        bufWords = 0;
+        groupIdx++;
+      }
+    };
+
+    for (const item of stats) {
+      if (item.words > 38) {
+        flush();
+        out.push({ type: 'paragraph', text: item.text });
+        continue;
+      }
+      const targetBudget = groupIdx % 2 === 0 ? 72 : 102;
+      if (buf.length > 0 && (buf.length >= 3 || bufWords + item.words > 115 || bufWords >= targetBudget)) {
+        flush();
+      }
+      buf.push(item.text);
+      bufWords += item.words;
+    }
+    flush();
+  }
+
+  return out;
+}
+
 function runDocumentPass(
   blocks: DocumentBlock[],
   lang: 'it' | 'en',
@@ -2908,9 +2976,10 @@ function runDocumentPass(
 ): string {
   const ctx = createDocumentContext();
   const prng = new SimplePRNG(seed);
+  const effectiveBlocks = consolidateMicroParagraphRuns(blocks, aggression);
   let paraIdx = 0;
 
-  const renderedBlocks = blocks.map(block => {
+  const renderedBlocks = effectiveBlocks.map(block => {
     if (block.type === 'verbatim') {
       return block.text;
     }

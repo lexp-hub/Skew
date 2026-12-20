@@ -1330,7 +1330,7 @@ function applyModalAndRelativeSimplify(
   replaceAll(/\bYet this ([a-z]+)\b/g, 'Still, that $1');
   replaceAll(/\b(?:genuine\s+)?ability to pursue their\b/gi, 'real room to chase their');
   replaceAll(/\bshould be justified by\b/gi, 'has to rest on');
-  replaceAll(/\bestablish and preserve the conditions\b/gi, 'set up and guard the basic terms');
+  replaceAll(/\bestablish and preserve the conditions\b/gi, 'lay down and protect the ground rules');
   replaceAll(/\bpreserve the conditions\b/gi, 'guard the basic terms');
   replaceAll(/\band open to correction\b/gi, 'and willing to fix mistakes');
   replaceAll(/\bresources according to their\b/gi, 'resources based on their');
@@ -1340,6 +1340,7 @@ function applyModalAndRelativeSimplify(
 
   // Middle-block de-hedging, de-nominalization & legalese breakers (v3.3)
   replaceAll(/\bcan produce monopolies\b/gi, 'breeds monopolies');
+  replaceAll(/\bcan suppress (individual initiative|§\d+§)(?!\w) and replace\b/gi, 'chokes off $1 and replaces');
   replaceAll(/\bcan suppress (individual initiative|§\d+§)(?!\w)/gi, 'chokes off $1');
   replaceAll(/\bcan concentrate authority and eliminate alternatives\b/gi, 'lock up power and crowd out alternatives');
   replaceAll(/\bcan restrict freedom\b/gi, 'squeeze freedom');
@@ -1353,7 +1354,7 @@ function applyModalAndRelativeSimplify(
   replaceAll(/\bprovided that neither becomes a means of depriving others of their autonomy\b/gi, 'as long as neither turns into a way to strip others of their independence');
   replaceAll(/\bprovided that\b/gi, 'as long as');
   replaceAll(/\ba means of (depriving|limiting|restricting|controlling|reducing|creating|building)\b/gi, 'a way of $1');
-  replaceAll(/\bremain subject to scrutiny,\s+proportionality and revision\b/gi, 'stay open to review, stay proportionate and allow changes');
+  replaceAll(/\bremain subject to scrutiny,\s+proportionality and revision\b/gi, 'stay open to review, proportionate and easy to revise');
   replaceAll(/\bremain subject to\b/gi, 'stay open to');
   replaceAll(/\bevery aspect of\b/gi, 'every part of');
   replaceAll(/\bretain the capacity to adapt\b/gi, 'keep room to adjust');
@@ -1366,7 +1367,7 @@ function applyModalAndRelativeSimplify(
   }
   replaceAll(/\bNeither principle should become an absolute\b/gi, 'Neither side works as a rigid rule');
   replaceAll(/\bimposed from above\b/gi, 'forced from the top down');
-  replaceAll(/\bbureaucratic control\b/gi, 'top-down red tape');
+  replaceAll(/\bbureaucratic control\b/gi, 'rigid bureaucracy');
   replaceAll(/\bcultivate their strengths\b/gi, 'build on what they do well');
   replaceAll(/\bwith the rest of the world\b/gi, 'across borders');
   replaceAll(/\bopposing principles\b/gi, 'rival ideas');
@@ -1397,6 +1398,14 @@ function applyModalAndRelativeSimplify(
   replaceAll(/\bCooperation helps (?:people|individuals) and (?:enterprises|firms|businesses|companies) to share\b/gi, 'Working together, people and firms share');
   replaceAll(/\bprevent economic relationships from becoming relationships of permanent dependence\b/gi, 'keep economic relationships from turning into permanent dependence');
 
+  replaceAll(/\bA healthy economy should allow both to develop freely\b/gi, 'A healthy economy lets both grow freely');
+  if (/\bNor should ([A-Za-z]+) mean wiping out\b/.test(cur)) {
+    cur = cur.replace(/\bNor should ([A-Za-z]+) mean wiping out\b/g, (_m, subj: string) => {
+      const sCap = subj.charAt(0).toUpperCase() + subj.slice(1);
+      return mode === 'academic' ? `${sCap} should not mean wiping out` : `${sCap} shouldn't mean wiping out`;
+    });
+    changed = true;
+  }
   replaceAll(/\bindividuals\b/gi, 'people');
   replaceAll(/\bIndividuals\b/g, 'People');
 
@@ -1739,7 +1748,7 @@ function sculptParagraphRhythm(
   for (let i = 0; i < sentences.length - 1; i++) {
     const a = sentences[i];
     const b = sentences[i + 1];
-    if (coordStartRe.test(b) || a.endsWith('?') || a.endsWith('!') || b.endsWith('?') || b.endsWith('!')) continue;
+    if (coordStartRe.test(b) || b.startsWith('§') || a.endsWith('?') || a.endsWith('!') || b.endsWith('?') || b.endsWith('!')) continue;
     const lastA = (a.match(/([a-zàèéìòù]+)[^a-zàèéìòù]*$/i) || [])[1]?.toLowerCase() || '';
     const firstB = (b.match(/^[^a-zàèéìòù]*([a-zàèéìòù]+)/i) || [])[1]?.toLowerCase() || '';
     if (lastA.length >= 5 && firstB.length >= 5 && lastA.slice(0, 5) === firstB.slice(0, 5)) continue;

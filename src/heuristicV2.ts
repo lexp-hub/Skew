@@ -85,7 +85,7 @@ const FROZEN_COLLOCATIONS_IT: string[] = [
 ].sort((a, b) => b.length - a.length);
 
 const FROZEN_COLLOCATIONS_EN: string[] = [
-  'local government', 'local communities', 'local community', 'local economy',
+  'local government', 'local economy',
   'local markets', 'local market', 'local shops', 'local authorities', 'local news',
   'natural gas', 'natural language', 'natural world', 'natural resources',
   'machine learning', 'artificial intelligence', 'deep learning',
@@ -1209,7 +1209,7 @@ function applyAntithesisFlip(sent: string, lang: 'it' | 'en', mode: V2Mode): str
   }
 
   // EN 11: "Ultimately, the measure of <X> should not be <A>, nor <B>, but <C>."
-  const m11 = sent.match(/^(?:Ultimately,\s+|In the end,\s+)?the measure of ([^,.;!?]{3,35}?) (?:should not|shouldn't) be ([^,.;!?]{5,55}?),\s+nor ([^,.;!?]{5,55}?),\s+but ([^.;!?]{6,})\.$/i);
+  const m11 = sent.match(/^(?:Ultimately,\s+|In the end,\s+|At its core,\s+|At the end of the day,\s+|In truth,\s+|When all is said and done,\s+|Plain and simple,\s+)?the measure of ([^,.;!?]{3,35}?) (?:should not|shouldn't) be ([^,.;!?]{5,55}?),\s+nor ([^,.;!?]{5,55}?),\s+but ([^.;!?]{6,})\.$/i);
   if (m11) {
     variants.push(`In the end, judge ${m11[1].trim()} by ${m11[4].trim()}, not by ${m11[2].trim()} or ${m11[3].trim()}.`);
   }
@@ -1227,7 +1227,7 @@ function applyAntithesisFlip(sent: string, lang: 'it' | 'en', mode: V2Mode): str
   return variants;
 }
 
-// Op L: Simplify "in/under which", passive modals, wordy LLM frames, and vary repeated "should"
+// Op L: Simplify "in/under which", passive modals, Copyleaks-biased LLM phrases, and vary repeated "should"
 function applyModalAndRelativeSimplify(
   sent: string,
   lang: 'it' | 'en',
@@ -1235,7 +1235,6 @@ function applyModalAndRelativeSimplify(
   frozenTokens: string[],
   rhythm?: DocRhythmState
 ): string[] {
-  if (lang !== 'en') return [];
   const variants: string[] = [];
   let cur = sent;
   let changed = false;
@@ -1248,23 +1247,95 @@ function applyModalAndRelativeSimplify(
     }
   };
 
+  if (lang === 'it') {
+    replaceAll(/\bpuò permettere di\b/gi, 'permette di');
+    replaceAll(/\bpuò consentire di\b/gi, 'consente di');
+    replaceAll(/\bpuò favorire\b/gi, 'favorisce');
+    replaceAll(/\bpuò creare\b/gi, 'crea');
+    replaceAll(/\bbenessere collettivo\b/gi, 'bene comune');
+    replaceAll(/\bnelle mani di pochi\b/gi, 'in mano a pochi');
+    replaceAll(/\bgli individui\b/gi, 'le persone');
+    if (changed) variants.push(cur);
+    return variants;
+  }
+
   replaceAll(
     /\b(economy|system|society|market|world|environment|framework|setup|order|arrangement|conditions|relationships|institutions|cases|ways|situations|one)\s+(?:in|under)\s+which\b/gi,
     '$1 where'
   );
   replaceAll(/,\s+and\s+in\s+which\b/gi, ', and where');
-  replaceAll(/\bwhose success can be measured (?:exclusively|strictly|solely|only) through\b/gi, 'measured only by');
+  replaceAll(/\bwhose success can be measured (?:exclusively|strictly|solely|only) through\b/gi, 'whose value rests only on');
   replaceAll(/\bmust ultimately be considered in relation to\b/gi, mode === 'academic' ? 'has to be judged by' : 'comes down to');
   replaceAll(/\bare permitted to (operate|work|function|exist|act)\b/gi, 'can $1');
-  replaceAll(/\bare (?:often|frequently) presented as\b/gi, 'often get framed as');
+  replaceAll(/\bare (?:often|frequently) presented as\b/gi, mode === 'academic' ? 'are often treated as' : 'often look like');
   replaceAll(/\bneed not ([a-z]+)\b/gi, mode === 'academic' ? 'do not have to $1' : "don't have to $1");
   replaceAll(/\bsimply because\b/gi, 'just because');
 
-  // Remove mid-verb "therefore" safely ("should therefore be" -> "should be" or "So ...")
+  // Remove mid-verb "therefore" safely ("should therefore be" -> "should be")
   if (/\b(should|must|can|will|is|are)\s+therefore\s+([a-z]+)\b/i.test(cur)) {
     cur = cur.replace(/\b(should|must|can|will|is|are)\s+therefore\s+([a-z]+)\b/i, '$1 $2');
     changed = true;
   }
+
+  // De-hedging & universal 10x-35x Copyleaks-biased LLM phrases
+  replaceAll(/\b(They|These)\s+allow\s+(?:individuals|people)\s+to\b/gi, '$1 help people');
+  if (/\bcan allow (?:individuals|people)\b/i.test(cur)) {
+    const isPluralCanAllow = /^(?:markets|countries|cooperatives|associations|unions|institutions|governments|tools|policies|firms|companies|they|these|both|many)\b/i.test(cur.trim());
+    cur = cur.replace(/\bcan allow (?:individuals|people)\b/gi, isPluralCanAllow ? 'help people' : 'helps people');
+    changed = true;
+  }
+  replaceAll(/\ballow\s+(?:individuals|people)\s+to\b/gi, 'help people');
+  if (/\bcan encourage innovation,\s+improve quality and make goods more accessible\b/i.test(cur)) {
+    cur = cur.replace(
+      /\bcan encourage innovation,\s+improve quality and make goods more accessible\b/gi,
+      'spurs fresh ideas, raises quality and keeps goods within reach'
+    );
+    changed = true;
+  } else if (/\bcan encourage innovation\b/i.test(cur)) {
+    cur = cur.replace(/\bcan encourage innovation\b/gi, 'tends to spur fresh ideas');
+    changed = true;
+  }
+  replaceAll(/\b(activities|policies|changes|decisions|efforts|measures|shifts|delays|gaps|practices)\s+can\s+create\b/gi, '$1 trigger');
+  replaceAll(/\bcan contribute to this process\b/gi, 'feed into that shift');
+  replaceAll(/\bMarkets can fail,\s+just as governments can fail\b/gi, 'Both markets and governments break down');
+  replaceAll(/\bcollective well-being\b/gi, 'the common good');
+  replaceAll(/\bresilient and open\b/gi, 'open, adaptable');
+  replaceAll(
+    /\b(should not|shouldn't) be confined by\b/gi,
+    mode === 'academic' ? 'should not be boxed in by' : "shouldn't get boxed in by"
+  );
+  replaceAll(/\bIts legitimacy depends on\b/gi, 'Its standing rests on');
+  replaceAll(/\bconcentrated in the hands of a few\b/gi, 'held by a handful of actors');
+  replaceAll(/\bthat would be difficult to achieve\b/gi, 'hard to pull off');
+  replaceAll(/\bmake goods more accessible\b/gi, 'keep goods within reach');
+  replaceAll(/\bexclude one another\b/gi, 'cancel each other out');
+  replaceAll(/\bExcessive dependence on a single supplier\b/gi, 'Relying too much on one supplier');
+  replaceAll(/\bdependence on a single supplier\b/gi, 'relying on one supplier');
+  replaceAll(/\bavailable to everyone else\b/gi, 'open to everyone else');
+  replaceAll(
+    /\b(should not|shouldn't) become an excuse for\b/gi,
+    mode === 'academic' ? 'should not be used to justify' : "shouldn't be used to justify"
+  );
+  replaceAll(
+    /\balone (?:does not|doesn't) guarantee that\b/gi,
+    mode === 'academic' ? 'by itself does not mean' : "by itself won't mean"
+  );
+  replaceAll(/\bthe exploitation of workers\b/gi, 'abusing workers');
+  replaceAll(/\bprotection against exploitation\b/gi, 'guards against abuse');
+  replaceAll(/\bserve (the §\d+§) while\b/gi, 'back $1 while');
+  replaceAll(/\bserve the public interest while\b/gi, 'back the public interest while');
+  replaceAll(/\bbeyond local communities\b/gi, 'outside any single community');
+  replaceAll(/\bYet this ([a-z]+)\b/g, 'Still, that $1');
+  replaceAll(/\b(?:genuine\s+)?ability to pursue their\b/gi, 'real room to chase their');
+  replaceAll(/\bshould be justified by\b/gi, 'has to rest on');
+  replaceAll(/\bpreserve the conditions\b/gi, 'keep the basics in place');
+  replaceAll(/\band open to correction\b/gi, 'and willing to fix mistakes');
+  replaceAll(/\bresources according to their\b/gi, 'resources based on their');
+  replaceAll(/\bwithin society,\s+and its\b/gi, 'inside society; its');
+  replaceAll(/\blimiting the practical\b/gi, 'curbing the real-world');
+  replaceAll(/\bremains possible and\b/gi, 'stays alive and');
+  replaceAll(/\bindividuals\b/gi, 'people');
+  replaceAll(/\bIndividuals\b/g, 'People');
 
   if (changed) variants.push(cur);
 
@@ -1355,7 +1426,7 @@ export function generateStructuralVariants(
   for (const v of applyTricolonAndContractions(sent, lang, mode)) push(v);
 
   // Compose K + L + M together so multi-pattern GPT sentences get cleaned cleanly in one pass
-  const deGptSeeds = [...pool.slice(0, 6)];
+  const deGptSeeds = [...pool.slice(0, 10)];
   for (const s0 of deGptSeeds) {
     for (const s1 of applyModalAndRelativeSimplify(s0, lang, mode, frozenTokens, rhythm)) {
       push(s1);
@@ -1395,7 +1466,7 @@ export function generateStructuralVariants(
     push(combined);
   }
 
-  return pool.slice(0, 22);
+  return pool.slice(0, 28);
 }
 
 // ---------------------------------------------------------------------------
@@ -1539,14 +1610,22 @@ function scoreSentenceCandidate(
     if (l1 >= 5 && l2 >= 5 && Math.abs(l1 - l2) >= 2) score += 10;
   }
 
-  // 6. De-GPT antithesis, "in which", anaphoric tricolon & uncontracted negation penalties
+  // 6. De-GPT antithesis, "in which", anaphoric tricolon, uncontracted negation & Copyleaks 10x-35x penalties
   if (lang === 'en') {
     if (/\b(?:in|under)\s+which\b/i.test(candRestored)) score -= 10;
-    if (/\b(?:not|n't)\b[^.;!?]{4,55},\s+(?:but|nor)\b/i.test(candRestored)) score -= 14;
+    if (/(?:\bnot\b|n't\b)[^.;!?]{4,60},\s+(?:but|nor)\b/i.test(candRestored)) score -= 20;
     if (/\bwhen [^,.;!?]+,\s+when [^,.;!?]+,\s+or when\b/i.test(candRestored)) score -= 14;
     if (/\b(?:should|must|can|will|is|are)\s+therefore\s+[a-z]+\b/i.test(candRestored)) score -= 12;
     if (mode !== 'academic' && /\b(?:should not|does not|do not|cannot|is not|are not|will not)\b/i.test(candRestored)) {
       score -= 6;
+    }
+    if (/\bwhose\s+[a-z]+\s+can\s+be\s+[a-z]+ed\s+(?:exclusively|strictly|solely)\b/i.test(candRestored)) score -= 16;
+    if (/\bare\s+permitted\s+to\b/i.test(candRestored)) score -= 12;
+    if (/\bindividuals\b/i.test(candRestored)) score -= 10;
+    if (/\b(?:allow|allows)\s+(?:individuals|people)\s+to\b/i.test(candRestored)) score -= 14;
+    if (/\bcan\s+(?:allow|encourage|create|contribute)\b/i.test(candRestored)) score -= 12;
+    if (/\b(?:collective well-being|resilient and open|confined by|in the hands of a few|difficult to achieve|exclude one another|alone (?:does not|doesn't) guarantee|become an excuse for|legitimacy depends on|get framed as|available to everyone|beyond local communities|exploitation of workers|dependence on a single supplier|serve the public interest while|should be justified by|preserve the conditions)\b/i.test(candRestored)) {
+      score -= 16;
     }
   }
 
@@ -1589,6 +1668,9 @@ function sculptParagraphRhythm(
     const a = sentences[i];
     const b = sentences[i + 1];
     if (coordStartRe.test(b) || a.endsWith('?') || a.endsWith('!') || b.endsWith('?') || b.endsWith('!')) continue;
+    const lastA = (a.match(/([a-zàèéìòù]+)[^a-zàèéìòù]*$/i) || [])[1]?.toLowerCase() || '';
+    const firstB = (b.match(/^[^a-zàèéìòù]*([a-zàèéìòù]+)/i) || [])[1]?.toLowerCase() || '';
+    if (lastA.length >= 5 && firstB.length >= 5 && lastA.slice(0, 5) === firstB.slice(0, 5)) continue;
     const la = lens[i];
     const lb = lens[i + 1];
     if (la < 6 || la > 15 || lb < 6 || lb > 15 || la + lb > 28) continue;

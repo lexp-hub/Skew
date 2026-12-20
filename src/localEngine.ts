@@ -1160,7 +1160,10 @@ function sculptCadenceAndBurstiness(
     while (i < splitPass.length) {
       const curr = splitPass[i];
       const next = splitPass[i + 1];
-      if (next && mergesInPara < 1 && !coordStartRe.test(next)) {
+      const lastA = (curr.match(/([a-zàèéìòù]+)[^a-zàèéìòù]*$/i) || [])[1]?.toLowerCase() || '';
+      const firstB = (next?.match(/^[^a-zàèéìòù]*([a-zàèéìòù]+)/i) || [])[1]?.toLowerCase() || '';
+      const hasSharedStem = lastA.length >= 5 && firstB.length >= 5 && lastA.slice(0, 5) === firstB.slice(0, 5);
+      if (next && mergesInPara < 1 && !coordStartRe.test(next) && !hasSharedStem) {
         const w1 = curr.split(/\s+/).filter(Boolean).length;
         const w2 = next.split(/\s+/).filter(Boolean).length;
         const needLong = ctx ? ctx.longCount <= ctx.shortCount : true;

@@ -304,6 +304,21 @@ export function detectHumanity(text: string): DetailedDetectorResult {
       sAiProb += 16;
       reasons.push("Anaphoric 'when ..., when ..., or when ...' tricolon");
     }
+    if (/\bcan\s+(?:allow|encourage|create|contribute)\b/i.test(s)) {
+      sAiProb += 10;
+      reasons.push("Hedged LLM modal ('can allow/encourage/create/contribute')");
+    }
+    if (
+      (sLower.match(/\bindividuals\b/g) || []).length >= 2 ||
+      /\b(?:allow|allows)\s+individuals\b/i.test(s)
+    ) {
+      sAiProb += 10;
+      reasons.push("Overuse of formal 'individuals'");
+    }
+    if (/\b(?:collective well-being|in the hands of a few|difficult to achieve|alone does not guarantee|resilient and open)\b/i.test(s)) {
+      sAiProb += 14;
+      reasons.push("High-frequency AI boilerplate phrase");
+    }
 
     // Check cliches inside this specific sentence
     for (const c of clichesDetected) {

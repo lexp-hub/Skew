@@ -1,0 +1,3 @@
+SKEW_DEV=1
+COPYLEAKS_EMAIL=you@example.com
+COPYLEAKS_API_KEY=your-copyleaks-api-key

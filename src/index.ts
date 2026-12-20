@@ -6,6 +6,8 @@
  */
 
 import { renderDashboardHTML, renderLandingHTML, renderPrivacyHTML } from './ui';
+import { renderDevDashboardHTML } from './devUi';
+import { scanWithCopyleaks } from './copyleaks';
 import { processHumanizeRequest, autoRefineHumanize } from './humanizer';
 import { analyzeTextMetrics } from './metrics';
 import { detectHumanity, detectHumanityHybrid } from './detector';
@@ -16,6 +18,9 @@ export interface Env {
   CLOUDFLARE_API_TOKEN?: string;
   CLOUDFLARE_MODEL?: string;
   HF_TOKEN?: string;
+  SKEW_DEV?: string;
+  COPYLEAKS_EMAIL?: string;
+  COPYLEAKS_API_KEY?: string;
 }
 
 export default {
@@ -66,6 +71,64 @@ export default {
           'Cache-Control': 'no-cache',
         },
       });
+    }
+
+    // 1.6 Dev-only Copyleaks Testing Lab (strictly disabled in production unless SKEW_DEV=1)
+    const isDevEnabled = env.SKEW_DEV === '1' || env.SKEW_DEV === 'true';
+    if (isDevEnabled) {
+      const hasServerCreds = Boolean(env.COPYLEAKS_EMAIL && env.COPYLEAKS_API_KEY);
+      if (url.pathname === '/dev' && request.method === 'GET') {
+        return new Response(renderDevDashboardHTML(hasServerCreds), {
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache',
+          },
+        });
+      }
+      if (url.pathname === '/api/dev/status' && request.method === 'GET') {
+        return new Response(
+          JSON.stringify({ dev: true, copyleaksConfigured: hasServerCreds }),
+          { headers: corsHeaders }
+        );
+      }
+      if (url.pathname === '/api/dev/copyleaks' && request.method === 'POST') {
+        try {
+          const body = (await request.json()) as any;
+          const text = (body?.text || '').trim();
+          if (!text) {
+            return new Response(
+              JSON.stringify({ error: 'Text cannot be empty' }),
+              { status: 400, headers: corsHeaders }
+            );
+          }
+          const email = (body?.email || env.COPYLEAKS_EMAIL || '').trim();
+          const apiKey = (body?.apiKey || env.COPYLEAKS_API_KEY || '').trim();
+          if (!email || !apiKey) {
+            return new Response(
+              JSON.stringify({
+                error: 'Missing Copyleaks API credentials. Set COPYLEAKS_EMAIL and COPYLEAKS_API_KEY in .dev.vars or pass them from /dev.',
+                configured: false,
+              }),
+              { status: 400, headers: corsHeaders }
+            );
+          }
+          const sensRaw = Number(body?.sensitivity);
+          const sensitivity: 1 | 2 | 3 = sensRaw === 1 || sensRaw === 3 ? sensRaw : 2;
+          const result = await scanWithCopyleaks({
+            text,
+            email,
+            apiKey,
+            sandbox: Boolean(body?.sandbox),
+            sensitivity,
+          });
+          return new Response(JSON.stringify({ success: true, result }), { headers: corsHeaders });
+        } catch (err: any) {
+          return new Response(
+            JSON.stringify({ error: err?.message || 'Copyleaks scan error' }),
+            { status: 502, headers: corsHeaders }
+          );
+        }
+      }
     }
 
     // 2. Humanize API Endpoint

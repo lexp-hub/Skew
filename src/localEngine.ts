@@ -8,6 +8,15 @@
  */
 
 import { detectHumanity } from './detector';
+import {
+  protectFrozenCollocations,
+  restoreFrozenCollocations,
+  applyContextualSynonyms,
+  optimizeParagraphBeam,
+  createDocRhythmState,
+  DocRhythmState,
+  V2Helpers
+} from './heuristicV2';
 
 export type HumanizeMode = 'natural' | 'casual' | 'academic' | 'editorial' | 'executive';
 export type AggressionLevel = 'light' | 'medium' | 'aggressive';
@@ -759,6 +768,7 @@ export interface DocumentContext {
   mediumCount: number;
   longCount: number;
   lastAsideParaIdx: number;
+  rhythm: DocRhythmState;
 }
 
 function createDocumentContext(): DocumentContext {
@@ -771,6 +781,7 @@ function createDocumentContext(): DocumentContext {
     mediumCount: 0,
     longCount: 0,
     lastAsideParaIdx: -10,
+    rhythm: createDocRhythmState(),
   };
 }
 
@@ -1347,7 +1358,7 @@ export function rewriteSyntacticPatterns(
         /(^|[.!?]\s+)Per\s+(\p{L}+(?:are|ere|ire)\b[^,.;!?]{3,65}?),\s+([^.;!?]{12,})\./gu,
         (full, lead, infPart, rest) => {
           if (aggression !== 'aggressive' && prng.next() < 0.15) return full;
-          const opener = pickFresh(ctx, 'per_inf_it', ['Quando si vuole', 'Se si punta a', 'Chi vuole'], prng);
+          const opener = pickFresh(ctx, 'per_inf_it', ['Quando si vuole', 'Se si punta a'], prng);
           return `${lead}${opener} ${infPart.trim()}, ${rest.trim()}.`;
         }
       );
@@ -1776,7 +1787,7 @@ const IT_SYNONYMS: Record<string, string[]> = {
   approccio: ['metodo', 'criterio', 'taglio'],
   strumento: ['mezzo', 'dispositivo', 'ausilio'],
   risultato: ['esito', 'effetto', 'traguardo'],
-  cambiamento: ['mutamento', 'passaggio', 'cambio'],
+  cambiamento: ['mutamento', 'passaggio'],
   settore: ['comparto', 'ambito', 'campo'],
   equilibrio: ['bilanciamento', 'rapporto'],
   riposo: ['sonno', 'ristoro'],
@@ -1820,8 +1831,7 @@ const IT_SYNONYMS: Record<string, string[]> = {
   organizzazioni: ['realtà', 'strutture', 'aziende'],
   risorse: ['dotazioni', 'capacità'],
   competenze: ['capacità', 'abilità', 'conoscenze'],
-  decisioni: ['scelte', 'mosse', 'determinazioni'],
-  informazioni: ['nozioni', 'indicazioni'],
+  decisioni: ['scelte', 'determinazioni'],
   difficoltà: ['complicazioni', 'problematiche'],
   tensioni: ['pressioni', 'frizioni'],
   fabbriche: ['aziende', 'industrie'],
@@ -1836,7 +1846,7 @@ const IT_SYNONYMS: Record<string, string[]> = {
   efficace: ['funzionale', 'utile', 'convincente'],
   semplice: ['lineare', 'elementare', 'accessibile'],
   rilevante: ['notevole', 'sensibile', 'importante'],
-  sostenibile: ['durevole', 'stabile', 'praticabile'],
+  sostenibile: ['durevole', 'stabile'],
   costante: ['regolare', 'stabile', 'permanente'],
   biologico: ['naturale', 'fisiologico'],
   regolari: ['costanti', 'stabili'],
@@ -1846,22 +1856,21 @@ const IT_SYNONYMS: Record<string, string[]> = {
   rilevanti: ['notevoli', 'sensibili', 'importanti'],
   semplici: ['lineari', 'elementari', 'accessibili'],
   affidabili: ['stabili', 'credibili', 'coerenti'],
-  diverse: ['varie', 'differenti'],
-  diversi: ['vari', 'parecchi', 'numerosi'],
+  diverse: ['differenti'],
+  diversi: ['parecchi', 'numerosi'],
   forti: ['intense', 'pesanti', 'acute'],
   preciso: ['specifico', 'definito'],
   precisa: ['specifica', 'definita'],
-  molte: ['parecchie', 'varie'],
-  molti: ['parecchi', 'vari'],
+  molte: ['parecchie', 'numerose'],
+  molti: ['parecchi', 'numerosi'],
   eventuali: ['possibili', 'potenziali'],
-  principali: ['maggiori'],
   // Invariant adverbs
   molto: ['davvero', 'parecchio', 'assai'],
   rapidamente: ['velocemente', 'in fretta', 'con rapidità'],
   velocemente: ['in fretta', 'rapidamente'],
   profondamente: ['a fondo', 'in profondità', 'radicalmente'],
   costantemente: ['di continuo', 'senza sosta', 'ogni giorno'],
-  spesso: ['di frequente', 'molte volte', 'non di rado'],
+  spesso: ['di frequente', 'non di rado'],
   inevitabilmente: ['per forza di cose', 'quasi sempre', 'di necessità'],
   esclusivamente: ['soltanto', 'unicamente', 'solo'],
   particolarmente: ['molto', 'davvero', 'parecchio'],
@@ -1882,7 +1891,7 @@ const IT_SYNONYMS: Record<string, string[]> = {
   ottimizzare: ['snellire', 'affinare', 'migliorare'],
   implementare: ['adottare', 'introdurre', 'applicare'],
   affrontare: ['gestire', 'superare', 'prendere di petto'],
-  mantenere: ['tenere', 'seguire'],
+  mantenere: ['conservare', 'preservare'],
   ottenere: ['ricavare', 'raggiungere', 'conseguire'],
   valutare: ['misurare', 'esaminare', 'pesare'],
   costruire: ['creare', 'mettere in piedi', 'realizzare'],
@@ -1900,11 +1909,9 @@ const IT_SYNONYMS: Record<string, string[]> = {
   controllare: ['verificare', 'monitorare'],
   consolidare: ['fissare', 'irrobustire'],
   rafforzare: ['potenziare', 'irrobustire'],
-  regolare: ['stabilizzare', 'equilibrare', 'gestire'],
   rigenerarsi: ['ricaricarsi', 'recuperare'],
   verificare: ['controllare', 'accertare'],
   gestire: ['coordinare', 'seguire'],
-  evitare: ['prevenire', 'scongiurare'],
   aumentare: ['accrescere', 'alzare'],
   spiegare: ['chiarire', 'illustrare'],
   scegliere: ['selezionare', 'preferire'],
@@ -1955,6 +1962,9 @@ const EN_SYNONYMS: Record<string, string[]> = {
   organizations: ['companies', 'institutions', 'firms'],
   company: ['firm', 'business', 'organization'],
   companies: ['firms', 'businesses', 'organizations'],
+  enterprises: ['firms', 'companies', 'businesses'],
+  colleague: ['teammate', 'coworker'],
+  improvements: ['upgrades', 'gains'],
   challenge: ['hurdle', 'obstacle', 'problem'],
   challenges: ['hurdles', 'obstacles', 'problems'],
   opportunity: ['opening', 'chance', 'prospect'],
@@ -1988,6 +1998,8 @@ const EN_SYNONYMS: Record<string, string[]> = {
   // Adjectives
   important: ['key', 'notable', 'major'],
   significant: ['meaningful', 'notable', 'clear'],
+  meaningful: ['real', 'concrete'],
+  established: ['mature', 'longstanding'],
   critical: ['vital', 'key', 'major'],
   essential: ['core', 'vital', 'crucial'],
   comprehensive: ['thorough', 'broad', 'complete'],
@@ -2034,6 +2046,7 @@ const EN_SYNONYMS: Record<string, string[]> = {
   reduces: ['cuts', 'trims', 'lowers'],
   reducing: ['cutting', 'trimming', 'lowering'],
   improve: ['boost', 'sharpen', 'upgrade'],
+  develop: ['build', 'sharpen'],
   improves: ['boosts', 'sharpens', 'upgrades'],
   improving: ['boosting', 'sharpening', 'upgrading'],
   deliver: ['produce', 'bring', 'yield'],
@@ -2519,8 +2532,8 @@ const ITALIAN_GENERAL_PHRASES: ReplacementRule[] = [
   {
     pattern: /(?<!\p{L})lavoro da remoto(?!\p{L})/giu,
     replacements: {
-      natural: ["lavoro a distanza", "smart working"],
-      casual: ["lavoro da casa", "smart working"],
+      natural: ["lavoro a distanza"],
+      casual: ["lavoro da casa", "lavoro a distanza"],
       academic: ["lavoro a distanza", "telelavoro"]
     }
   }
@@ -2762,6 +2775,15 @@ function rescueUntouchedSentences(
   return rescued.join(' ');
 }
 
+const V2_HELPERS: V2Helpers = {
+  splitIntoSentences,
+  canSafelySplitClause,
+  hasAdjacentDuplicate,
+  isItalianPhonotacticMatch,
+  fixGrammarAndArticles,
+  tokenDiffRatio,
+};
+
 function runSingleLocalPass(
   paragraph: string,
   lang: 'it' | 'en',
@@ -2773,8 +2795,11 @@ function runSingleLocalPass(
 ): string {
   const rules = lang === 'it' ? ORDERED_IT_RULES : ORDERED_EN_RULES;
 
+  // Step 0: Shield fixed collocations, quotes, code, URLs, and numbers/percentages
+  const { masked: shieldedParagraph, tokens: frozenTokens } = protectFrozenCollocations(paragraph, lang);
+
   // Step 1: Syntactic AI Pattern Deconstructor
-  let transformed = rewriteSyntacticPatterns(paragraph, lang, mode, prng, ctx, aggression);
+  let transformed = rewriteSyntacticPatterns(shieldedParagraph, lang, mode, prng, ctx, aggression);
 
   // Step 2: Execute Pattern & Cliché Transformations (ordered longest-first, picking fresh alternatives)
   for (const rule of rules) {
@@ -2796,37 +2821,62 @@ function runSingleLocalPass(
     });
   }
 
-  // Clean immediate rule-boundary punctuation collisions before sentence splitting
+  // Clean immediate rule-boundary punctuation collisions before sentence optimization
   transformed = transformed
     .replace(/:\s*,+/g, ': ')
     .replace(/;\s*,+/g, '; ')
     .replace(/,\s*,+/g, ', ')
     .replace(/\.\s*,+/g, '. ');
 
-  // Step 3: Sentence Segmentation & Cadence Sculpting (works on 10+ word texts to break symmetry)
-  const sentences = splitIntoSentences(transformed);
-  if (sentences.length === 0) return transformed;
+  const wordCount = paragraph.split(/\s+/).filter(Boolean).length;
+  let assembled = transformed;
 
-  const wordCount = transformed.split(/\s+/).filter(Boolean).length;
-  const burstySentences = (wordCount >= 10 && aggression !== 'light')
-    ? sculptCadenceAndBurstiness(sentences, lang, mode, aggression, prng, ctx, paraIdx)
-    : sentences;
+  if (aggression === 'light') {
+    assembled = applyContextualSynonyms(assembled, lang, 'light', Math.floor(prng.next() * 1e9), V2_HELPERS, ctx?.rhythm);
+    if (wordCount >= 4) {
+      assembled = diversifyRepeatedWords(assembled, lang, prng, ctx, 'light');
+    }
+  } else {
+    // Step 3: Heuristic v3 Sentence-Level Beam Optimizer + Cross-Paragraph Rhythm Sculptor
+    if (wordCount >= 5) {
+      assembled = optimizeParagraphBeam(
+        assembled,
+        frozenTokens,
+        lang,
+        aggression,
+        Math.floor(prng.next() * 1e9),
+        V2_HELPERS,
+        ctx?.rhythm
+      );
+    }
 
-  // Step 4: Reassemble, Diversify Vocabulary (document-wide) & Polish
-  let assembled = burstySentences.join(' ');
-  if (wordCount >= 4) {
-    assembled = diversifyRepeatedWords(assembled, lang, prng, ctx, aggression);
-  }
-  const minDiff = aggression === 'light' ? 0.02 : aggression === 'aggressive' ? 0.20 : 0.12;
-  if (wordCount >= 4 && tokenDiffRatio(paragraph, assembled) < minDiff) {
-    assembled = diversifyRepeatedWords(assembled, lang, prng, ctx, aggression, true);
-    if (tokenDiffRatio(paragraph, assembled) < minDiff) {
-      assembled = applyFallbackHumanVariation(assembled, lang, prng, ctx);
+    // Step 4: Cadence polish for any remaining long compound periods + contextual lexical diversity
+    const sentences = splitIntoSentences(assembled);
+    const burstySentences = wordCount >= 10
+      ? sculptCadenceAndBurstiness(sentences, lang, mode, aggression, prng, ctx, paraIdx)
+      : sentences;
+    assembled = burstySentences.join(' ');
+
+    if (wordCount >= 4) {
+      assembled = diversifyRepeatedWords(assembled, lang, prng, ctx, aggression);
+    }
+
+    const minDiff = aggression === 'aggressive' ? 0.20 : 0.12;
+    const restoredCheck = restoreFrozenCollocations(assembled, frozenTokens);
+    if (wordCount >= 4 && tokenDiffRatio(paragraph, restoredCheck) < minDiff) {
+      assembled = diversifyRepeatedWords(assembled, lang, prng, ctx, aggression, true);
+      if (tokenDiffRatio(paragraph, restoreFrozenCollocations(assembled, frozenTokens)) < minDiff) {
+        assembled = applyFallbackHumanVariation(assembled, lang, prng, ctx);
+      }
+    }
+
+    if (wordCount >= 5) {
+      assembled = rescueUntouchedSentences(shieldedParagraph, assembled, lang, mode, aggression, prng, ctx);
     }
   }
-  if (aggression !== 'light' && wordCount >= 5) {
-    assembled = rescueUntouchedSentences(paragraph, assembled, lang, mode, aggression, prng, ctx);
-  }
+
+  // Restore all shielded collocations, quotes, numbers, and entities before final grammar polish
+  assembled = restoreFrozenCollocations(assembled, frozenTokens);
   assembled = applyStyleFormulas(assembled, lang, mode);
 
   return assembled;
@@ -2929,8 +2979,8 @@ export function localPrecisionHumanize(
     : wordCount < 18
       ? 2
       : aggression === 'aggressive'
-        ? 4
-        : 3;
+        ? 3
+        : 2;
 
   let bestText = runDocumentPass(blocks, lang, mode, aggression, seed);
   if (numCandidates === 1) return bestText;

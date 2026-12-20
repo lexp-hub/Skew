@@ -12,6 +12,7 @@
 
 import { ALL_AUDIT_CLICHES } from './lexicon';
 import { computeMATTR, splitProtectedSentences } from './metrics';
+import { KOBAK_EN_WORDS, KOBAK_IT_WORDS } from './heuristicV2';
 
 export interface SentenceAnalysis {
   text: string;
@@ -245,6 +246,47 @@ export function detectHumanity(text: string): DetailedDetectorResult {
     } else if (sLength < 8 || sLength > 28) {
       sAiProb -= 15;
       reasons.push("Human-like sentence variation");
+    }
+
+    // Check repeated consecutive sentence starter
+    if (idx > 0 && sWords.length > 0) {
+      const prevStarter = (rawSentences[idx - 1].split(/\s+/)[0] || '').toLowerCase();
+      const curStarter = sWords[0].toLowerCase();
+      if (prevStarter && curStarter && prevStarter === curStarter && !/^(?:i|a|e|o)$/.test(curStarter)) {
+        sAiProb += 12;
+        reasons.push("Repeated consecutive sentence opening");
+      }
+    }
+
+    // Check heavy abstract nominalization opening or mid-sentence nominalization density (Reinhart et al. PNAS 2025)
+    if (
+      /^(?:La\s+(?:riduzione|gestione|mancanza|diffusione)|L'(?:adozione|implementazione|ottimizzazione|utilizzo|uso))\s+(?:di|del|della|dell'|dei|degli|delle)\b/i.test(s) ||
+      /^The\s+(?:adoption|reduction|implementation|management|optimization|utilization|lack)\s+of\b/i.test(s)
+    ) {
+      sAiProb += 12;
+      reasons.push("Abstract nominalization opening");
+    } else if (
+      /(?:per\s+la\s+riduzione|per\s+il\s+miglioramento|nella\s+gestione|per\s+l'ottimizzazione|per\s+l'adozione|for\s+the\s+(?:reduction|improvement|optimization|adoption|creation)\s+of|in\s+the\s+management\s+of)/i.test(s)
+    ) {
+      sAiProb += 10;
+      reasons.push("Dense mid-sentence nominalization");
+    }
+
+    // Check initial present-participial clause (2-5x LLM overuse, Reinhart et al. PNAS 2025)
+    if (
+      /^(?:By\s+)?(?:Using|Leveraging|Building on|Combining|Focusing on|Relying on|Working with)\s+[^,.;!?]{3,55},/i.test(s) ||
+      /^(?:Utilizzando|Usando|Sfruttando|Combinando|Lavorando con|Analizzando|Adottando|Implementando)\s+[^,.;!?]{3,55},/i.test(s)
+    ) {
+      sAiProb += 14;
+      reasons.push("Initial present-participial clause (PNAS 2025 LLM marker)");
+    }
+
+    // Check Kobak et al. (2025) excess-LLM vocabulary markers
+    const sTokens = sLower.match(/\p{L}+(?:-\p{L}+)?/gu) || [];
+    const kobakHits = Array.from(new Set(sTokens.filter(t => KOBAK_EN_WORDS.has(t) || KOBAK_IT_WORDS.has(t))));
+    if (kobakHits.length > 0) {
+      sAiProb += Math.min(24, kobakHits.length * 10);
+      reasons.push(`Excess LLM vocabulary (Kobak 2025): ${kobakHits.slice(0, 3).join(', ')}`);
     }
 
     // Check cliches inside this specific sentence

@@ -1284,7 +1284,7 @@ export const ENGLISH_AI_LEXICON: LexiconEntry[] = [
     explanation: "Replaces AI buzzword 'facilitating' (-ing)."
   },
   {
-    pattern: /(?<!\p{L})leverage(?!\p{L})/giu,
+    pattern: /(?<!-)(?<!\p{L})leverage(?!\p{L})(?!-)/giu,
     category: 'inflated_verb',
     alternatives: {
       natural: ["use", "tap into", "build on"],
@@ -1296,7 +1296,7 @@ export const ENGLISH_AI_LEXICON: LexiconEntry[] = [
     explanation: "Replaces corporate AI verb 'leverage' (base form)."
   },
   {
-    pattern: /(?<!\p{L})leverages(?!\p{L})/giu,
+    pattern: /(?<!-)(?<!\p{L})leverages(?!\p{L})(?!-)/giu,
     category: 'inflated_verb',
     alternatives: {
       natural: ["uses", "taps into", "builds on"],
@@ -1308,7 +1308,7 @@ export const ENGLISH_AI_LEXICON: LexiconEntry[] = [
     explanation: "Replaces 'leverages' (3sg)."
   },
   {
-    pattern: /(?<!\p{L})leveraged(?!\p{L})/giu,
+    pattern: /(?<!-)(?<!\p{L})leveraged(?!\p{L})(?!-)/giu,
     category: 'inflated_verb',
     alternatives: {
       natural: ["used", "tapped into", "built on"],

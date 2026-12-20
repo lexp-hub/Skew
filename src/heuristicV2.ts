@@ -21,6 +21,7 @@ export interface DocRhythmState {
   usedStancePivots: Set<string>;
   usedDictChoices: Map<string, string>;
   paraLens: number[];
+  shouldCount: number;
 }
 
 export function createDocRhythmState(): DocRhythmState {
@@ -29,6 +30,7 @@ export function createDocRhythmState(): DocRhythmState {
     usedStancePivots: new Set<string>(),
     usedDictChoices: new Map<string, string>(),
     paraLens: [],
+    shouldCount: 0,
   };
 }
 
@@ -93,7 +95,11 @@ const FROZEN_COLLOCATIONS_EN: string[] = [
   'supply chains', 'supply chain', 'public transport', 'mental health',
   'real estate', 'open source', 'data centers', 'data center',
   'time zones', 'time zone', 'pull requests', 'pull request',
-  'Cloudflare Workers', 'United States', 'European Union', 'New York'
+  'Cloudflare Workers', 'United States', 'European Union', 'New York',
+  'standard of living', 'purchasing power', 'trade unions', 'self-sufficiency',
+  'free market', 'private property', 'public interest', 'private initiative',
+  'individual initiative', 'economic power', 'economic freedom', 'individual liberty',
+  'voluntary cooperation', 'voluntary association'
 ].sort((a, b) => b.length - a.length);
 
 function escapeRegExp(s: string): string {
@@ -189,8 +195,12 @@ export function inferSimplePOS(
   }
 
   // English
+  const irregularParticiples = /^(?:understood|seen|known|taken|given|made|built|held|kept|left|found|shown|written|spoken|driven|drawn|grown|chosen|broken|bound|meant|put|set|cut|run|led|paid|said|told|sold|brought|thought|bought|caught|taught|fought|sought|sent|spent|lent|bent|dealt|felt|heard|met|read|won|lost|done|gone|begun|become|come|overcome|undergone|regarded|considered|permitted|treated|presented|confined|suppressed|concentrated|imposed|distributed|restricted|justified|connected|rooted|subordinated|exercised|accumulated)$/;
   if (/(?:ly)$/.test(w) && w.length > 4 && !/^(?:only|early|daily|weekly|likely|friendly|apply|rely|supply|reply)$/.test(w)) {
     return 'adv';
+  }
+  if (/^(?:and|or)$/.test(prev) && /^(?:from|to|by|in|with|on|against)$/.test(next)) {
+    return 'other';
   }
   if (/^(?:to|will|would|can|could|should|must|may|might|do|does|did|don't|doesn't|didn't)$/.test(prev)) {
     return 'verb';
@@ -205,7 +215,10 @@ export function inferSimplePOS(
   }
   if (/(?:tion|sion|ment|ness|ity|ship|ence|ance)$/.test(w)) return 'noun';
   if (/(?:able|ible|ous|ful|less|ive|ical|ary|ory)$/.test(w)) return 'adj';
-  if (/^(?:is|are|was|were|be|been|very|quite|more|most|less|too|become|becomes|became|remain|remains|stays?|looks?|feels?|seems?)$/.test(prev)) {
+  if (/^(?:is|are|was|were|be|been|get|gets|got|very|quite|more|most|less|too|become|becomes|became|remain|remains|stays?|looks?|feels?|seems?)$/.test(prev)) {
+    if (/^(?:is|are|was|were|be|been|get|gets|got|become|becomes|became)$/.test(prev) && (w.endsWith('ed') || irregularParticiples.test(w))) {
+      return 'other';
+    }
     return 'adj';
   }
   return 'other';
@@ -509,7 +522,7 @@ export function applyContextualSynonyms(
   const table = lang === 'it' ? CONTEXTUAL_IT_SYNONYMS : CONTEXTUAL_EN_SYNONYMS;
   const prng = new LocalPRNG(seed);
   const curatedProb = aggression === 'light' ? 0.35 : aggression === 'aggressive' ? 0.92 : 0.72;
-  const dictProb = aggression === 'light' ? 0.16 : aggression === 'aggressive' ? 0.58 : 0.38;
+  const dictProb = aggression === 'light' ? 0.08 : aggression === 'aggressive' ? 0.30 : 0.18;
 
   // Always purge statistically over-represented Kobak et al. (2025) LLM words first
   const kobakCleaned = purgeKobakLexicon(text, lang, seed + 11, helpers);
@@ -832,15 +845,26 @@ function applyColonOrPeriodSplit(
   const variants: string[] = [];
 
   // 1. Explanatory colon variant on causal/resultative connectors
-  const causalRe = lang === 'it'
-    ? /^([^.;!?]{22,}?)(?:,\s*|\s+)(perché|poiché|dato che|visto che|quindi|perciò)\s+([^.;!?]{14,})\.$/iu
-    : /^([^.;!?]{22,}?)(?:,\s*|\s+)(because|since|so|therefore)\s+([^.;!?]{14,})\.$/i;
-  const cm = sent.match(causalRe);
-  if (cm) {
-    const p1 = cm[1].replace(/[.,;:]+$/, '').trim();
-    const p2 = cm[3].trim();
-    if (p1.split(/\s+/).length >= 5 && p2.split(/\s+/).length >= 5) {
-      variants.push(`${p1}: ${lowFirst(p2)}.`);
+  const badColonTail = /\b(?:is|are|was|were|be|been|should|must|can|could|will|would|may|might|has|have|had|do|does|did|not)$/i;
+  if (lang === 'it') {
+    const cm = sent.match(/^([^.;!?]{22,}?)(?:,\s*|\s+)(perché|poiché|dato che|visto che|quindi|perciò)\s+([^.;!?]{14,})\.$/iu);
+    if (cm) {
+      const p1 = cm[1].replace(/[.,;:]+$/, '').trim();
+      const p2 = cm[3].trim();
+      if (p1.split(/\s+/).length >= 5 && p2.split(/\s+/).length >= 5) {
+        variants.push(`${p1}: ${lowFirst(p2)}.`);
+      }
+    }
+  } else {
+    const cmBecause = sent.match(/^([^.;!?]{22,}?)(?:,\s*|\s+)(because|since)\s+([^.;!?]{14,})\.$/i);
+    const cmSo = sent.match(/^([^.;!?]{22,}?)[,;]\s*(so|therefore)\s+([^.;!?]{14,})\.$/i);
+    const cm = cmBecause || cmSo;
+    if (cm) {
+      const p1 = cm[1].replace(/[.,;:]+$/, '').trim();
+      const p2 = cm[3].trim();
+      if (!badColonTail.test(p1) && p1.split(/\s+/).length >= 5 && p2.split(/\s+/).length >= 5) {
+        variants.push(`${p1}: ${lowFirst(p2)}.`);
+      }
     }
   }
 
@@ -1103,13 +1127,214 @@ function applyDenseClauseSplit(sent: string, lang: 'it' | 'en', helpers: V2Helpe
   return best ? [best.cand] : [];
 }
 
+// Op K: Invert ChatGPT negative-parallelism & antithesis templates into direct prose
+function applyAntithesisFlip(sent: string, lang: 'it' | 'en', mode: V2Mode): string[] {
+  const variants: string[] = [];
+
+  if (lang === 'it') {
+    const prob = sent.match(/^Il problema non è (?:tanto |necessariamente |sempre )?([^,.;!?]{5,65}?),\s+(?:ma|bensì) ([^.;!?]{6,})\.$/iu);
+    if (prob) variants.push(`Il vero nodo è ${prob[2].trim()}, non ${prob[1].trim()}.`);
+    const obj = sent.match(/^L'obiettivo non (?:è|dovrebbe essere) ([^,.;!?]{5,65}?),\s+(?:ma|bensì) ([^.;!?]{6,})\.$/iu);
+    if (obj) variants.push(`Lo scopo concreto è ${obj[2].trim()}, non ${obj[1].trim()}.`);
+    return variants;
+  }
+
+  // EN 1: "<X> should not be understood merely as <A>, nor should <Y> be regarded as <B>."
+  const m1 = sent.match(/^([^,.;!?]{2,50}?)\s+should (?:not|n't) be (?:understood|seen|viewed|treated|regarded) (?:merely|simply|only|just) as ([^,.;!?]{6,65}?),\s+nor should ([^,.;!?]{2,50}?) be (?:regarded|treated|seen|viewed) as ([^.;!?]{6,})\.$/i);
+  if (m1) {
+    const s1 = m1[1].trim();
+    const a = m1[2].trim();
+    const s2 = m1[3].trim();
+    const b = m1[4].trim();
+    if (mode === 'academic') {
+      variants.push(`${s1} goes beyond ${a}, and ${s2} is more than ${b}.`);
+    } else {
+      variants.push(`${s1} goes beyond ${a}. ${capFirst(s2)} isn't just ${b} either.`);
+    }
+  }
+
+  // EN 2: "The objective/goal/purpose should not be <A>, but <B>."
+  const m2 = sent.match(/^The (?:objective|goal|purpose|aim|point) (?:should not be|shouldn't be|is not|isn't) ([^,.;!?]{5,65}?),\s+but ((?:a|an|the|to|building|creating|expanding|ensuring|keeping)\b[^.;!?]{5,})\.$/i);
+  if (m2) {
+    variants.push(`The real goal is ${m2[2].trim()}, not ${m2[1].trim()}.`);
+    variants.push(`What matters is ${m2[2].trim()} rather than ${m2[1].trim()}.`);
+  }
+
+  // EN 3: "The problem is not necessarily/always <A>, but <B>."
+  const m3 = sent.match(/^The problem (?:is not|isn't) (?:necessarily |always |automatically )?([^,.;!?]{5,65}?),\s+but ([^.;!?]{6,})\.$/i);
+  if (m3) {
+    variants.push(`The real issue is ${m3[2].trim()}, rather than ${m3[1].trim()}.`);
+  }
+
+  // EN 4: "Neither <A> nor <B> should be treated/regarded as <C>."
+  const m4 = sent.match(/^Neither ([^,.;!?]{3,35}?) nor ([^,.;!?]{3,35}?) should be (?:treated|regarded|seen|viewed) as ([^.;!?]{3,40}?)\.$/i);
+  if (m4) {
+    variants.push(`Both ${m4[1].trim()} and ${m4[2].trim()} can fall short; neither is ${m4[3].trim()}.`);
+  }
+
+  // EN 5: "<Subj> should protect/defend/preserve/support <A>, not become <B>."
+  const m5 = sent.match(/^([A-Z§][^,.;!?]{4,45}?)\s+should (?:protect|defend|preserve|support) ([^,.;!?]{6,55}?),\s+not become ([^.;!?]{6,})\.$/i);
+  if (m5) {
+    variants.push(`Instead of becoming ${m5[3].trim()}, ${lowFirst(m5[1].trim())} needs to protect ${m5[2].trim()}.`);
+  }
+
+  // EN 6: "<Subj> requires/demands/needs <A>, not <B>."
+  const m6 = sent.match(/^([A-Z§][^,.;!?]{4,45}?)\s+(?:requires|demands|needs) ([a-z][^,.;!?]{3,35}?),\s+not ([a-z][^,.;!?]{3,35}?)\.$/i);
+  if (m6) {
+    variants.push(`${m6[1].trim()} calls for ${m6[2].trim()} rather than ${m6[3].trim()}.`);
+  }
+
+  // EN 7: ": not the <A>, but the <B>." (exact NP swap, no duplicated verb)
+  const m7 = sent.match(/^([^:.;!?]{8,}?):\s+not the ([^,.;!?]{5,45}?),\s+but the ([^.;!?]{6,})\.$/i);
+  if (m7) {
+    variants.push(`${m7[1].trim()}: the ${m7[3].trim()} rather than the ${m7[2].trim()}.`);
+  }
+
+  // EN 8: "<Subj> should/must (therefore) be more than a/an <N> in which/where <X>."
+  const m8 = sent.match(/^([A-Z§][^.;!?]{4,50}?)\s+(?:should|must)\s+(?:therefore\s+)?be more than (?:a|an) [^.;!?]{3,35}? (?:in which|where) ([^.;!?]{8,})\.$/i);
+  if (m8) {
+    variants.push(`${m8[1].trim()} has to go past a setup where ${m8[2].trim()}.`);
+  }
+
+  // EN 9: "It should be one in which/where <X>."
+  const m9 = sent.match(/^It should be one (?:in which|where) ([^.;!?]{10,})\.$/i);
+  if (m9) {
+    variants.push(`Instead, it needs to be a place where ${m9[1].trim()}.`);
+  }
+
+  // EN 10: "... is (therefore) not <A>, nor <B>. It is <C>." (handled if standalone or paired)
+  const m10 = sent.match(/^([^.;!?]{5,65}?)\s+is\s+(?:therefore\s+)?not\s+([^,.;!?]{5,50}?),\s+nor\s+([^.;!?]{5,65}?)\.$/i);
+  if (m10) {
+    variants.push(`${m10[1].trim()} is neither ${m10[2].trim()} nor ${m10[3].trim()}.`);
+  }
+
+  // EN 11: "Ultimately, the measure of <X> should not be <A>, nor <B>, but <C>."
+  const m11 = sent.match(/^(?:Ultimately,\s+|In the end,\s+)?the measure of ([^,.;!?]{3,35}?) (?:should not|shouldn't) be ([^,.;!?]{5,55}?),\s+nor ([^,.;!?]{5,55}?),\s+but ([^.;!?]{6,})\.$/i);
+  if (m11) {
+    variants.push(`In the end, judge ${m11[1].trim()} by ${m11[4].trim()}, not by ${m11[2].trim()} or ${m11[3].trim()}.`);
+  }
+
+  // EN 12: "... <X> should not become <A>, nor should <Y> ..." -> soften "and nor should" / "Nor should"
+  if (/^Nor should\s+/i.test(sent)) {
+    const body = sent.replace(/^Nor should\s+/i, '');
+    const bm = body.match(/^([^.;!?]{3,40}?)\s+(require|demand|mean|suppress|eliminate|replace|exclude|force|restrict)\s+([^.;!?]{4,})\.$/i);
+    if (bm) {
+      const aux = mode === 'academic' ? 'should not' : "shouldn't";
+      variants.push(`${capFirst(bm[1].trim())} ${aux} ${bm[2]} ${bm[3].trim()} either.`);
+    }
+  }
+
+  return variants;
+}
+
+// Op L: Simplify "in/under which", passive modals, wordy LLM frames, and vary repeated "should"
+function applyModalAndRelativeSimplify(
+  sent: string,
+  lang: 'it' | 'en',
+  mode: V2Mode,
+  frozenTokens: string[],
+  rhythm?: DocRhythmState
+): string[] {
+  if (lang !== 'en') return [];
+  const variants: string[] = [];
+  let cur = sent;
+  let changed = false;
+
+  const replaceAll = (re: RegExp, rep: string) => {
+    if (re.test(cur)) {
+      re.lastIndex = 0;
+      cur = cur.replace(re, rep);
+      changed = true;
+    }
+  };
+
+  replaceAll(
+    /\b(economy|system|society|market|world|environment|framework|setup|order|arrangement|conditions|relationships|institutions|cases|ways|situations|one)\s+(?:in|under)\s+which\b/gi,
+    '$1 where'
+  );
+  replaceAll(/,\s+and\s+in\s+which\b/gi, ', and where');
+  replaceAll(/\bwhose success can be measured (?:exclusively|strictly|solely|only) through\b/gi, 'measured only by');
+  replaceAll(/\bmust ultimately be considered in relation to\b/gi, mode === 'academic' ? 'has to be judged by' : 'comes down to');
+  replaceAll(/\bare permitted to (operate|work|function|exist|act)\b/gi, 'can $1');
+  replaceAll(/\bare (?:often|frequently) presented as\b/gi, 'often get framed as');
+  replaceAll(/\bneed not ([a-z]+)\b/gi, mode === 'academic' ? 'do not have to $1' : "don't have to $1");
+  replaceAll(/\bsimply because\b/gi, 'just because');
+
+  // Remove mid-verb "therefore" safely ("should therefore be" -> "should be" or "So ...")
+  if (/\b(should|must|can|will|is|are)\s+therefore\s+([a-z]+)\b/i.test(cur)) {
+    cur = cur.replace(/\b(should|must|can|will|is|are)\s+therefore\s+([a-z]+)\b/i, '$1 $2');
+    changed = true;
+  }
+
+  if (changed) variants.push(cur);
+
+  // Vary repeated positive "should" across the document (subject-number-verified)
+  const shouldPool = changed ? [cur, sent] : [sent];
+  if (rhythm && rhythm.shouldCount >= 2) {
+    for (const s0 of shouldPool) {
+      if (/\bshould\s+(?:not|n't)\b/i.test(s0) || /\bnor\s+should\b/i.test(s0)) continue;
+      const sm = s0.match(/^([^,.;!?]{3,55}?)\s+should\s+([a-z]{3,}\b.*)$/i);
+      if (!sm) continue;
+      const subjMasked = sm[1].trim();
+      const subjRestored = restoreFrozenCollocations(subjMasked, frozenTokens).toLowerCase();
+      const isPluralSubj = /^(?:markets|countries|public institutions|institutions|governments|societies|people|firms|companies|businesses|individuals|consumers|producers|workers|teams|leaders|cooperatives|associations|unions|these|those|they|we|both|many|most)\b/i.test(subjRestored)
+        || /\band\b/.test(subjRestored);
+      const isSingSubj = /^(?:a |an |the |this |that |its |their |our |economic |individual |private |public |local |every |each )/i.test(subjRestored) && !isPluralSubj;
+      if (isPluralSubj) {
+        variants.push(`${subjMasked} need to ${sm[2]}`);
+        break;
+      } else if (isSingSubj) {
+        variants.push(`${subjMasked} needs to ${sm[2]}`);
+        break;
+      }
+    }
+  }
+
+  return variants;
+}
+
+// Op M: Break anaphoric "when A, when B, or when C" tricolons + natural EN contractions (non-academic)
+function applyTricolonAndContractions(sent: string, lang: 'it' | 'en', mode: V2Mode): string[] {
+  if (lang !== 'en') return [];
+  const variants: string[] = [];
+
+  const tm = sent.match(/^(.*?\b)when ([^,.;!?]{8,65}?),\s+when ([^,.;!?]{8,65}?),\s+or when ([^,.;!?]{8,80}?)\.$/i);
+  if (tm) {
+    variants.push(`${tm[1]}when ${tm[2].trim()} or ${tm[3].trim()}, or if ${tm[4].trim()}.`);
+    variants.push(`${tm[1]}when ${tm[2].trim()} or ${tm[3].trim()}. It also breaks down if ${tm[4].trim()}.`);
+  }
+
+  if (mode !== 'academic') {
+    const contract = (s: string) =>
+      s
+        .replace(/\b([Ss])hould not\b/g, '$1houldn\'t')
+        .replace(/\b([Dd])oes not\b/g, '$1oesn\'t')
+        .replace(/\b([Dd])o not\b/g, '$1on\'t')
+        .replace(/\b([Cc])annot\b/g, '$1an\'t')
+        .replace(/\b([Ii])s not\b/g, '$1sn\'t')
+        .replace(/\b([Aa])re not\b/g, '$1ren\'t')
+        .replace(/\b([Ww])ill not\b/g, '$1on\'t');
+    const c = contract(sent);
+    if (c !== sent) variants.push(c);
+    // Also contract any tricolon variants just created
+    for (const v of [...variants]) {
+      const cv = contract(v);
+      if (cv !== v) variants.push(cv);
+    }
+  }
+
+  return variants;
+}
+
 export function generateStructuralVariants(
   sent: string,
   lang: 'it' | 'en',
   aggression: V2Aggression,
   seed: number,
   helpers: V2Helpers,
-  rhythm?: DocRhythmState
+  rhythm?: DocRhythmState,
+  mode: V2Mode = 'natural',
+  frozenTokens: string[] = []
 ): string[] {
   const seen = new Set<string>([sent]);
   const pool: string[] = [];
@@ -1123,6 +1348,21 @@ export function generateStructuralVariants(
       pool.push(cleaned);
     }
   };
+
+  // Op K–M: De-GPT antithesis, modal/relative ("in which"), tricolon & contraction operators
+  for (const v of applyAntithesisFlip(sent, lang, mode)) push(v);
+  for (const v of applyModalAndRelativeSimplify(sent, lang, mode, frozenTokens, rhythm)) push(v);
+  for (const v of applyTricolonAndContractions(sent, lang, mode)) push(v);
+
+  // Compose K + L + M together so multi-pattern GPT sentences get cleaned cleanly in one pass
+  const deGptSeeds = [...pool.slice(0, 6)];
+  for (const s0 of deGptSeeds) {
+    for (const s1 of applyModalAndRelativeSimplify(s0, lang, mode, frozenTokens, rhythm)) {
+      push(s1);
+      for (const s2 of applyTricolonAndContractions(s1, lang, mode)) push(s2);
+    }
+    for (const s2 of applyTricolonAndContractions(s0, lang, mode)) push(s2);
+  }
 
   // Op A–E + G–J structural operators (PNAS 2025 + Kobak et al. 2025 + Biber)
   for (const v of applyParticipialElimination(sent, lang)) push(v);
@@ -1155,7 +1395,7 @@ export function generateStructuralVariants(
     push(combined);
   }
 
-  return pool.slice(0, 14);
+  return pool.slice(0, 22);
 }
 
 // ---------------------------------------------------------------------------
@@ -1234,7 +1474,8 @@ function scoreSentenceCandidate(
   prevRestored: string,
   lang: 'it' | 'en',
   aggression: V2Aggression,
-  helpers: V2Helpers
+  helpers: V2Helpers,
+  mode: V2Mode = 'natural'
 ): number {
   const lower = candRestored.toLowerCase();
   let score = 100;
@@ -1298,7 +1539,18 @@ function scoreSentenceCandidate(
     if (l1 >= 5 && l2 >= 5 && Math.abs(l1 - l2) >= 2) score += 10;
   }
 
-  // 6. Meaningful change reward (penalize leaving sentences untouched on medium/aggressive)
+  // 6. De-GPT antithesis, "in which", anaphoric tricolon & uncontracted negation penalties
+  if (lang === 'en') {
+    if (/\b(?:in|under)\s+which\b/i.test(candRestored)) score -= 10;
+    if (/\b(?:not|n't)\b[^.;!?]{4,55},\s+(?:but|nor)\b/i.test(candRestored)) score -= 14;
+    if (/\bwhen [^,.;!?]+,\s+when [^,.;!?]+,\s+or when\b/i.test(candRestored)) score -= 14;
+    if (/\b(?:should|must|can|will|is|are)\s+therefore\s+[a-z]+\b/i.test(candRestored)) score -= 12;
+    if (mode !== 'academic' && /\b(?:should not|does not|do not|cannot|is not|are not|will not)\b/i.test(candRestored)) {
+      score -= 6;
+    }
+  }
+
+  // 7. Meaningful change reward (penalize leaving sentences untouched on medium/aggressive)
   const diff = helpers.tokenDiffRatio(origRestored, candRestored);
   if (diff === 0 && aggression !== 'light') {
     score -= 22;
@@ -1331,7 +1583,7 @@ function sculptParagraphRhythm(
   // Try merging the shortest/flattest adjacent pair of medium sentences (6-14w each)
   let best = sentences;
   let bestStd = currentStd;
-  const coordStartRe = /^(?:Ma|E|Però|But|Yet|And)\s+/i;
+  const coordStartRe = /^(?:Ma|E|Però|Né|O|Oppure|But|Yet|And|Nor|Or|Neither|Either|So|Still|However)\b/i;
 
   for (let i = 0; i < sentences.length - 1; i++) {
     const a = sentences[i];
@@ -1363,12 +1615,22 @@ export function optimizeParagraphBeam(
   aggression: V2Aggression,
   seed: number,
   helpers: V2Helpers,
-  rhythm?: DocRhythmState
+  rhythm?: DocRhythmState,
+  mode: V2Mode = 'natural'
 ): string {
   if (aggression === 'light') return maskedParagraph;
 
-  const sentences = helpers.splitIntoSentences(maskedParagraph);
-  if (sentences.length === 0) return maskedParagraph;
+  // Paragraph-level de-GPT merge: "The purpose is not to <X>. It is to <Y>." -> "The point is to <Y>, not to <X>."
+  let preMerged = maskedParagraph;
+  if (lang === 'en') {
+    preMerged = preMerged.replace(
+      /\bThe (?:purpose|goal|aim) (?:is not|isn't) to ([^.;!?]{4,65}?)\.\s+It is to ([^.;!?]{4,75}?)\./gi,
+      (_m, x, y) => `The point is to ${y.trim()}, not to ${x.trim()}.`
+    );
+  }
+
+  const sentences = helpers.splitIntoSentences(preMerged);
+  if (sentences.length === 0) return preMerged;
 
   const outSentences: string[] = [];
   let prevRestored = rhythm && rhythm.prevParaLastLen > 0
@@ -1386,16 +1648,16 @@ export function optimizeParagraphBeam(
       continue;
     }
 
-    const variants = generateStructuralVariants(origMasked, lang, aggression, seed + i * 131, helpers, rhythm);
+    const variants = generateStructuralVariants(origMasked, lang, aggression, seed + i * 131, helpers, rhythm, mode, frozenTokens);
     let bestMasked = origMasked;
-    let bestScore = scoreSentenceCandidate(origRestored, origRestored, prevRestored, lang, aggression, helpers);
+    let bestScore = scoreSentenceCandidate(origRestored, origRestored, prevRestored, lang, aggression, helpers, mode);
 
     for (const candMasked of variants) {
       const candRestored = restoreFrozenCollocations(candMasked, frozenTokens);
       if (!passesGrammarAndFidelity(origMasked, candMasked, origRestored, candRestored, lang)) {
         continue;
       }
-      const sc = scoreSentenceCandidate(origRestored, candRestored, prevRestored, lang, aggression, helpers);
+      const sc = scoreSentenceCandidate(origRestored, candRestored, prevRestored, lang, aggression, helpers, mode);
       if (sc > bestScore) {
         bestScore = sc;
         bestMasked = candMasked;
@@ -1404,6 +1666,10 @@ export function optimizeParagraphBeam(
 
     outSentences.push(bestMasked);
     const chosenRestored = restoreFrozenCollocations(bestMasked, frozenTokens);
+    const shouldMatches = chosenRestored.match(/\bshould\b(?!\s+(?:not|n't)\b)/gi);
+    if (rhythm && shouldMatches) {
+      rhythm.shouldCount += shouldMatches.length;
+    }
     const chosenParts = helpers.splitIntoSentences(chosenRestored);
     prevRestored = chosenParts[chosenParts.length - 1] || chosenRestored;
   }

@@ -557,12 +557,12 @@ const ENGLISH_RULES: ReplacementRule[] = [
       executive: ["In summary, ", "In short, "]
     }
   },
-  {
+    {
     pattern: /(?<!\p{L})Ultimately(?:,\s*|\s+)(?!\p{L})/giu,
     replacements: {
       natural: ["In the end, ", "When all is said and done, ", "At its core, "],
       casual: ["At the end of the day, ", "Plain and simple, "],
-      academic: ["In the final analysis, "],
+      academic: ["In the end, ", "Taken together, "],
       editorial: ["At the end of the day, ", "In truth, "],
       executive: ["In the end, ", "Ultimately, "]
     }
@@ -981,6 +981,26 @@ function canSafelySplitClause(p1: string, p2: string, conj: string, lang: 'it' |
     }
   }
 
+  // Protect negative-contrast ", but / , yet / , ma / , però" splits that leave a verbless fragment
+  if (lang === 'en' && (conj === 'but' || conj === 'yet')) {
+    const hasNegContrast = /\b(?:not|n't|never|nor|neither|rather|merely|simply|only)\b/i.test(p1Lower);
+    const hasFiniteVerb = w2.slice(0, 6).some(tok =>
+      /^(?:is|are|was|were|has|have|had|can|could|will|would|should|must|may|might|do|does|did|becomes?|remains?|makes?|lets?|allows?|needs?|requires?|depends?|offers?|creates?|helps?|works?|runs?|keeps?|gives?|takes?|shows?|means?|deserves?|exists?|lacks?)$/i.test(tok.replace(/[^a-z]/gi, ''))
+    );
+    const p2StartsRelNP = /^(?:the|a|an)\b/i.test(p2) && (!hasFiniteVerb || /\b(?:in which|that|which)\b/i.test(w2.slice(1, 6).join(' ')));
+    if ((hasNegContrast && !hasFiniteVerb) || p2StartsRelNP) {
+      return false;
+    }
+  }
+  if (lang === 'it' && (conj === 'ma' || conj === 'però')) {
+    if (/\bnon\b/i.test(p1Lower)) {
+      const hasItVerb = w2.slice(0, 6).some(tok =>
+        /^(?:è|sono|era|erano|ha|hanno|può|possono|deve|devono|vuole|vogliono|fa|fanno|diventa|resta|offre|crea|aiuta|permette|consente|richiede|esige|mantiene|garantisce|\p{L}+(?:ava|eva|iva|ano|ono|ino|erà|irà|erebbe|irebbe))$/iu.test(tok.replace(/[^\p{L}]/gu, ''))
+      );
+      if (!hasItVerb) return false;
+    }
+  }
+
   // Oxford / list comma guard: if conj is "e"/"and", reject if p1 has a comma with a short trailing list item (<= 5 words)
   if ((conj === 'e' || conj === 'and') && p1.includes(',')) {
     const afterLastComma = p1.slice(p1.lastIndexOf(',') + 1).trim();
@@ -1135,7 +1155,7 @@ function sculptCadenceAndBurstiness(
       ? /^(?:Inoltre|Tuttavia|Però|Quindi|Così|Ma|Eppure|Infatti|In |Allo |Al |Per questo|D'altro)/i
       : /^(?:However|Still|Yet|So|Also|Meanwhile|Therefore|In short|By contrast|Even so|On top)/i;
 
-    const coordStartRe = /^(?:Ma|E|Però|But|Yet|And)\s+/i;
+    const coordStartRe = /^(?:Ma|E|Però|Né|O|Oppure|But|Yet|And|Nor|Or|Neither|Either|So|Still|However)\b/i;
 
     while (i < splitPass.length) {
       const curr = splitPass[i];
@@ -1969,15 +1989,11 @@ const EN_SYNONYMS: Record<string, string[]> = {
   challenges: ['hurdles', 'obstacles', 'problems'],
   opportunity: ['opening', 'chance', 'prospect'],
   opportunities: ['openings', 'chances', 'prospects'],
-  benefit: ['gain', 'upside', 'advantage'],
-  benefits: ['gains', 'upsides', 'advantages'],
   capability: ['skill', 'strength', 'capacity'],
   capabilities: ['skills', 'strengths', 'capacities'],
-  initiative: ['effort', 'project', 'program'],
   initiatives: ['efforts', 'projects', 'programs'],
   operation: ['activity', 'workflow', 'task'],
   operations: ['activities', 'workflows', 'daily work'],
-  standard: ['rule', 'benchmark', 'baseline'],
   standards: ['rules', 'benchmarks', 'baselines'],
   strategy: ['plan', 'playbook', 'tactic'],
   strategies: ['plans', 'playbooks', 'tactics'],
@@ -2001,7 +2017,7 @@ const EN_SYNONYMS: Record<string, string[]> = {
   meaningful: ['real', 'concrete'],
   established: ['mature', 'longstanding'],
   critical: ['vital', 'key', 'major'],
-  essential: ['core', 'vital', 'crucial'],
+  essential: ['core', 'vital', 'basic'],
   comprehensive: ['thorough', 'broad', 'complete'],
   robust: ['solid', 'sturdy', 'dependable'],
   effective: ['practical', 'solid', 'working'],
@@ -2031,7 +2047,6 @@ const EN_SYNONYMS: Record<string, string[]> = {
   solely: ['only', 'just', 'strictly'],
   primarily: ['mainly', 'mostly', 'chiefly'],
   typically: ['usually', 'normally', 'as a rule'],
-  ultimately: ['in the end', 'finally', 'after all'],
   necessarily: ['automatically', 'always'],
   actually: ['in reality', 'really'],
   especially: ['particularly', 'above all'],
@@ -2046,7 +2061,6 @@ const EN_SYNONYMS: Record<string, string[]> = {
   reduces: ['cuts', 'trims', 'lowers'],
   reducing: ['cutting', 'trimming', 'lowering'],
   improve: ['boost', 'sharpen', 'upgrade'],
-  develop: ['build', 'sharpen'],
   improves: ['boosts', 'sharpens', 'upgrades'],
   improving: ['boosting', 'sharpening', 'upgrading'],
   deliver: ['produce', 'bring', 'yield'],
@@ -2648,23 +2662,23 @@ function applyFallbackHumanVariation(
         [/(?<!\p{L})perché(?!\p{L})/giu, ['dato che', 'visto che']],
         [/(?<!\p{L})quindi(?!\p{L})/giu, ['perciò', 'così']],
         [/(?<!\p{L})tuttavia(?!\p{L})/giu, ['però', 'eppure']],
-        [/(?<!\p{L})spesso(?!\p{L})/giu, ['di frequente', 'molte volte']],
+        [/(?<!\p{L})spesso(?!\p{L})/giu, ['di frequente', 'non di rado']],
         [/(?<!\p{L})solo(?!\p{L})/giu, ['giusto', 'soltanto']],
         [/(?<!\p{L})oggi(?!\p{L})/giu, ['adesso', 'di questi tempi']],
         [/(?<!\p{L})importante(?!\p{L})/giu, ['centrale', 'rilevante']],
         [/(?<!\p{L})semplice(?!\p{L})/giu, ['lineare', 'chiaro']],
         [/(?<!\p{L})piccoli(?!\p{L})/giu, ['brevi', 'corti']],
         [/(?<!\p{L})piccolo(?!\p{L})/giu, ['breve', 'corto']],
-        [/(?<!\p{L})molte(?!\p{L})/giu, ['diverse', 'parecchie']],
-        [/(?<!\p{L})molti(?!\p{L})/giu, ['diversi', 'parecchi']],
-        [/(?<!\p{L})diverse(?!\p{L})/giu, ['varie', 'differenti']],
-        [/(?<!\p{L})diversi(?!\p{L})/giu, ['vari', 'parecchi']],
+        [/(?<!\p{L})molte(?!\p{L})/giu, ['numerose', 'parecchie']],
+        [/(?<!\p{L})molti(?!\p{L})/giu, ['numerosi', 'parecchi']],
+        [/(?<!\p{L})diverse(?!\p{L})/giu, ['differenti']],
+        [/(?<!\p{L})diversi(?!\p{L})/giu, ['parecchi', 'numerosi']],
         [/(?<!\p{L})velocemente(?!\p{L})/giu, ['in fretta', 'rapidamente']],
       ]
     : [
         [/(?<!\p{L})very(?!\p{L})/giu, ['quite', 'pretty']],
-        [/(?<!\p{L})because(?!\p{L})/giu, ['since', 'as']],
-        [/(?<!\p{L})therefore(?!\p{L})/giu, ['so', 'for that reason']],
+        [/(?<!\b(?:simply|just|only|merely|not)\s+)(?<!\p{L})because(?!\p{L})/giu, ['since', 'as']],
+        [/(?:^|(?<=[.;,]\s+))therefore(?=[,\s])/giu, ['so', 'for that reason']],
         [/(?<!\p{L})however(?!\p{L})/giu, ['though', 'still']],
         [/(?<!\p{L})often(?!\p{L})/giu, ['usually', 'frequently']],
         [/(?<!\p{L})only(?!\p{L})/giu, ['just']],
@@ -2846,7 +2860,8 @@ function runSingleLocalPass(
         aggression,
         Math.floor(prng.next() * 1e9),
         V2_HELPERS,
-        ctx?.rhythm
+        ctx?.rhythm,
+        mode
       );
     }
 

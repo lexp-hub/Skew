@@ -16,6 +16,8 @@ dist/
 
 # Raw downloaded dictionaries (rebuild via npm run build:dicts)
 data/dictionaries/*.dat
+data/dictionaries/en_50k.txt
+data/dictionaries/it_50k.txt
 
 # Logs & debug
 npm-debug.log*

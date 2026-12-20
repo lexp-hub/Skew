@@ -289,6 +289,22 @@ export function detectHumanity(text: string): DetailedDetectorResult {
       reasons.push(`Excess LLM vocabulary (Kobak 2025): ${kobakHits.slice(0, 3).join(', ')}`);
     }
 
+    // Check GPT negative-antithesis, "in/under which" relative clauses, and anaphoric tricolons
+    if (
+      /\b(?:not\b[^.;!?]{4,55},\s+(?:but|nor)\b|neither\b[^.;!?]{3,35}\bnor\b|non\s+è\s+[^.;!?]{4,55},\s+(?:ma|bensì)\b)/i.test(s)
+    ) {
+      sAiProb += 16;
+      reasons.push("GPT negative-parallelism antithesis pattern");
+    }
+    if (/\b(?:in|under)\s+which\b/i.test(s)) {
+      sAiProb += 10;
+      reasons.push("Formal 'in/under which' relative clause overuse");
+    }
+    if (/\bwhen [^,.;!?]+,\s+when [^,.;!?]+,\s+or when\b/i.test(s)) {
+      sAiProb += 16;
+      reasons.push("Anaphoric 'when ..., when ..., or when ...' tricolon");
+    }
+
     // Check cliches inside this specific sentence
     for (const c of clichesDetected) {
       if (sLower.includes(c)) {

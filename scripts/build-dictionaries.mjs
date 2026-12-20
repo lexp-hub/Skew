@@ -22,10 +22,22 @@ const SOURCES = [
   {
     name: 'th_it_IT_v2.dat',
     url: 'https://raw.githubusercontent.com/LibreOffice/dictionaries/master/it_IT/th_it_IT_v2.dat',
+    minBytes: 100_000,
   },
   {
     name: 'th_en_US_v2.dat',
     url: 'https://raw.githubusercontent.com/LibreOffice/dictionaries/master/en/th_en_US_v2.dat',
+    minBytes: 100_000,
+  },
+  {
+    name: 'en_50k.txt',
+    url: 'https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_50k.txt',
+    minBytes: 100_000,
+  },
+  {
+    name: 'it_50k.txt',
+    url: 'https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/it/it_50k.txt',
+    minBytes: 100_000,
   },
 ];
 
@@ -102,7 +114,42 @@ const EN_BLOCKLIST = new Set([
   'clean', 'dirty', 'heavy', 'light', 'sharp', 'solid', 'smart', 'sweet', 'young', 'fresh',
   'apace', 'ofttimes', 'oftentimes', 'palliate', 'extenuate', 'punctilious', 'efficaciously',
   'alleviate', 'disguise', 'equivocate', 'nurture', 'foster', 'fostering', 'fosterage', 'rearing', 'rear',
+  'understood', 'implied', 'tacit', 'accumulate', 'cumulate', 'amass', 'hoard', 'conglomerate',
+  'existence', 'macrocosm', 'dependence', 'dependance', 'habituation', 'exploitation', 'using',
+  'prevent', 'veto', 'develop', 'construct', 'excessive', 'inordinate', 'attempt', 'endeavour',
+  'viable', 'practicable', 'benefit', 'upside', 'initiative', 'program', 'standard', 'benchmark',
+  'process', 'routine', 'crucial',
 ]);
+
+const BRITISH_EN_WORDS = new Set([
+  'endeavour', 'behaviour', 'colour', 'favour', 'labour', 'neighbour', 'honour', 'humour',
+  'organise', 'recognise', 'analyse', 'realise', 'emphasise', 'utilise', 'optimise', 'prioritise',
+  'dependance', 'defence', 'offence', 'licence', 'centre', 'theatre', 'programme', 'catalogue',
+]);
+
+function isBritishVariant(w, freqMap) {
+  if (BRITISH_EN_WORDS.has(w)) return true;
+  if (/ise$/.test(w) && freqMap && freqMap.has(w.slice(0, -3) + 'ize')) return true;
+  if (/isation$/.test(w) && freqMap && freqMap.has(w.slice(0, -7) + 'ization')) return true;
+  if (/our$/.test(w) && w.length > 4 && freqMap && freqMap.has(w.slice(0, -3) + 'or')) return true;
+  return false;
+}
+
+function loadFrequencyMap(filePath) {
+  const map = new Map();
+  if (!fs.existsSync(filePath)) return map;
+  const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+  let rank = 0;
+  for (const line of lines) {
+    if (!line) continue;
+    const sp = line.indexOf(' ');
+    const word = (sp > 0 ? line.slice(0, sp) : line).trim().toLowerCase();
+    if (!word || map.has(word)) continue;
+    rank++;
+    map.set(word, rank);
+  }
+  return map;
+}
 
 function isSpellingVariant(a, b) {
   if (a.length !== b.length) return false;
@@ -114,7 +161,7 @@ async function ensureSources() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   for (const src of SOURCES) {
     const dest = path.join(DATA_DIR, src.name);
-    if (!fs.existsSync(dest) || fs.statSync(dest).size < 100_000) {
+    if (!fs.existsSync(dest) || fs.statSync(dest).size < (src.minBytes || 100_000)) {
       console.log(`Downloading ${src.name}...`);
       const res = await fetch(src.url);
       if (!res.ok) throw new Error(`Failed to download ${src.url}: ${res.status}`);
@@ -134,7 +181,7 @@ function classifyItTag(tag) {
   return null;
 }
 
-function buildItalianDict(filePath) {
+function buildItalianDict(filePath, itFreq, maxRank = 28000) {
   const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
   // buckets: pos -> Map<headword, Set<synonym>>
   const buckets = {
@@ -234,6 +281,12 @@ function buildItalianDict(filePath) {
         const rev = map.get(cand);
         if (!rev || !rev.has(head)) continue; // strict reciprocal link required!
 
+        let candRank = 999999;
+        if (itFreq && itFreq.size > 0) {
+          candRank = itFreq.get(cand) ?? 999999;
+          if (candRank > maxRank) continue;
+        }
+
         // Avoid huge semantic mismatch via mutual-neighbor overlap check
         let mutual = 0;
         for (const s of syns) {
@@ -241,13 +294,13 @@ function buildItalianDict(filePath) {
         }
         // Require tight cluster membership (at least 2 shared synonyms) when clusters are non-trivial
         if (syns.size >= 3 && mutual < 2) continue;
-        // Prefer short, plain everyday synonyms (countering Latinate AI verbosity)
+        // Prefer modern everyday high-frequency words first, breaking ties by shorter length
         const lenDiff = head.length - cand.length;
-        const score = (mutual * 2.5) + Math.max(-4, Math.min(4, lenDiff * 0.6));
-        scored.push({ cand, score, mutual });
+        const score = (mutual * 1.5) - (candRank / 4000) + Math.max(-2, Math.min(2, lenDiff * 0.4));
+        scored.push({ cand, score, mutual, candRank });
       }
       if (scored.length === 0) continue;
-      scored.sort((a, b) => b.score - a.score || a.cand.length - b.cand.length);
+      scored.sort((a, b) => a.candRank - b.candRank || b.score - a.score || a.cand.length - b.cand.length);
       const top = scored.slice(0, 4).map(x => x.cand);
       out[pos][head] = top.join('|');
 
@@ -264,7 +317,7 @@ function buildItalianDict(filePath) {
   return out;
 }
 
-function buildEnglishDict(filePath) {
+function buildEnglishDict(filePath, enFreq, maxRank = 22000) {
   const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
   const buckets = {
     noun: new Map(),
@@ -303,6 +356,7 @@ function buildEnglishDict(filePath) {
         // Exclude ALL WordNet relational tags like "(generic term)", "(related term)", "(similar term)", "(antonym)"
         if (!syn || syn.includes('(') || syn.includes(')')) continue;
         if (!validEn.test(syn) || syn === rawHead || EN_BLOCKLIST.has(syn)) continue;
+        if (isBritishVariant(syn, enFreq)) continue;
         if (isSpellingVariant(rawHead, syn)) continue;
         localSenses[pos].syns.add(syn);
       }
@@ -329,6 +383,12 @@ function buildEnglishDict(filePath) {
         const rev = map.get(cand);
         if (!rev || !rev.has(head)) continue; // strict reciprocal link
 
+        let candRank = 999999;
+        if (enFreq && enFreq.size > 0) {
+          candRank = enFreq.get(cand) ?? 999999;
+          if (candRank > maxRank) continue;
+        }
+
         let mutual = 0;
         for (const s of syns) {
           if (rev.has(s)) mutual++;
@@ -337,13 +397,13 @@ function buildEnglishDict(filePath) {
         if (syns.size >= 3 && mutual < 2) continue;
         if (syns.size < 3 && mutual < 1) continue;
 
-        // Reward shorter, plainer everyday words (countering Kobak et al. Latinate LLM excess)
+        // Reward modern everyday high-frequency words first, breaking ties by shorter length
         const lenDiff = head.length - cand.length;
-        const score = (mutual * 2.5) + Math.max(-4, Math.min(5, lenDiff * 0.8));
-        scored.push({ cand, score });
+        const score = (mutual * 1.5) - (candRank / 3000) + Math.max(-2, Math.min(2, lenDiff * 0.5));
+        scored.push({ cand, score, candRank });
       }
       if (scored.length === 0) continue;
-      scored.sort((a, b) => b.score - a.score || a.cand.length - b.cand.length);
+      scored.sort((a, b) => a.candRank - b.candRank || b.score - a.score || a.cand.length - b.cand.length);
       out[pos][head] = scored.slice(0, 4).map(x => x.cand).join('|');
     }
   }
@@ -364,14 +424,17 @@ async function main() {
 
   const itPath = path.join(DATA_DIR, 'th_it_IT_v2.dat');
   const enPath = path.join(DATA_DIR, 'th_en_US_v2.dat');
+  const itFreq = loadFrequencyMap(path.join(DATA_DIR, 'it_50k.txt'));
+  const enFreq = loadFrequencyMap(path.join(DATA_DIR, 'en_50k.txt'));
+  console.log(`Loaded frequency lists: IT=${itFreq.size}, EN=${enFreq.size}`);
 
   console.log('Compiling Italian thesaurus...');
-  const itDict = buildItalianDict(itPath);
+  const itDict = buildItalianDict(itPath, itFreq, 28000);
   const itCounts = Object.fromEntries(Object.entries(itDict).map(([k, v]) => [k, Object.keys(v).length]));
   const itTotal = Object.values(itCounts).reduce((a, b) => a + b, 0);
 
   console.log('Compiling English thesaurus...');
-  const enDict = buildEnglishDict(enPath);
+  const enDict = buildEnglishDict(enPath, enFreq, 22000);
   const enCounts = Object.fromEntries(Object.entries(enDict).map(([k, v]) => [k, Object.keys(v).length]));
   const enTotal = Object.values(enCounts).reduce((a, b) => a + b, 0);
 

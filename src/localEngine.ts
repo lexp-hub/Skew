@@ -2013,7 +2013,6 @@ const EN_SYNONYMS: Record<string, string[]> = {
   boundaries: ['limits', 'walls', 'lines'],
   connection: ['rapport', 'contact', 'link'],
   talent: ['people', 'skilled staff'],
-  rules: ['patterns', 'heuristics', 'guidelines'],
   // Adjectives
   important: ['key', 'notable', 'major'],
   significant: ['meaningful', 'notable', 'clear'],

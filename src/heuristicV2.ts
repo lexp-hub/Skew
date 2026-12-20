@@ -1209,7 +1209,7 @@ function applyAntithesisFlip(sent: string, lang: 'it' | 'en', mode: V2Mode): str
   }
 
   // EN 11: "Ultimately, the measure of <X> should not be <A>, nor <B>, but <C>."
-  const m11 = sent.match(/^(?:Ultimately,\s+|In the end,\s+|At its core,\s+|At the end of the day,\s+|In truth,\s+|When all is said and done,\s+|Plain and simple,\s+)?the measure of ([^,.;!?]{3,35}?) (?:should not|shouldn't) be ([^,.;!?]{5,55}?),\s+nor ([^,.;!?]{5,55}?),\s+but ([^.;!?]{6,})\.$/i);
+  const m11 = sent.match(/^(?:Ultimately,\s+|In the end,\s+|Taken together,\s+|At its core,\s+|At the end of the day,\s+|In truth,\s+|When all is said and done,\s+|Plain and simple,\s+)?the measure of ([^,.;!?]{3,35}?) (?:should not|shouldn't) be ([^,.;!?]{5,55}?),\s+nor ([^,.;!?]{5,55}?),\s+but ([^.;!?]{6,})\.$/i);
   if (m11) {
     variants.push(`In the end, judge ${m11[1].trim()} by ${m11[4].trim()}, not by ${m11[2].trim()} or ${m11[3].trim()}.`);
   }
@@ -1268,6 +1268,8 @@ function applyModalAndRelativeSimplify(
   replaceAll(/\bmust ultimately be considered in relation to\b/gi, mode === 'academic' ? 'has to be judged by' : 'comes down to');
   replaceAll(/\bare permitted to (operate|work|function|exist|act)\b/gi, 'can $1');
   replaceAll(/\bare (?:often|frequently) presented as\b/gi, mode === 'academic' ? 'are often treated as' : 'often look like');
+  replaceAll(/\b(?:often|frequently)\s+get\s+framed\s+as\b/gi, mode === 'academic' ? 'are often treated as' : 'often look like');
+  replaceAll(/\bget\s+framed\s+as\b/gi, mode === 'academic' ? 'are treated as' : 'look like');
   replaceAll(/\bneed not ([a-z]+)\b/gi, mode === 'academic' ? 'do not have to $1' : "don't have to $1");
   replaceAll(/\bsimply because\b/gi, 'just because');
 
@@ -1311,7 +1313,7 @@ function applyModalAndRelativeSimplify(
   replaceAll(/\bexclude one another\b/gi, 'cancel each other out');
   replaceAll(/\bExcessive dependence on a single supplier\b/gi, 'Relying too much on one supplier');
   replaceAll(/\bdependence on a single supplier\b/gi, 'relying on one supplier');
-  replaceAll(/\bavailable to everyone else\b/gi, 'open to everyone else');
+  replaceAll(/\bavailable to everyone else\b/gi, 'within reach for everyone else');
   replaceAll(
     /\b(should not|shouldn't) become an excuse for\b/gi,
     mode === 'academic' ? 'should not be used to justify' : "shouldn't be used to justify"
@@ -1328,12 +1330,73 @@ function applyModalAndRelativeSimplify(
   replaceAll(/\bYet this ([a-z]+)\b/g, 'Still, that $1');
   replaceAll(/\b(?:genuine\s+)?ability to pursue their\b/gi, 'real room to chase their');
   replaceAll(/\bshould be justified by\b/gi, 'has to rest on');
-  replaceAll(/\bpreserve the conditions\b/gi, 'keep the basics in place');
+  replaceAll(/\bestablish and preserve the conditions\b/gi, 'set up and guard the basic terms');
+  replaceAll(/\bpreserve the conditions\b/gi, 'guard the basic terms');
   replaceAll(/\band open to correction\b/gi, 'and willing to fix mistakes');
   replaceAll(/\bresources according to their\b/gi, 'resources based on their');
   replaceAll(/\bwithin society,\s+and its\b/gi, 'inside society; its');
   replaceAll(/\blimiting the practical\b/gi, 'curbing the real-world');
   replaceAll(/\bremains possible and\b/gi, 'stays alive and');
+
+  // Middle-block de-hedging, de-nominalization & legalese breakers (v3.3)
+  replaceAll(/\bcan produce monopolies\b/gi, 'breeds monopolies');
+  replaceAll(/\bcan suppress (individual initiative|§\d+§)(?!\w)/gi, 'chokes off $1');
+  replaceAll(/\bcan concentrate authority and eliminate alternatives\b/gi, 'lock up power and crowd out alternatives');
+  replaceAll(/\bcan restrict freedom\b/gi, 'squeeze freedom');
+  replaceAll(/\b(?:can create|trigger) serious vulnerabilities\b/gi, 'leaves real weak spots');
+  replaceAll(/\bthe destruction of viable economic activities\b/gi, 'wiping out viable industries');
+  replaceAll(/\bthe destruction of\s+([a-z]+\s+[a-z]+)\b/gi, 'wiping out $1');
+  replaceAll(/\bthe abolition of (private initiative|§\d+§)(?!\w)/gi, 'scrapping $1');
+  replaceAll(/\bthe expansion of (opportunities|chances|openings) for\b/gi, 'widening $1 for');
+  replaceAll(/\b(?:require|demand) the elimination of\b/gi, 'mean wiping out');
+  replaceAll(/\bwithout requiring the complete subordination of\b/gi, 'without forcing them to give up');
+  replaceAll(/\bprovided that neither becomes a means of depriving others of their autonomy\b/gi, 'as long as neither turns into a way to strip others of their independence');
+  replaceAll(/\bprovided that\b/gi, 'as long as');
+  replaceAll(/\ba means of (depriving|limiting|restricting|controlling|reducing|creating|building)\b/gi, 'a way of $1');
+  replaceAll(/\bremain subject to scrutiny,\s+proportionality and revision\b/gi, 'stay open to review, stay proportionate and allow changes');
+  replaceAll(/\bremain subject to\b/gi, 'stay open to');
+  replaceAll(/\bevery aspect of\b/gi, 'every part of');
+  replaceAll(/\bretain the capacity to adapt\b/gi, 'keep room to adjust');
+  if (/^This (?:does not|doesn't) mean that every form of ([^.;!?]{4,65}?) is desirable\.$/i.test(cur)) {
+    cur = cur.replace(
+      /^This (?:does not|doesn't) mean that every form of ([^.;!?]{4,65}?) is desirable\.$/i,
+      'Not every kind of $1 makes sense, though.'
+    );
+    changed = true;
+  }
+  replaceAll(/\bNeither principle should become an absolute\b/gi, 'Neither side works as a rigid rule');
+  replaceAll(/\bimposed from above\b/gi, 'forced from the top down');
+  replaceAll(/\bbureaucratic control\b/gi, 'top-down red tape');
+  replaceAll(/\bcultivate their strengths\b/gi, 'build on what they do well');
+  replaceAll(/\bwith the rest of the world\b/gi, 'across borders');
+  replaceAll(/\bopposing principles\b/gi, 'rival ideas');
+  replaceAll(/\b(?:key|important) foundations of\b/gi, 'core building blocks of');
+  replaceAll(/\bthe existence of private ownership\b/gi, 'private ownership');
+  replaceAll(/\brather than the existence of (economic power|§\d+§)(?!\w)/gi, 'not simply having $1');
+  replaceAll(/\bis widely distributed\b/gi, 'gets spread around');
+  replaceAll(/\bconcentrated among a narrow group\b/gi, 'locked in a few hands');
+  replaceAll(/\bmay preserve formal freedom while (?:limiting|curbing)\b/gi, 'can keep freedom on paper while curbing');
+  replaceAll(/\boffers a different direction:/gi, 'points another way:');
+  if (/^The answer (?:cannot|can't) simply be to replace ([^.;!?]{4,45}?) with ([^.;!?]{4,45}?)\.$/i.test(cur)) {
+    cur = cur.replace(
+      /^The answer (?:cannot|can't) simply be to replace ([^.;!?]{4,45}?) with ([^.;!?]{4,45}?)\.$/i,
+      mode === 'academic'
+        ? 'Merely replacing $1 with $2 does not fix the underlying problem.'
+        : "Simply swapping $1 for $2 doesn't fix the underlying problem."
+    );
+    changed = true;
+  }
+  replaceAll(
+    /\b(?:are not|aren't) (?:necessarily|always|automatically) contradictory\b/gi,
+    mode === 'academic' ? 'do not have to clash' : "don't have to clash"
+  );
+  replaceAll(
+    /\bwhile remaining limited,\s+accountable and (?:open to correction|willing to fix mistakes)\b/gi,
+    ', staying limited, accountable and willing to fix mistakes'
+  );
+  replaceAll(/\bCooperation helps (?:people|individuals) and (?:enterprises|firms|businesses|companies) to share\b/gi, 'Working together, people and firms share');
+  replaceAll(/\bprevent economic relationships from becoming relationships of permanent dependence\b/gi, 'keep economic relationships from turning into permanent dependence');
+
   replaceAll(/\bindividuals\b/gi, 'people');
   replaceAll(/\bIndividuals\b/g, 'People');
 
@@ -1426,13 +1489,19 @@ export function generateStructuralVariants(
   for (const v of applyTricolonAndContractions(sent, lang, mode)) push(v);
 
   // Compose K + L + M together so multi-pattern GPT sentences get cleaned cleanly in one pass
-  const deGptSeeds = [...pool.slice(0, 10)];
+  const deGptSeeds = [...pool.slice(0, 12)];
   for (const s0 of deGptSeeds) {
     for (const s1 of applyModalAndRelativeSimplify(s0, lang, mode, frozenTokens, rhythm)) {
       push(s1);
       for (const s2 of applyTricolonAndContractions(s1, lang, mode)) push(s2);
     }
     for (const s2 of applyTricolonAndContractions(s0, lang, mode)) push(s2);
+  }
+  // Ensure every K+L result also gets a contracted sibling outside academic mode
+  if (mode !== 'academic') {
+    for (const s0 of [...pool]) {
+      for (const s2 of applyTricolonAndContractions(s0, lang, mode)) push(s2);
+    }
   }
 
   // Op A–E + G–J structural operators (PNAS 2025 + Kobak et al. 2025 + Biber)
@@ -1627,6 +1696,9 @@ function scoreSentenceCandidate(
     if (/\b(?:collective well-being|resilient and open|confined by|in the hands of a few|difficult to achieve|exclude one another|alone (?:does not|doesn't) guarantee|become an excuse for|legitimacy depends on|get framed as|available to everyone|beyond local communities|exploitation of workers|dependence on a single supplier|serve the public interest while|should be justified by|preserve the conditions)\b/i.test(candRestored)) {
       score -= 16;
     }
+    if (/\b(?:provided that|remain subject to|every aspect of|retain the capacity to|imposed from above|the elimination of|the abolition of|the destruction of|without requiring the complete|(?:aren't|are not) (?:necessarily|always|automatically) contradictory|can (?:produce|suppress|concentrate|restrict)|This (?:does not|doesn't) mean that every form of|offers a different direction|opposing principles|cultivate their strengths|serious vulnerabilities)\b/i.test(candRestored)) {
+      score -= 16;
+    }
   }
 
   // 7. Meaningful change reward (penalize leaving sentences untouched on medium/aggressive)
@@ -1706,7 +1778,7 @@ export function optimizeParagraphBeam(
   let preMerged = maskedParagraph;
   if (lang === 'en') {
     preMerged = preMerged.replace(
-      /\bThe (?:purpose|goal|aim) (?:is not|isn't) to ([^.;!?]{4,65}?)\.\s+It is to ([^.;!?]{4,75}?)\./gi,
+      /\bThe (?:purpose|goal|aim) (?:is not|isn't) to ([^.;!?]{4,95}?)(?:\.\s+It\s+is\s+to|[:;]\s+it(?:'s|\s+is)\s+to)\s+([^.;!?]{4,160}?)\./gi,
       (_m, x, y) => `The point is to ${y.trim()}, not to ${x.trim()}.`
     );
   }

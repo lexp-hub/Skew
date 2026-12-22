@@ -21,10 +21,17 @@ import {
 export type HumanizeMode = 'natural' | 'casual' | 'academic' | 'editorial' | 'executive';
 export type AggressionLevel = 'light' | 'medium' | 'aggressive';
 
+export interface ExperimentalOptions {
+  dropTransitions?: boolean;
+  injectPersonality?: boolean;
+  typoLevel?: 'off' | 'subtle' | 'bold';
+}
+
 export interface LocalEngineOptions {
   mode?: HumanizeMode;
   aggression?: AggressionLevel;
   seed?: number;
+  experimental?: ExperimentalOptions;
 }
 
 // ---------------------------------------------------------------------------
@@ -3042,6 +3049,141 @@ function scoreDocumentCandidate(original: string, candidate: string, aggression:
   return score;
 }
 
+function applyExperimentalHumanTexture(
+  text: string,
+  lang: 'it' | 'en',
+  _mode: HumanizeMode,
+  seed: number,
+  exp?: ExperimentalOptions
+): string {
+  if (!exp) return text;
+  const doDrop = Boolean(exp.dropTransitions);
+  const doVoice = Boolean(exp.injectPersonality);
+  const typoLevel = exp.typoLevel === 'subtle' || exp.typoLevel === 'bold' ? exp.typoLevel : 'off';
+  if (!doDrop && !doVoice && typoLevel === 'off') return text;
+
+  const prng = new SimplePRNG(seed ^ 0x5f3759df);
+  const blocks = text.split(/(\n\s*\n)/);
+  let inCodeFence = false;
+  let asidesAdded = 0;
+  const maxAsides = 2;
+  const wordTotal = text.split(/\s+/).filter(Boolean).length;
+  const maxTypos = typoLevel === 'off'
+    ? 0
+    : typoLevel === 'subtle'
+      ? Math.max(1, Math.floor(wordTotal / 250))
+      : Math.max(2, Math.round((wordTotal / 250) * 2.5));
+  let typosApplied = 0;
+
+  const dropRe = lang === 'it'
+    ? /^(?:Inoltre|In conclusione|In sintesi|Alla fine dei conti|In parallelo|Pertanto|Complessivamente|Allo stesso tempo|Tirando le somme|Allo stesso modo|Per di più|In aggiunta),\s+/iu
+    : /^(?:Furthermore|Moreover|In conclusion|In short|To wrap up|All told|All in all|Ultimately|At the same time|Alongside this|Beyond that|Overall|To summarize|What is more|What's more|On top of that|By the same token|Adding to this|Equally important|In addition to this),\s+/i;
+
+  const asides = lang === 'it'
+    ? [' (almeno sulla carta)', ' (in pratica)', ' (non sempre, però)', ' (se ci si pensa)']
+    : [' (at least in practice)', ' (on paper, anyway)', ' (more often than not)', ' (if we are honest)'];
+  const asideStarters = lang === 'it'
+    ? ['A ben vedere, ', 'Detto chiaro, ']
+    : ['Honestly, ', 'Put simply, '];
+
+  const typoPairs: Array<[RegExp, string]> = lang === 'it'
+    ? [
+        [/(?<!\p{L})perché(?!\p{L})/u, 'perchè'],
+        [/(?<!\p{L})poiché(?!\p{L})/u, 'poichè'],
+        [/(?<!\p{L})benché(?!\p{L})/u, 'benchè'],
+        [/(?<!\p{L})affinché(?!\p{L})/u, 'affinchè'],
+        [/(?<!\p{L})più(?!\p{L})/u, "piu'"],
+        [/(?<!\p{L})è(?!\p{L})/u, "e'"],
+      ]
+    : [
+        [/\bseparate\b/, 'seperate'],
+        [/\bdefinitely\b/, 'definitly'],
+        [/\boccurred\b/, 'occured'],
+        [/\breceive\b/, 'recieve'],
+        [/\buntil\b/, 'untill'],
+        [/\bindependent\b/, 'independant'],
+        [/\bgovernment\b/, 'goverment'],
+        [/\bnecessary\b/, 'neccessary'],
+        [/\bdifferent\b/, 'diffrent'],
+        [/\beffective\b/, 'efective'],
+        [/\bbusiness\b/, 'bussiness'],
+      ];
+
+  const proseBlocksIdx: number[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    if (/^\n\s*\n$/.test(b)) continue;
+    if (/^\s*```/.test(b)) { inCodeFence = !inCodeFence; continue; }
+    if (inCodeFence || /^\s*#{1,6}\s+/.test(b)) continue;
+    proseBlocksIdx.push(i);
+  }
+
+  for (let p = 0; p < proseBlocksIdx.length; p++) {
+    const bi = proseBlocksIdx[p];
+    let blk = blocks[bi];
+
+    if (doDrop && dropRe.test(blk)) {
+      const stripped = blk.replace(dropRe, '');
+      if (stripped.split(/\s+/).length >= 5) {
+        blk = stripped.charAt(0).toUpperCase() + stripped.slice(1);
+      }
+    }
+
+    if (doVoice && asidesAdded < maxAsides && proseBlocksIdx.length >= 1) {
+      const sents = splitIntoSentences(blk);
+      if (sents.length >= 2 || (proseBlocksIdx.length >= 2 && p >= 0 && (proseBlocksIdx.length < 3 || (p > 0 && p < proseBlocksIdx.length - 1)))) {
+        const targetIdx = sents.length >= 3 ? 1 : (sents.length === 2 ? 1 : 0);
+        const target = sents[targetIdx];
+        const tw = target ? target.split(/\s+/).filter(Boolean).length : 0;
+        if (target && tw >= 10 && tw <= 34 && !/[()]/.test(target) && !/["“”]/.test(target)) {
+          if (asidesAdded % 2 === 0) {
+            const aside = prng.pick(asides);
+            sents[targetIdx] = target.replace(/\.$/, `${aside}.`);
+          } else {
+            const starter = prng.pick(asideStarters);
+            const body = /^[A-Z]{2,}\b/.test(target) ? target : target.charAt(0).toLowerCase() + target.slice(1);
+            sents[targetIdx] = `${starter}${body}`;
+          }
+          blk = sents.join(' ');
+          asidesAdded++;
+        }
+      }
+    }
+
+    if (typosApplied < maxTypos) {
+      // Mask inline code & URLs before applying a realistic human slip
+      const shields: string[] = [];
+      let shielded = blk.replace(/(`[^`]+`|https?:\/\/\S+|"[^"]*")/g, (m) => {
+        const id = `§T${shields.length}§`;
+        shields.push(m);
+        return id;
+      });
+      for (const [re, rep] of typoPairs) {
+        if (typosApplied >= maxTypos) break;
+        if (re.test(shielded)) {
+          shielded = shielded.replace(re, rep);
+          typosApplied++;
+        }
+      }
+      if (typosApplied < maxTypos && typoLevel === 'bold') {
+        const droppedComma = shielded.replace(/^((?:Yet|Still|Today|Often|Oggi|Spesso|Però|Ma)\b),\s+/, '$1 ');
+        if (droppedComma !== shielded) {
+          shielded = droppedComma;
+          typosApplied++;
+        }
+      }
+      for (let sIdx = 0; sIdx < shields.length; sIdx++) {
+        shielded = shielded.replace(`§T${sIdx}§`, shields[sIdx]);
+      }
+      blk = shielded;
+    }
+
+    blocks[bi] = blk;
+  }
+
+  return blocks.join('');
+}
+
 export function localPrecisionHumanize(
   text: string,
   options: LocalEngineOptions = {}
@@ -3052,7 +3194,8 @@ export function localPrecisionHumanize(
   const {
     mode = 'natural',
     aggression = 'medium',
-    seed = 42
+    seed = 42,
+    experimental
   } = options;
 
   const lang = detectLanguage(input);
@@ -3069,16 +3212,20 @@ export function localPrecisionHumanize(
         : 2;
 
   let bestText = runDocumentPass(blocks, lang, mode, aggression, seed);
-  if (numCandidates === 1) return bestText;
-
-  let bestScore = scoreDocumentCandidate(input, bestText, aggression);
-  for (let c = 1; c < numCandidates; c++) {
-    const candidate = runDocumentPass(blocks, lang, mode, aggression, seed + c * 997);
-    const candidateScore = scoreDocumentCandidate(input, candidate, aggression);
-    if (candidateScore > bestScore) {
-      bestScore = candidateScore;
-      bestText = candidate;
+  if (numCandidates > 1) {
+    let bestScore = scoreDocumentCandidate(input, bestText, aggression);
+    for (let c = 1; c < numCandidates; c++) {
+      const candidate = runDocumentPass(blocks, lang, mode, aggression, seed + c * 997);
+      const candidateScore = scoreDocumentCandidate(input, candidate, aggression);
+      if (candidateScore > bestScore) {
+        bestScore = candidateScore;
+        bestText = candidate;
+      }
     }
+  }
+
+  if (experimental) {
+    bestText = applyExperimentalHumanTexture(bestText, lang, mode, seed, experimental);
   }
 
   return bestText;

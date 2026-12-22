@@ -272,6 +272,7 @@ export default {
               aggression: body?.aggression || 'medium',
               temperature: body?.temperature,
               seed: typeof body?.seed === 'number' ? body.seed + idx * 97 : undefined,
+              experimental: body?.experimental,
             };
 
             let humanizedText = '';

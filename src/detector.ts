@@ -289,12 +289,37 @@ export function detectHumanity(text: string): DetailedDetectorResult {
       reasons.push(`Excess LLM vocabulary (Kobak 2025): ${kobakHits.slice(0, 3).join(', ')}`);
     }
 
-    // Check GPT negative-antithesis, "in/under which" relative clauses, and anaphoric tricolons
+    // Check GPT negative-antithesis, "not this nor that", "in/under which" relative clauses, and anaphoric tricolons
     if (
-      /\b(?:not\b[^.;!?]{4,55},\s+(?:but|nor)\b|neither\b[^.;!?]{3,35}\bnor\b|non\s+è\s+[^.;!?]{4,55},\s+(?:ma|bensì)\b)/i.test(s)
+      /\b(?:not\b[^.;!?]{4,55},\s+(?:but|nor)\b|neither\b[^.;!?]{2,55}\bnor\b|non\s+è\s+[^.;!?]{4,55},\s+(?:ma|bensì)\b|\bné\b[^.;!?]{2,55}\bné\b)/i.test(s)
     ) {
       sAiProb += 16;
-      reasons.push("GPT negative-parallelism antithesis pattern");
+      reasons.push('GPT negative-parallelism / "not this nor that" antithesis');
+    }
+    if (
+      /(?:over the long term|in the long run|in the modern world|in today's world|in the digital age|in a meaningful way|in an effective manner|across the board|nel lungo periodo|nel mondo moderno|nel mondo di oggi|in modo efficace|in maniera significativa|nel contesto attuale)\.$/i.test(s)
+    ) {
+      sAiProb += 10;
+      reasons.push('Redundant AI closing tail');
+    }
+    if (idx >= 2) {
+      const getStems = (txt: string) => new Set(
+        (txt.toLowerCase().match(/\p{L}{6,}/gu) || []).map(w => w.slice(0, 5))
+      );
+      const st0 = getStems(rawSentences[idx - 2]);
+      const st1 = getStems(rawSentences[idx - 1]);
+      const st2 = getStems(s);
+      let sharedStem = '';
+      for (const st of st2) {
+        if (st0.has(st) && st1.has(st)) {
+          sharedStem = st;
+          break;
+        }
+      }
+      if (sharedStem) {
+        sAiProb += 12;
+        reasons.push(`Repeated concept stem across 3 consecutive sentences ("${sharedStem}...")`);
+      }
     }
     if (/\b(?:in|under)\s+which\b/i.test(s)) {
       sAiProb += 10;

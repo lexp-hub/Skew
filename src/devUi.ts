@@ -539,6 +539,25 @@ export function renderDevDashboardHTML(hasServerCreds: boolean): string {
     <button id="btnCsvToggle" type="button">CSV Batch</button>
   </section>
 
+  <section class="subbar" aria-label="Experimental human-texture controls" style="background: var(--surface);">
+    <span class="badge">EXPERIMENTAL LAB</span>
+    <label title="Strip remaining schematic intro/body/conclusion signposts">
+      <input id="expDropTransitions" type="checkbox" />
+      Drop Transitions
+    </label>
+    <label title="Add 1-2 restrained human stance asides or parentheticals">
+      <input id="expInjectPersonality" type="checkbox" />
+      Voice &amp; Asides
+    </label>
+    <label title="Opt-in realistic minor human slips (always off in production)">Human Slips
+      <select id="expTypoLevel">
+        <option value="off" selected>off (default)</option>
+        <option value="subtle">subtle (~1 / 250w)</option>
+        <option value="bold">bold (~2-3 / 250w)</option>
+      </select>
+    </label>
+  </section>
+
   <section id="configDrawer" class="drawer">
     <div>
       <strong>Official Copyleaks Writer Detector API v2</strong> —
@@ -935,7 +954,7 @@ export function renderDevDashboardHTML(hasServerCreds: boolean): string {
           const cl = typeof h.copyleaksAiPct === 'number' ? h.copyleaksAiPct.toFixed(1) + '% AI' : '—';
           return '<tr>' +
             '<td>' + escapeHtml(h.time) + '</td>' +
-            '<td>' + escapeHtml(h.provider + ' / ' + h.mode + ' / ' + h.aggression) + '</td>' +
+            '<td>' + escapeHtml(h.provider + ' / ' + h.mode + ' / ' + h.aggression + (h.expLabel ? ' [' + h.expLabel + ']' : '')) + '</td>' +
             '<td>' + (h.seed !== '' ? escapeHtml(h.seed) : 'rand') + '</td>' +
             '<td>' + escapeHtml(h.origHuman + '% → ' + h.outHuman + '%') + '</td>' +
             '<td>' + escapeHtml(h.origWords + ' → ' + h.outWords) + '</td>' +
@@ -985,6 +1004,13 @@ export function renderDevDashboardHTML(hasServerCreds: boolean): string {
             mode: cfg.mode,
             aggression: cfg.aggression,
             seed: cfg.seed === undefined ? '' : String(cfg.seed),
+            expLabel: cfg.experimental
+              ? [
+                  cfg.experimental.dropTransitions ? 'drop' : '',
+                  cfg.experimental.injectPersonality ? 'voice' : '',
+                  cfg.experimental.typoLevel && cfg.experimental.typoLevel !== 'off' ? 'slips:' + cfg.experimental.typoLevel : ''
+                ].filter(Boolean).join(',')
+              : '',
             origHuman: data.originalDetection ? data.originalDetection.humanScore : 0,
             outHuman: data.detection ? data.detection.humanScore : 0,
             origWords: wordCount(origText),
@@ -1166,6 +1192,9 @@ export function renderDevDashboardHTML(hasServerCreds: boolean): string {
       function buildHumanizePayload(text, overrideMode, overrideAgg) {
         const seedRaw = $('seedInput').value.trim();
         const seed = seedRaw !== '' ? Number(seedRaw) : undefined;
+        const dropTransitions = $('expDropTransitions').checked;
+        const injectPersonality = $('expInjectPersonality').checked;
+        const typoLevel = $('expTypoLevel').value;
         const payload = {
           text,
           provider,
@@ -1175,6 +1204,9 @@ export function renderDevDashboardHTML(hasServerCreds: boolean): string {
           temperature: Number($('tempRange').value),
         };
         if (seed !== undefined && Number.isFinite(seed)) payload.seed = Math.floor(seed);
+        if (dropTransitions || injectPersonality || typoLevel !== 'off') {
+          payload.experimental = { dropTransitions, injectPersonality, typoLevel };
+        }
         return payload;
       }
 

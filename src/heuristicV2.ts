@@ -1136,6 +1136,16 @@ function applyAntithesisFlip(sent: string, lang: 'it' | 'en', mode: V2Mode): str
     if (prob) variants.push(`Il vero nodo è ${prob[2].trim()}, non ${prob[1].trim()}.`);
     const obj = sent.match(/^L'obiettivo non (?:è|dovrebbe essere) ([^,.;!?]{5,65}?),\s+(?:ma|bensì) ([^.;!?]{6,})\.$/iu);
     if (obj) variants.push(`Lo scopo concreto è ${obj[2].trim()}, non ${obj[1].trim()}.`);
+    // IT "X non è né A né B."
+    const itNor = sent.match(/^([^.;!?]{3,65}?)\s+non\s+è\s+(?:né\s+)?([^,.;!?]{3,50}?),?\s+né\s+([^.;!?]{3,65}?)\.$/iu);
+    if (itNor) {
+      variants.push(`Evita di confondere ${lowFirst(itNor[1].trim())} con ${itNor[2].trim()} o ${itNor[3].trim()}.`);
+      variants.push(`${itNor[1].trim()} non coincide con ${itNor[2].trim()} o ${itNor[3].trim()}.`);
+    }
+    const itVerbNor = sent.match(/^([^.;!?]{3,45}?)\s+non\s+deve\s+né\s+([a-zàèéìòù]{3,})\s+né\s+([a-zàèéìòù]{3,})\.$/iu);
+    if (itVerbNor) {
+      variants.push(`${itVerbNor[1].trim()} non dovrebbe ${itVerbNor[2]}, ma neanche ${itVerbNor[3]}.`);
+    }
     return variants;
   }
 
@@ -1169,7 +1179,11 @@ function applyAntithesisFlip(sent: string, lang: 'it' | 'en', mode: V2Mode): str
   // EN 4: "Neither <A> nor <B> should be treated/regarded as <C>."
   const m4 = sent.match(/^Neither ([^,.;!?]{3,35}?) nor ([^,.;!?]{3,35}?) should be (?:treated|regarded|seen|viewed) as ([^.;!?]{3,40}?)\.$/i);
   if (m4) {
-    variants.push(`Both ${m4[1].trim()} and ${m4[2].trim()} can fall short; neither is ${m4[3].trim()}.`);
+    if (mode === 'academic') {
+      variants.push(`Avoid treating ${m4[1].trim()} or ${m4[2].trim()} as ${m4[3].trim()}.`);
+    } else {
+      variants.push(`Don't treat ${m4[1].trim()} or ${m4[2].trim()} as ${m4[3].trim()}.`);
+    }
   }
 
   // EN 5: "<Subj> should protect/defend/preserve/support <A>, not become <B>."
@@ -1202,10 +1216,36 @@ function applyAntithesisFlip(sent: string, lang: 'it' | 'en', mode: V2Mode): str
     variants.push(`Instead, it needs to be a place where ${m9[1].trim()}.`);
   }
 
-  // EN 10: "... is (therefore) not <A>, nor <B>. It is <C>." (handled if standalone or paired)
+  // EN 10: "... is (therefore) not <A>, nor <B>." -> never emit "neither ... nor ..."
   const m10 = sent.match(/^([^.;!?]{5,65}?)\s+is\s+(?:therefore\s+)?not\s+([^,.;!?]{5,50}?),\s+nor\s+([^.;!?]{5,65}?)\.$/i);
   if (m10) {
-    variants.push(`${m10[1].trim()} is neither ${m10[2].trim()} nor ${m10[3].trim()}.`);
+    if (mode === 'academic') {
+      variants.push(`${m10[1].trim()} should not be confused with ${m10[2].trim()} or ${m10[3].trim()}.`);
+    } else {
+      variants.push(`Don't mistake ${lowFirst(m10[1].trim())} for ${m10[2].trim()} or ${m10[3].trim()}.`);
+      variants.push(`${m10[1].trim()} isn't about ${m10[2].trim()}, and it doesn't mean ${m10[3].trim()}.`);
+    }
+  }
+
+  // EN 10b: General "X is/are neither A nor B."
+  const m10b = sent.match(/^([^.;!?]{3,65}?)\s+(?:is|are)\s+neither\s+([^,.;!?]{3,50}?)\s+nor\s+([^.;!?]{3,65}?)\.$/i);
+  if (m10b) {
+    if (mode === 'academic') {
+      variants.push(`${m10b[1].trim()} should not be confused with ${m10b[2].trim()} or ${m10b[3].trim()}.`);
+    } else {
+      variants.push(`Don't mistake ${lowFirst(m10b[1].trim())} for ${m10b[2].trim()} or ${m10b[3].trim()}.`);
+      variants.push(`${m10b[1].trim()} doesn't fit ${m10b[2].trim()} or ${m10b[3].trim()}.`);
+    }
+  }
+
+  // EN 10c: General "X should/needs to/must neither <v1> nor <v2>."
+  const m10c = sent.match(/^([A-Z§][^.;!?]{3,45}?)\s+(?:should|needs to|must)\s+neither\s+([a-z]{3,})\s+nor\s+([a-z]{3,})\.$/i);
+  if (m10c) {
+    if (mode === 'academic') {
+      variants.push(`${m10c[1].trim()} should avoid both extremes: it must not ${m10c[2]} and it must not ${m10c[3]}.`);
+    } else {
+      variants.push(`${m10c[1].trim()} shouldn't ${m10c[2]}, and it shouldn't ${m10c[3]} either.`);
+    }
   }
 
   // EN 11: "Ultimately, the measure of <X> should not be <A>, nor <B>, but <C>."
@@ -1469,6 +1509,54 @@ function applyTricolonAndContractions(sent: string, lang: 'it' | 'en', mode: V2M
   return variants;
 }
 
+// Op N: Zero-transition drop & redundant AI closing-tail trimmer
+function applyClosureAndMetronomeBreaker(sent: string, lang: 'it' | 'en'): string[] {
+  const variants: string[] = [];
+
+  if (lang === 'it') {
+    const trDrop = sent.replace(
+      /^(?:Inoltre|In conclusione|In sintesi|Pertanto|Complessivamente|Alla fine dei conti|Tirando le somme|Arrivando al sodo|In parallelo|Allo stesso tempo),\s+/iu,
+      ''
+    );
+    if (trDrop !== sent && trDrop.split(/\s+/).length >= 5) {
+      variants.push(capFirst(trDrop));
+    }
+    const tailTrim = sent.replace(
+      /,?\s*(?:nel lungo periodo|nel mondo moderno|nel mondo di oggi|in modo efficace|in maniera significativa|nel contesto attuale)\.$/iu,
+      '.'
+    );
+    if (tailTrim !== sent && tailTrim.split(/\s+/).length >= 8) {
+      variants.push(tailTrim);
+    }
+    return variants;
+  }
+
+  const trDrop = sent.replace(
+    /^(?:Furthermore|Moreover|In conclusion|Ultimately|Overall|To summarize|Additionally|At the same time|Alongside this|Beyond that|To wrap up|All told|All in all),\s+/i,
+    ''
+  );
+  if (trDrop !== sent && trDrop.split(/\s+/).length >= 5) {
+    variants.push(capFirst(trDrop));
+  }
+
+  const tailTrim = sent.replace(
+    /,\s*(?:over the long term|in the long run|in the modern world|in today's world|in the digital age|in a meaningful way|in an effective manner|across the board)\.$/i,
+    '.'
+  );
+  if (tailTrim !== sent && tailTrim.split(/\s+/).length >= 8) {
+    variants.push(tailTrim);
+  }
+  const tailTrimBare = sent.replace(
+    /\s+(?:over the long term|in the long run|in the modern world|in today's world|in the digital age|in a meaningful way|in an effective manner|across the board)\.$/i,
+    '.'
+  );
+  if (tailTrimBare !== sent && tailTrimBare !== tailTrim && tailTrimBare.split(/\s+/).length >= 8) {
+    variants.push(tailTrimBare);
+  }
+
+  return variants;
+}
+
 export function generateStructuralVariants(
   sent: string,
   lang: 'it' | 'en',
@@ -1492,10 +1580,11 @@ export function generateStructuralVariants(
     }
   };
 
-  // Op K–M: De-GPT antithesis, modal/relative ("in which"), tricolon & contraction operators
+  // Op K–N: De-GPT antithesis, modal/relative ("in which"), tricolon, contractions, transition drop & closing tails
   for (const v of applyAntithesisFlip(sent, lang, mode)) push(v);
   for (const v of applyModalAndRelativeSimplify(sent, lang, mode, frozenTokens, rhythm)) push(v);
   for (const v of applyTricolonAndContractions(sent, lang, mode)) push(v);
+  for (const v of applyClosureAndMetronomeBreaker(sent, lang)) push(v);
 
   // Compose K + L + M together so multi-pattern GPT sentences get cleaned cleanly in one pass
   const deGptSeeds = [...pool.slice(0, 12)];
@@ -1505,6 +1594,7 @@ export function generateStructuralVariants(
       for (const s2 of applyTricolonAndContractions(s1, lang, mode)) push(s2);
     }
     for (const s2 of applyTricolonAndContractions(s0, lang, mode)) push(s2);
+    for (const s3 of applyClosureAndMetronomeBreaker(s0, lang)) push(s3);
   }
   // Ensure every K+L result also gets a contracted sibling outside academic mode
   if (mode !== 'academic') {
@@ -1606,12 +1696,15 @@ function passesGrammarAndFidelity(
     if (/\bla\s+(?:azienda|impresa|industria|organizzazione|economia|esperienza|evoluzione|innovazione|attività|opportunità)\b/iu.test(candRestored)) return false;
   }
 
-  // 4. Length-drift guard
+  // 4. Length-drift guard (allow slight extra shrink when schematic transitions or closing tails were dropped)
   const ow = getEffectiveWordCount(origRestored);
   const cw = getEffectiveWordCount(candRestored);
   if (ow >= 8) {
     const ratio = cw / ow;
-    if (ratio < 0.72 || ratio > 1.32) return false;
+    const droppedFiller = /^(?:Furthermore|Moreover|In conclusion|Ultimately|Overall|To summarize|Additionally|Inoltre|In conclusione|In sintesi|Pertanto|Complessivamente),/i.test(origRestored)
+      || /(?:over the long term|in the long run|in the modern world|in today's world|in the digital age|nel lungo periodo|nel mondo moderno|nel mondo di oggi)\.$/i.test(origRestored);
+    const minRatio = droppedFiller ? 0.64 : 0.72;
+    if (ratio < minRatio || ratio > 1.32) return false;
   }
 
   return true;
@@ -1672,14 +1765,16 @@ function scoreSentenceCandidate(
     }
   }
 
-  // 5. Alternating burstiness reward (long -> short, short -> long)
+  // 5. Alternating burstiness reward (stronger contrast to break 14-22w metronome)
   const candSubSents = helpers.splitIntoSentences(candRestored);
   const candFirstLen = getEffectiveWordCount(candSubSents[0] || candRestored);
   if (prevRestored) {
     const prevLen = getEffectiveWordCount(prevRestored);
-    if (prevLen >= 17 && candFirstLen <= 13) score += 16;
+    if (prevLen >= 18 && candFirstLen <= 9) score += 22;
+    else if (prevLen >= 17 && candFirstLen <= 13) score += 16;
+    else if (prevLen <= 10 && candFirstLen >= 22) score += 18;
     else if (prevLen <= 12 && candFirstLen >= 15) score += 12;
-    else if (Math.abs(prevLen - candFirstLen) <= 2 && candFirstLen >= 14 && candFirstLen <= 22) score -= 12;
+    else if (prevLen >= 14 && prevLen <= 22 && candFirstLen >= 14 && candFirstLen <= 22) score -= 16;
   }
   // Extra reward for splitting a monotonous 18-24w AI sentence into asymmetric parts
   if (candSubSents.length >= 2) {
@@ -1688,8 +1783,15 @@ function scoreSentenceCandidate(
     if (l1 >= 5 && l2 >= 5 && Math.abs(l1 - l2) >= 2) score += 10;
   }
 
-  // 6. De-GPT antithesis, "in which", anaphoric tricolon, uncontracted negation & Copyleaks 10x-35x penalties
+  // 6. De-GPT antithesis, "not this nor that", "in which", anaphoric tricolon & Copyleaks penalties
+  if (lang === 'it') {
+    if (/\bné\b[^.;!?]{2,55}\bné\b/i.test(candRestored)) score -= 22;
+    if (/(?:nel lungo periodo|nel mondo moderno|nel mondo di oggi|in modo efficace|in maniera significativa|nel contesto attuale)\.$/i.test(candRestored)) score -= 10;
+  }
   if (lang === 'en') {
+    if (/\bneither\b[^.;!?]{2,55}\bnor\b/i.test(candRestored)) score -= 22;
+    if (/(?:\bnot\b|n't\b)[^.;!?]{3,55},\s+nor\b/i.test(candRestored)) score -= 22;
+    if (/\b(?:over the long term|in the long run|in the modern world|in today's world|in the digital age|in a meaningful way|in an effective manner|across the board)\.$/i.test(candRestored)) score -= 10;
     if (/\b(?:in|under)\s+which\b/i.test(candRestored)) score -= 10;
     if (/(?:\bnot\b|n't\b)[^.;!?]{4,60},\s+(?:but|nor)\b/i.test(candRestored)) score -= 20;
     if (/\bwhen [^,.;!?]+,\s+when [^,.;!?]+,\s+or when\b/i.test(candRestored)) score -= 14;
@@ -1783,12 +1885,20 @@ export function optimizeParagraphBeam(
 ): string {
   if (aggression === 'light') return maskedParagraph;
 
-  // Paragraph-level de-GPT merge: "The purpose is not to <X>. It is to <Y>." -> "The point is to <Y>, not to <X>."
+  // Paragraph-level de-GPT merges before sentence optimization
   let preMerged = maskedParagraph;
   if (lang === 'en') {
     preMerged = preMerged.replace(
       /\bThe (?:purpose|goal|aim) (?:is not|isn't) to ([^.;!?]{4,95}?)(?:\.\s+It\s+is\s+to|[:;]\s+it(?:'s|\s+is)\s+to)\s+([^.;!?]{4,160}?)\./gi,
       (_m, x, y) => `The point is to ${y.trim()}, not to ${x.trim()}.`
+    );
+    // Merge "<S> is (therefore) not <A>, nor <B>. It is <C>." -> "Forget <A> or <B>: <S> is <C>."
+    preMerged = preMerged.replace(
+      /(^|[.!?]\s+)([^.;!?]{4,65}?)\s+is\s+(?:therefore\s+)?not\s+([^,.;!?]{4,55}?),\s+nor\s+([^.;!?]{4,75}?)\.\s+It\s+is\s+([^.;!?]{4,95}?)\./gi,
+      (_m, lead, s, a, b, c) =>
+        mode === 'academic'
+          ? `${lead}Rather than ${a.trim()} or ${b.trim()}, ${lowFirst(s.trim())} is ${c.trim()}.`
+          : `${lead}Forget ${a.trim()} or ${b.trim()}: ${lowFirst(s.trim())} is ${c.trim()}.`
     );
   }
 

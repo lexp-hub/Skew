@@ -4,6 +4,7 @@
  */
 
 import { ALL_AUDIT_CLICHES } from './lexicon';
+import { CSV_CLIENT_HELPER_JS } from './csv';
 
 const BRAND_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 26" width="68" height="20" aria-label="SKEW">
   <text x="0" y="20" fill="var(--text)" font-family="'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="20" font-weight="800" letter-spacing="2.4">SKEW</text>
@@ -758,6 +759,138 @@ export function renderDashboardHTML(): string {
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
+    /* Minimal Monochrome CSV Batch Workspace */
+    .csv-toggle-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: border-color 0.12s, color 0.12s, background 0.12s;
+    }
+    .csv-toggle-btn:hover { border-color: var(--border-strong); color: var(--text); }
+    .csv-toggle-btn.active { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+
+    .csv-workspace {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+    .csv-workspace.open { display: flex; }
+
+    .csv-drop {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      padding: 20px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .csv-drop.drag { border-color: var(--text); background: var(--surface-2); }
+    .csv-drop-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .csv-drop-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .csv-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+    }
+    .csv-ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .csv-ctrl-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .csv-meta-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px 8px;
+    }
+    .csv-progress {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .csv-progress.visible { display: flex; }
+    .csv-progress-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    .csv-table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      flex: 1;
+    }
+    .csv-table-wrap { overflow-x: auto; max-height: 440px; }
+    .csv-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .csv-table th, .csv-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .csv-table th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-2);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .csv-table tr:last-child td { border-bottom: none; }
+    .csv-cell-text { max-width: 280px; white-space: pre-wrap; word-break: break-word; color: var(--text); }
+    .csv-lang {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .csv-empty { padding: 20px; text-align: center; font-size: 12.5px; color: var(--muted); }
+
     .mobile-only { display: none; }
     .mobile-pane-switch { display: none; }
 
@@ -893,6 +1026,8 @@ export function renderDashboardHTML(): string {
           <option value="executive">Executive</option>
         </select>
 
+        <button class="csv-toggle-btn" id="btnToggleCsv" type="button" title="CSV Batch Mode">CSV</button>
+
         <button class="icon-btn" id="btnOpenSettings" title="Settings [F2]" aria-label="Settings">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
         </button>
@@ -999,7 +1134,7 @@ export function renderDashboardHTML(): string {
     </div>
 
     <!-- Action Bar -->
-    <div class="action-bar">
+    <div class="action-bar" id="textActionBar">
       <div class="action-left">
         <span class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
         <button class="btn-secondary" id="btnRepass" style="display:none;">Re-run</button>
@@ -1009,6 +1144,73 @@ export function renderDashboardHTML(): string {
         <button class="btn-primary" id="btnRun">Humanize</button>
       </div>
     </div>
+
+    <!-- CSV Batch Workspace (hidden by default) -->
+    <section id="csvWorkspace" class="csv-workspace" aria-label="CSV Batch Processing">
+      <div id="csvDropZone" class="csv-drop" tabindex="0">
+        <div>
+          <div class="csv-drop-title" id="csvFileLabel">Drop a .csv file here or click to import</div>
+          <div class="csv-drop-sub">Auto-detects comma/semicolon delimiter &amp; IT/EN language. Preserves every ID and column.</div>
+        </div>
+        <div class="actions">
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
+          <button class="btn-secondary" id="btnCsvPick" type="button">Import CSV</button>
+        </div>
+      </div>
+
+      <div class="csv-controls">
+        <div class="csv-ctrl-group">
+          <label>Text column
+            <select id="csvTextCol" class="tone-select" disabled><option>—</option></select>
+          </label>
+          <label>Write mode
+            <select id="csvWriteMode" class="tone-select">
+              <option value="append" selected>Append column</option>
+              <option value="replace">Replace in place</option>
+            </select>
+          </label>
+          <label>Chunk size
+            <select id="csvChunkSize" class="tone-select">
+              <option value="5">5 rows</option>
+              <option value="10" selected>10 rows</option>
+              <option value="20">20 rows</option>
+            </select>
+          </label>
+          <label class="check-toggle">
+            <input type="checkbox" id="csvIncludeMeta" checked />
+            Include lang &amp; scores
+          </label>
+          <span class="csv-meta-badge" id="csvSchemaInfo">No file loaded</span>
+        </div>
+        <div class="csv-ctrl-group">
+          <button class="btn-secondary" id="btnCsvStop" type="button" style="display:none;">Stop</button>
+          <button class="btn-primary" id="btnCsvProcess" type="button" disabled>Process CSV</button>
+          <button class="btn-secondary" id="btnCsvExport" type="button" disabled>Export CSV</button>
+        </div>
+      </div>
+
+      <div id="csvProgress" class="csv-progress">
+        <div class="csv-progress-row">
+          <span id="csvProgressText">Ready</span>
+          <span id="csvLangStats">IT: 0 · EN: 0</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="csvProgressBar" style="width:0%;"></div>
+        </div>
+      </div>
+
+      <div class="csv-table-card">
+        <div class="panel-header">
+          <div class="panel-title">Preview <span class="csv-meta-badge" id="csvPreviewCount">0 rows</span></div>
+          <div class="panel-tools">
+            <button class="ghost-btn" id="btnCsvClear" type="button">Clear</button>
+          </div>
+        </div>
+        <div class="csv-table-wrap" id="csvTableWrap">
+          <div class="csv-empty">Import a CSV file to preview rows, preserved IDs, and automatic IT/EN detection.</div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -1624,6 +1826,271 @@ export function renderDashboardHTML(): string {
       persistConfig();
       settingsModal.classList.remove('open');
       showToast('Saved');
+    });
+
+    // --- CSV Batch Processing (Chunked, IT/EN Auto-Detect, Preserves IDs & Columns) ---
+    ${CSV_CLIENT_HELPER_JS}
+
+    const csvState = {
+      open: false,
+      fileName: 'skew_output.csv',
+      parsed: null,
+      idColIndex: -1,
+      results: [],
+      running: false,
+      stopRequested: false
+    };
+
+    const btnToggleCsv = document.getElementById('btnToggleCsv');
+    const csvWorkspace = document.getElementById('csvWorkspace');
+    const textActionBar = document.getElementById('textActionBar');
+    const csvDropZone = document.getElementById('csvDropZone');
+    const csvFileInput = document.getElementById('csvFileInput');
+    const csvTextCol = document.getElementById('csvTextCol');
+    const csvWriteMode = document.getElementById('csvWriteMode');
+    const csvChunkSize = document.getElementById('csvChunkSize');
+    const csvIncludeMeta = document.getElementById('csvIncludeMeta');
+    const csvSchemaInfo = document.getElementById('csvSchemaInfo');
+    const csvFileLabel = document.getElementById('csvFileLabel');
+    const csvProgress = document.getElementById('csvProgress');
+    const csvProgressText = document.getElementById('csvProgressText');
+    const csvLangStats = document.getElementById('csvLangStats');
+    const csvProgressBar = document.getElementById('csvProgressBar');
+    const csvTableWrap = document.getElementById('csvTableWrap');
+    const csvPreviewCount = document.getElementById('csvPreviewCount');
+    const btnCsvProcess = document.getElementById('btnCsvProcess');
+    const btnCsvStop = document.getElementById('btnCsvStop');
+    const btnCsvExport = document.getElementById('btnCsvExport');
+
+    function escCsvHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function truncCsv(s, n) {
+      const t = String(s == null ? '' : s).replace(/\\s+/g, ' ').trim();
+      return t.length > n ? t.slice(0, n) + '…' : t;
+    }
+
+    function setCsvMode(open) {
+      csvState.open = !!open;
+      btnToggleCsv.classList.toggle('active', csvState.open);
+      csvWorkspace.classList.toggle('open', csvState.open);
+      workspaceGrid.style.display = csvState.open ? 'none' : '';
+      textActionBar.style.display = csvState.open ? 'none' : '';
+      if (csvState.open && mobilePaneSwitch) mobilePaneSwitch.style.display = 'none';
+      else if (mobilePaneSwitch) mobilePaneSwitch.style.display = '';
+    }
+
+    btnToggleCsv.addEventListener('click', () => setCsvMode(!csvState.open));
+
+    function renderCsvPreview() {
+      if (!csvState.parsed || csvState.parsed.rows.length === 0) {
+        csvTableWrap.innerHTML = '<div class="csv-empty">Import a CSV file to preview rows, preserved IDs, and automatic IT/EN detection.</div>';
+        csvPreviewCount.innerText = '0 rows';
+        return;
+      }
+      const colIdx = Number(csvTextCol.value) || 0;
+      const idIdx = csvState.idColIndex;
+      const total = csvState.parsed.rows.length;
+      const limit = Math.min(50, total);
+      const byIdx = new Map();
+      for (const r of csvState.results) if (r) byIdx.set(r.index, r);
+      csvPreviewCount.innerText = total > 50 ? 'showing 50 / ' + total + ' rows' : total + ' rows';
+
+      let html = '<table class="csv-table"><thead><tr><th>#</th><th>ID</th><th>Lang</th><th>Original</th><th>Humanized</th><th>Score</th><th>Status</th></tr></thead><tbody>';
+      for (let i = 0; i < limit; i++) {
+        const row = csvState.parsed.rows[i];
+        const idVal = idIdx >= 0 ? row[idIdx] : String(i + 1);
+        const origVal = row[colIdx] || '';
+        const res = byIdx.get(i);
+        const langBadge = res && res.lang ? '<span class="csv-lang">' + escCsvHtml(res.lang.toUpperCase()) + '</span>' : '—';
+        const humVal = res ? res.humanizedText : '';
+        const scoreVal = res && typeof res.originalScore === 'number' && typeof res.humanScore === 'number'
+          ? res.originalScore + '% → ' + res.humanScore + '%'
+          : '—';
+        const statusVal = !res ? 'pending' : (res.error ? 'error' : (res.skipped ? 'skipped' : 'done'));
+        html += '<tr>' +
+          '<td>' + (i + 1) + '</td>' +
+          '<td><code>' + escCsvHtml(truncCsv(idVal, 24)) + '</code></td>' +
+          '<td>' + langBadge + '</td>' +
+          '<td class="csv-cell-text">' + escCsvHtml(truncCsv(origVal, 110)) + '</td>' +
+          '<td class="csv-cell-text">' + escCsvHtml(truncCsv(humVal, 110)) + '</td>' +
+          '<td style="white-space:nowrap;">' + escCsvHtml(scoreVal) + '</td>' +
+          '<td>' + escCsvHtml(statusVal) + '</td>' +
+          '</tr>';
+      }
+      html += '</tbody></table>';
+      csvTableWrap.innerHTML = html;
+    }
+
+    function loadCsvText(rawText, name) {
+      const parsed = SkewCsv.parse(rawText);
+      if (!parsed.headers.length || !parsed.rows.length) {
+        errorBanner.innerText = 'CSV file is empty or invalid.';
+        errorBanner.style.display = 'block';
+        return;
+      }
+      errorBanner.style.display = 'none';
+      csvState.parsed = parsed;
+      csvState.fileName = name || 'skew_output.csv';
+      csvState.results = [];
+      csvState.idColIndex = SkewCsv.guessIdCol(parsed.headers);
+      const textIdx = SkewCsv.guessTextCol(parsed.headers, parsed.rows);
+
+      csvTextCol.innerHTML = parsed.headers.map((h, idx) =>
+        '<option value="' + idx + '"' + (idx === textIdx ? ' selected' : '') + '>' + escCsvHtml(h) + '</option>'
+      ).join('');
+      csvTextCol.disabled = false;
+      btnCsvProcess.disabled = false;
+      btnCsvExport.disabled = true;
+
+      const idLabel = csvState.idColIndex >= 0 ? parsed.headers[csvState.idColIndex] : 'none';
+      csvFileLabel.innerText = csvState.fileName + ' (' + parsed.rows.length + ' rows, delim "' + parsed.delimiter + '")';
+      csvSchemaInfo.innerText = parsed.headers.length + ' cols preserved · ID: ' + idLabel;
+      csvProgress.classList.remove('visible');
+      renderCsvPreview();
+    }
+
+    function handleCsvFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => loadCsvText(String(reader.result || ''), file.name);
+      reader.readAsText(file, 'utf-8');
+    }
+
+    document.getElementById('btnCsvPick').addEventListener('click', (e) => {
+      e.stopPropagation();
+      csvFileInput.click();
+    });
+    csvDropZone.addEventListener('click', () => csvFileInput.click());
+    csvFileInput.addEventListener('change', () => {
+      if (csvFileInput.files && csvFileInput.files[0]) handleCsvFile(csvFileInput.files[0]);
+      csvFileInput.value = '';
+    });
+    csvDropZone.addEventListener('dragover', (e) => { e.preventDefault(); csvDropZone.classList.add('drag'); });
+    csvDropZone.addEventListener('dragleave', () => csvDropZone.classList.remove('drag'));
+    csvDropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      csvDropZone.classList.remove('drag');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleCsvFile(e.dataTransfer.files[0]);
+      }
+    });
+    csvTextCol.addEventListener('change', () => {
+      csvState.results = [];
+      btnCsvExport.disabled = true;
+      renderCsvPreview();
+    });
+    document.getElementById('btnCsvClear').addEventListener('click', () => {
+      if (csvState.running) return;
+      csvState.parsed = null;
+      csvState.results = [];
+      csvState.idColIndex = -1;
+      csvTextCol.innerHTML = '<option>—</option>';
+      csvTextCol.disabled = true;
+      btnCsvProcess.disabled = true;
+      btnCsvExport.disabled = true;
+      csvFileLabel.innerText = 'Drop a .csv file here or click to import';
+      csvSchemaInfo.innerText = 'No file loaded';
+      csvProgress.classList.remove('visible');
+      renderCsvPreview();
+    });
+    btnCsvStop.addEventListener('click', () => {
+      csvState.stopRequested = true;
+      csvProgressText.innerText = 'Stopping after current chunk…';
+    });
+
+    btnCsvProcess.addEventListener('click', async () => {
+      if (!csvState.parsed || csvState.running) return;
+      errorBanner.style.display = 'none';
+      const parsed = csvState.parsed;
+      const colIdx = Number(csvTextCol.value) || 0;
+      const idIdx = csvState.idColIndex;
+      const requestedChunk = Number(csvChunkSize.value) || 10;
+      const chunkSize = state.provider === 'cf-ai' ? Math.min(4, requestedChunk) : Math.min(25, requestedChunk);
+      const total = parsed.rows.length;
+      const totalBatches = Math.ceil(total / chunkSize);
+
+      csvState.running = true;
+      csvState.stopRequested = false;
+      csvState.results = [];
+      btnCsvProcess.disabled = true;
+      btnCsvExport.disabled = true;
+      btnCsvStop.style.display = 'inline-block';
+      csvProgress.classList.add('visible');
+
+      let itCount = 0, enCount = 0, done = 0;
+      try {
+        for (let b = 0; b < totalBatches; b++) {
+          if (csvState.stopRequested) break;
+          const start = b * chunkSize;
+          const end = Math.min(total, start + chunkSize);
+          const chunk = [];
+          for (let i = start; i < end; i++) {
+            chunk.push({
+              index: i,
+              id: idIdx >= 0 ? parsed.rows[i][idIdx] : undefined,
+              text: parsed.rows[i][colIdx] || ''
+            });
+          }
+          csvProgressText.innerText = 'Batch ' + (b + 1) + '/' + totalBatches + ' · ' + done + '/' + total + ' rows';
+          const res = await fetch('/api/humanize-batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              rows: chunk,
+              provider: state.provider,
+              model: state.model,
+              mode: state.mode,
+              aggression: state.aggression,
+              autoRefine: !!state.autoRefine,
+              temperature: state.temperature
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.error || 'Batch request failed');
+          for (const item of data.results) csvState.results.push(item);
+          itCount += (data.stats && data.stats.itCount) || 0;
+          enCount += (data.stats && data.stats.enCount) || 0;
+          done = end;
+          csvLangStats.innerText = 'IT: ' + itCount + ' · EN: ' + enCount;
+          csvProgressBar.style.width = Math.round((done / total) * 100) + '%';
+          csvProgressText.innerText = 'Batch ' + (b + 1) + '/' + totalBatches + ' · ' + done + '/' + total + ' rows';
+          renderCsvPreview();
+        }
+        btnCsvExport.disabled = csvState.results.length === 0;
+        showToast(csvState.stopRequested ? 'Stopped (' + done + '/' + total + ')' : 'CSV ready (' + done + ' rows)');
+      } catch (err) {
+        errorBanner.innerText = err.message || 'CSV processing error';
+        errorBanner.style.display = 'block';
+      } finally {
+        csvState.running = false;
+        btnCsvProcess.disabled = false;
+        btnCsvStop.style.display = 'none';
+      }
+    });
+
+    btnCsvExport.addEventListener('click', () => {
+      if (!csvState.parsed || csvState.results.length === 0) return;
+      const built = SkewCsv.buildOutput(csvState.parsed, csvState.results, {
+        textColIndex: Number(csvTextCol.value) || 0,
+        writeMode: csvWriteMode.value === 'replace' ? 'replace' : 'append',
+        includeMeta: !!csvIncludeMeta.checked
+      });
+      const blob = new Blob([built.csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const base = csvState.fileName.replace(/\\.csv$/i, '') || 'skew_output';
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = base + '_skew.csv';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Exported ' + a.download);
     });
   </script>
 </body>

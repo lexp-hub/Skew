@@ -17,7 +17,8 @@ import * as readline from 'node:readline/promises';
 // @ts-ignore
 import { stdin as input, stdout as output } from 'node:process';
 declare const process: any;
-import { autoRefineHumanize, processHumanizeRequest, HumanizeMode, AggressionLevel } from './humanizer';
+import { autoRefineHumanize, processHumanizeRequest, detectLanguage, HumanizeMode, AggressionLevel } from './humanizer';
+import { parseCsv, guessTextColumn, buildOutputCsv, CsvRowResult } from './csv';
 import { analyzeTextMetrics } from './metrics';
 import { detectHumanity, detectHumanityHybrid, DetailedDetectorResult } from './detector';
 
@@ -363,11 +364,30 @@ async function openSettingsPanel(rl: any, cfg: CliConfig): Promise<void> {
   }
 }
 
-function parseArgs(argv: string[], baseCfg: CliConfig, env: Record<string, string>): { cfg: CliConfig; sample: boolean; textArg: string; detectOnly: boolean } {
+interface ParsedCliArgs {
+  cfg: CliConfig;
+  sample: boolean;
+  textArg: string;
+  detectOnly: boolean;
+  csvPath: string;
+  csvOutPath: string;
+  csvCol: string;
+  csvReplace: boolean;
+  csvBatchSize: number;
+  csvNoMeta: boolean;
+}
+
+function parseArgs(argv: string[], baseCfg: CliConfig, env: Record<string, string>): ParsedCliArgs {
   const cfg: CliConfig = { ...baseCfg };
   let sample = false;
   let textArg = '';
   let detectOnly = false;
+  let csvPath = '';
+  let csvOutPath = '';
+  let csvCol = '';
+  let csvReplace = false;
+  let csvBatchSize = 0;
+  let csvNoMeta = false;
 
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -380,6 +400,12 @@ function parseArgs(argv: string[], baseCfg: CliConfig, env: Record<string, strin
     else if (a === '--aggression' && argv[i + 1]) cfg.aggression = argv[++i] as AggressionLevel;
     else if (a === '--temp' && argv[i + 1]) cfg.temperature = parseFloat(argv[++i]) || cfg.temperature;
     else if (a === '--text' && argv[i + 1]) textArg = argv[++i];
+    else if (a === '--csv' && argv[i + 1]) csvPath = argv[++i];
+    else if (a === '--out' && argv[i + 1]) csvOutPath = argv[++i];
+    else if (a === '--col' && argv[i + 1]) csvCol = argv[++i];
+    else if (a === '--replace') csvReplace = true;
+    else if (a === '--batch-size' && argv[i + 1]) csvBatchSize = parseInt(argv[++i], 10) || 0;
+    else if (a === '--no-meta') csvNoMeta = true;
   }
 
   if (cfg.provider === 'heuristic' && cfg.model === 'gemma2:9b') {
@@ -389,7 +415,7 @@ function parseArgs(argv: string[], baseCfg: CliConfig, env: Record<string, strin
     cfg.model = env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
   }
 
-  return { cfg, sample, textArg, detectOnly };
+  return { cfg, sample, textArg, detectOnly, csvPath, csvOutPath, csvCol, csvReplace, csvBatchSize, csvNoMeta };
 }
 
 const SLASH_COMMANDS: Array<{ cmd: string; desc: string; takesArg?: boolean }> = [
@@ -820,10 +846,126 @@ async function interactiveLoop(cfg: CliConfig, env: Record<string, string>): Pro
   }
 }
 
+async function runCsvCli(args: ParsedCliArgs, env: Record<string, string>): Promise<void> {
+  const resolvedIn = path.resolve(process.cwd(), args.csvPath);
+  if (!fs.existsSync(resolvedIn)) {
+    throw new Error(`CSV file not found: ${resolvedIn}`);
+  }
+  const rawCsv = fs.readFileSync(resolvedIn, 'utf8');
+  const parsed = parseCsv(rawCsv);
+  if (parsed.headers.length === 0 || parsed.rows.length === 0) {
+    throw new Error('CSV file has no data rows.');
+  }
+
+  let textColIndex = -1;
+  if (args.csvCol) {
+    textColIndex = parsed.headers.findIndex(h => h.toLowerCase() === args.csvCol.trim().toLowerCase());
+    if (textColIndex < 0) {
+      throw new Error(`Column "${args.csvCol}" not found. Available columns: ${parsed.headers.join(', ')}`);
+    }
+  } else {
+    textColIndex = guessTextColumn(parsed.headers, parsed.rows);
+  }
+
+  const defaultBatch = args.cfg.provider === 'cf-ai' ? 4 : 10;
+  const maxBatch = args.cfg.provider === 'cf-ai' ? 6 : 25;
+  const batchSize = Math.min(maxBatch, Math.max(1, args.csvBatchSize || defaultBatch));
+  const totalRows = parsed.rows.length;
+  const totalBatches = Math.ceil(totalRows / batchSize);
+
+  const ext = path.extname(resolvedIn);
+  const base = ext ? resolvedIn.slice(0, -ext.length) : resolvedIn;
+  const resolvedOut = args.csvOutPath ? path.resolve(process.cwd(), args.csvOutPath) : `${base}_skew.csv`;
+
+  printHeader(args.cfg);
+  console.log(`${C.info}› CSV Import:${C.reset} ${totalRows} rows | delimiter "${parsed.delimiter}" | text column "${parsed.headers[textColIndex]}" | ${totalBatches} batches of ${batchSize}`);
+
+  const results: CsvRowResult[] = [];
+  let itCount = 0;
+  let enCount = 0;
+  let skipped = 0;
+  let errors = 0;
+  const startedAt = Date.now();
+
+  for (let b = 0; b < totalBatches; b++) {
+    const start = b * batchSize;
+    const end = Math.min(totalRows, start + batchSize);
+    for (let idx = start; idx < end; idx++) {
+      const rawText = parsed.rows[idx][textColIndex] ?? '';
+      const trimmed = rawText.trim();
+      if (!trimmed) {
+        skipped++;
+        results.push({ index: idx, lang: null, humanizedText: rawText, originalScore: null, humanScore: null, skipped: true });
+        continue;
+      }
+      try {
+        const lang = detectLanguage(trimmed);
+        if (lang === 'it') itCount++;
+        else enCount++;
+
+        const origDet = detectHumanity(trimmed);
+        const payload = {
+          text: trimmed,
+          provider: args.cfg.provider,
+          model: args.cfg.model,
+          mode: args.cfg.mode,
+          aggression: args.cfg.aggression,
+          temperature: args.cfg.temperature,
+        };
+        let humanizedText = '';
+        let outDet = origDet;
+        if (args.cfg.autoRefine && args.cfg.provider === 'cf-ai') {
+          const r = await autoRefineHumanize(payload, env);
+          humanizedText = r.humanizedText;
+          outDet = r.finalDetection;
+        } else {
+          humanizedText = await processHumanizeRequest(payload, env);
+          outDet = detectHumanity(humanizedText);
+        }
+        results.push({
+          index: idx,
+          lang,
+          humanizedText,
+          originalScore: origDet.humanScore,
+          humanScore: outDet.humanScore,
+          skipped: false,
+        });
+      } catch (err: any) {
+        errors++;
+        results.push({
+          index: idx,
+          lang: null,
+          humanizedText: rawText,
+          originalScore: null,
+          humanScore: null,
+          skipped: false,
+          error: err?.message || 'Error',
+        });
+      }
+    }
+    console.log(`${C.muted}  [batch ${b + 1}/${totalBatches}] ${end}/${totalRows} rows | IT: ${itCount} | EN: ${enCount} | skipped: ${skipped}${errors ? ` | errors: ${errors}` : ''}${C.reset}`);
+  }
+
+  const built = buildOutputCsv(parsed, results, {
+    textColIndex,
+    writeMode: args.csvReplace ? 'replace' : 'append',
+    includeMeta: !args.csvNoMeta,
+  });
+  fs.writeFileSync(resolvedOut, (parsed.hasBom ? '\uFEFF' : '') + built.csv, 'utf8');
+  const elapsedMs = Date.now() - startedAt;
+  console.log(`${C.accent}✓ CSV exported:${C.reset} ${resolvedOut} (${built.headers.length} columns preserved/added, ${built.rows.length} rows, ${elapsedMs}ms)`);
+}
+
 async function main(): Promise<void> {
   const env = loadEnvFile();
   const baseCfg = loadSavedConfig(env);
-  const { cfg, sample, textArg, detectOnly } = parseArgs(process.argv.slice(2), baseCfg, env);
+  const args = parseArgs(process.argv.slice(2), baseCfg, env);
+  const { cfg, sample, textArg, detectOnly } = args;
+
+  if (args.csvPath) {
+    await runCsvCli(args, env);
+    return;
+  }
 
   if (detectOnly) {
     printHeader(cfg);

@@ -8,7 +8,7 @@
 import { renderDashboardHTML, renderLandingHTML, renderPrivacyHTML } from './ui';
 import { renderDevDashboardHTML } from './devUi';
 import { scanWithCopyleaks } from './copyleaks';
-import { processHumanizeRequest, autoRefineHumanize } from './humanizer';
+import { processHumanizeRequest, autoRefineHumanize, detectLanguage } from './humanizer';
 import { analyzeTextMetrics } from './metrics';
 import { detectHumanity, detectHumanityHybrid } from './detector';
 
@@ -191,6 +191,143 @@ export default {
       } catch (err: any) {
         return new Response(
           JSON.stringify({ error: err.message || 'Processing error' }),
+          { status: 500, headers: corsHeaders }
+        );
+      }
+    }
+
+    // 2.2 Chunked CSV Batch Humanize Endpoint
+    if (url.pathname === '/api/humanize-batch' && request.method === 'POST') {
+      try {
+        const body = (await request.json()) as any;
+        const rows = body?.rows;
+        if (!Array.isArray(rows) || rows.length === 0) {
+          return new Response(
+            JSON.stringify({ error: 'rows must be a non-empty array' }),
+            { status: 400, headers: corsHeaders }
+          );
+        }
+
+        const provider = body?.provider === 'cf-ai' ? 'cf-ai' : 'heuristic';
+        const maxChunk = provider === 'cf-ai' ? 6 : 25;
+        if (rows.length > maxChunk) {
+          return new Response(
+            JSON.stringify({
+              error: `Chunk size ${rows.length} exceeds limit of ${maxChunk} rows for provider "${provider}".`,
+            }),
+            { status: 400, headers: corsHeaders }
+          );
+        }
+
+        const startedAt = Date.now();
+        let processed = 0;
+        let skipped = 0;
+        let errors = 0;
+        let itCount = 0;
+        let enCount = 0;
+
+        const results: Array<{
+          index: number;
+          id?: string;
+          lang: 'it' | 'en' | null;
+          humanizedText: string;
+          originalScore: number | null;
+          humanScore: number | null;
+          skipped: boolean;
+          error?: string;
+        }> = [];
+
+        for (let i = 0; i < rows.length; i++) {
+          const item = rows[i] || {};
+          const idx = typeof item.index === 'number' ? item.index : i;
+          const id = item.id !== undefined ? String(item.id) : undefined;
+          const rawText = typeof item.text === 'string' ? item.text : '';
+          const trimmed = rawText.trim();
+
+          if (!trimmed) {
+            skipped++;
+            results.push({
+              index: idx,
+              id,
+              lang: null,
+              humanizedText: rawText,
+              originalScore: null,
+              humanScore: null,
+              skipped: true,
+            });
+            continue;
+          }
+
+          try {
+            const lang = detectLanguage(trimmed);
+            if (lang === 'it') itCount++;
+            else enCount++;
+
+            const origDet = detectHumanity(trimmed);
+            const rowPayload = {
+              text: trimmed,
+              provider,
+              model: body?.model,
+              mode: body?.mode || 'natural',
+              aggression: body?.aggression || 'medium',
+              temperature: body?.temperature,
+              seed: typeof body?.seed === 'number' ? body.seed + idx * 97 : undefined,
+            };
+
+            let humanizedText = '';
+            let outDet = origDet;
+            if (body?.autoRefine && provider === 'cf-ai') {
+              const refineRes = await autoRefineHumanize(rowPayload, env);
+              humanizedText = refineRes.humanizedText;
+              outDet = refineRes.finalDetection;
+            } else {
+              humanizedText = await processHumanizeRequest(rowPayload, env);
+              outDet = detectHumanity(humanizedText);
+            }
+
+            processed++;
+            results.push({
+              index: idx,
+              id,
+              lang,
+              humanizedText,
+              originalScore: origDet.humanScore,
+              humanScore: outDet.humanScore,
+              skipped: false,
+            });
+          } catch (rowErr: any) {
+            errors++;
+            results.push({
+              index: idx,
+              id,
+              lang: null,
+              humanizedText: rawText,
+              originalScore: null,
+              humanScore: null,
+              skipped: false,
+              error: rowErr?.message || 'Row processing failed',
+            });
+          }
+        }
+
+        return new Response(
+          JSON.stringify({
+            success: true,
+            results,
+            stats: {
+              processed,
+              skipped,
+              errors,
+              itCount,
+              enCount,
+              elapsedMs: Date.now() - startedAt,
+            },
+          }),
+          { headers: corsHeaders }
+        );
+      } catch (err: any) {
+        return new Response(
+          JSON.stringify({ error: err?.message || 'Batch processing error' }),
           { status: 500, headers: corsHeaders }
         );
       }

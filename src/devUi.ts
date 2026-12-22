@@ -5,6 +5,8 @@
  * Production `/` remains minimal and untouched.
  */
 
+import { CSV_CLIENT_HELPER_JS } from './csv';
+
 export function renderDevDashboardHTML(hasServerCreds: boolean): string {
   const credsFlag = hasServerCreds ? 'true' : 'false';
   return `<!DOCTYPE html>
@@ -534,6 +536,7 @@ export function renderDevDashboardHTML(hasServerCreds: boolean): string {
       <span id="tempVal">0.72</span>
     </label>
     <button id="btnCompare" type="button">Compare 3×</button>
+    <button id="btnCsvToggle" type="button">CSV Batch</button>
   </section>
 
   <section id="configDrawer" class="drawer">
@@ -673,6 +676,37 @@ export function renderDevDashboardHTML(hasServerCreds: boolean): string {
       </div>
       <div id="repPhrases" class="phrases"></div>
       <div id="repPreview" class="preview"></div>
+    </section>
+
+    <section id="csvBatchPanel" class="panel hidden">
+      <div class="card-head">
+        <span>CSV Batch Processor (auto IT/EN · preserves IDs &amp; columns)</span>
+        <button id="btnDevCsvClose" class="sm" type="button">Close</button>
+      </div>
+      <div class="drawer-grid" style="padding:10px 12px; margin-top:0; border-bottom:1px solid var(--border);">
+        <input id="devCsvFile" type="file" accept=".csv,text/csv" />
+        <label>Text col <select id="devCsvCol" disabled><option>—</option></select></label>
+        <label>Mode
+          <select id="devCsvMode">
+            <option value="append" selected>append</option>
+            <option value="replace">replace</option>
+          </select>
+        </label>
+        <label>Chunk
+          <select id="devCsvChunk">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+          </select>
+        </label>
+        <label><input id="devCsvMeta" type="checkbox" checked /> lang &amp; scores</label>
+        <button id="btnDevCsvRun" class="primary sm" type="button" disabled>Process CSV</button>
+        <button id="btnDevCsvExport" class="sm" type="button" disabled>Export CSV</button>
+        <span id="devCsvStats" class="badge">No CSV</span>
+      </div>
+      <div id="devCsvPreview" class="table-wrap">
+        <div class="empty-msg">Select a .csv file to run chunked batch humanization with IT/EN detection.</div>
+      </div>
     </section>
 
     <section id="historyPanel" class="panel">
@@ -1293,6 +1327,122 @@ export function renderDevDashboardHTML(hasServerCreds: boolean): string {
         } finally {
           setBusy(false);
         }
+      });
+
+      // --- CSV Batch Panel (reuses shared RFC-4180 helper) ---
+      ${CSV_CLIENT_HELPER_JS}
+      let devCsv = { parsed: null, fileName: 'skew_dev.csv', idCol: -1, results: [] };
+      const devCsvPanel = $('csvBatchPanel');
+      $('btnCsvToggle').addEventListener('click', () => devCsvPanel.classList.toggle('hidden'));
+      $('btnDevCsvClose').addEventListener('click', () => devCsvPanel.classList.add('hidden'));
+
+      function renderDevCsvPreview() {
+        const wrap = $('devCsvPreview');
+        if (!devCsv.parsed || devCsv.parsed.rows.length === 0) {
+          wrap.innerHTML = '<div class="empty-msg">Select a .csv file to run chunked batch humanization with IT/EN detection.</div>';
+          return;
+        }
+        const colIdx = Number($('devCsvCol').value) || 0;
+        const byIdx = new Map();
+        for (const r of devCsv.results) if (r) byIdx.set(r.index, r);
+        const lim = Math.min(40, devCsv.parsed.rows.length);
+        let html = '<table><thead><tr><th>#</th><th>ID</th><th>Lang</th><th>Original</th><th>Humanized</th><th>Score</th></tr></thead><tbody>';
+        for (let i = 0; i < lim; i++) {
+          const row = devCsv.parsed.rows[i];
+          const idVal = devCsv.idCol >= 0 ? row[devCsv.idCol] : String(i + 1);
+          const res = byIdx.get(i);
+          const sc = res && typeof res.originalScore === 'number' ? res.originalScore + '% → ' + res.humanScore + '%' : '—';
+          html += '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(String(idVal).slice(0, 20)) + '</td><td>' +
+            escapeHtml(res && res.lang ? res.lang.toUpperCase() : '—') + '</td><td>' +
+            escapeHtml(String(row[colIdx] || '').replace(/\\s+/g, ' ').slice(0, 70)) + '</td><td>' +
+            escapeHtml(res ? String(res.humanizedText || '').replace(/\\s+/g, ' ').slice(0, 70) : '') + '</td><td>' +
+            escapeHtml(sc) + '</td></tr>';
+        }
+        html += '</tbody></table>';
+        wrap.innerHTML = html;
+      }
+
+      $('devCsvFile').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const parsed = SkewCsv.parse(String(reader.result || ''));
+          if (!parsed.headers.length || !parsed.rows.length) return showError('Empty or invalid CSV file.');
+          devCsv = { parsed, fileName: f.name, idCol: SkewCsv.guessIdCol(parsed.headers), results: [] };
+          const guess = SkewCsv.guessTextCol(parsed.headers, parsed.rows);
+          $('devCsvCol').innerHTML = parsed.headers.map((h, i) => '<option value="' + i + '"' + (i === guess ? ' selected' : '') + '>' + escapeHtml(h) + '</option>').join('');
+          $('devCsvCol').disabled = false;
+          $('btnDevCsvRun').disabled = false;
+          $('btnDevCsvExport').disabled = true;
+          $('devCsvStats').textContent = parsed.rows.length + ' rows · ' + parsed.headers.length + ' cols';
+          renderDevCsvPreview();
+        };
+        reader.readAsText(f, 'utf-8');
+      });
+
+      $('btnDevCsvRun').addEventListener('click', async () => {
+        if (!devCsv.parsed) return;
+        showError('');
+        const colIdx = Number($('devCsvCol').value) || 0;
+        const reqChunk = Number($('devCsvChunk').value) || 10;
+        const chunkSize = provider === 'cf-ai' ? Math.min(4, reqChunk) : Math.min(25, reqChunk);
+        const total = devCsv.parsed.rows.length;
+        const batches = Math.ceil(total / chunkSize);
+        devCsv.results = [];
+        $('btnDevCsvRun').disabled = true;
+        $('btnDevCsvExport').disabled = true;
+        let itC = 0, enC = 0;
+        try {
+          for (let b = 0; b < batches; b++) {
+            const s = b * chunkSize, end = Math.min(total, s + chunkSize);
+            const rows = [];
+            for (let i = s; i < end; i++) {
+              rows.push({ index: i, id: devCsv.idCol >= 0 ? devCsv.parsed.rows[i][devCsv.idCol] : undefined, text: devCsv.parsed.rows[i][colIdx] || '' });
+            }
+            $('devCsvStats').textContent = 'batch ' + (b + 1) + '/' + batches + '…';
+            const res = await fetch('/api/humanize-batch', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                rows,
+                provider,
+                mode: $('modeSelect').value,
+                aggression: $('aggSelect').value,
+                autoRefine: $('autoRefineCheck').checked || provider === 'cf-ai',
+                temperature: Number($('tempRange').value)
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'CSV batch failed');
+            for (const it of data.results) devCsv.results.push(it);
+            itC += (data.stats && data.stats.itCount) || 0;
+            enC += (data.stats && data.stats.enCount) || 0;
+            renderDevCsvPreview();
+          }
+          $('devCsvStats').textContent = total + ' rows · IT:' + itC + ' EN:' + enC;
+          $('btnDevCsvExport').disabled = false;
+        } catch (err) {
+          showError(err.message || String(err));
+        } finally {
+          $('btnDevCsvRun').disabled = false;
+        }
+      });
+
+      $('btnDevCsvExport').addEventListener('click', () => {
+        if (!devCsv.parsed || !devCsv.results.length) return;
+        const built = SkewCsv.buildOutput(devCsv.parsed, devCsv.results, {
+          textColIndex: Number($('devCsvCol').value) || 0,
+          writeMode: $('devCsvMode').value === 'replace' ? 'replace' : 'append',
+          includeMeta: $('devCsvMeta').checked
+        });
+        const blob = new Blob([built.csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = devCsv.fileName.replace(/\\.csv$/i, '') + '_skew.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       });
     })();
   </script>
